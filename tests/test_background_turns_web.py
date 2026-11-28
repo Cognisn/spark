@@ -636,6 +636,20 @@ def counted(seen: list[tuple[str, dict[str, Any]]], name: str) -> int:
     return sum(1 for event, _ in seen if event == name)
 
 
+def syncs(monkeypatch: pytest.MonkeyPatch, bus: LiveBus) -> list[int | None]:
+    """The LISTEN connection ``bus`` was on each time it asked a turn for its state."""
+    asked: list[int | None] = []
+    publish_control = bus.publish_control
+
+    async def spy(conversation_id: int, event: str, data: dict[str, Any]) -> None:
+        if event == "sync":
+            asked.append(bus.connection())
+        await publish_control(conversation_id, event, data)
+
+    monkeypatch.setattr(bus, "publish_control", spy)
+    return asked
+
+
 @pytest.mark.postgres
 class TestTwoReplicas:
     def test_a_page_on_one_replica_answers_and_stops_a_turn_on_the_other(
@@ -703,6 +717,7 @@ class TestTwoReplicas:
                 return await connect(url)
 
             monkeypatch.setattr(remote, "_connect", held)
+            asked = syncs(monkeypatch, remote)
             stream_id = leave_mid_turn(world.sender, world.cid)
             assert world.manager.started.wait(20)
             with watching(ada_there, world.cid) as events:
@@ -716,7 +731,9 @@ class TestTwoReplicas:
                 world.manager.release.set()
                 finished = dict(until(events, "turn_finished"))["turn_finished"]
                 assert finished["status"] == "completed"
-                # Asked once, answered once; the bus's own notices never reach the page.
+                # Asked once, once listening, and answered once; the bus's own notices
+                # never reach the page.
+                assert asked == [1]
                 assert counted(events.seen, "turn_state") == 1
                 assert counted(events.seen, "turn_text") == 1
                 assert {e for e, _ in events.seen} <= {
@@ -754,6 +771,7 @@ class TestTwoReplicas:
 
             monkeypatch.setattr(remote, "_connect", tracked)
             monkeypatch.setattr(remote, "_reconnect_delay", 0.1)
+            asked = syncs(monkeypatch, remote)
             world.manager.prompts = ["permission"]
             stream_id = leave_mid_turn(world.sender, world.cid)
             assert world.manager.started.wait(20)
@@ -786,5 +804,41 @@ class TestTwoReplicas:
                 finished = dict(until(events, "turn_finished"))["turn_finished"]
                 assert finished["status"] == "cancelled"
                 # Once on attaching, once on listening again.
+                assert asked == [1, 2]
                 assert counted(events.seen, "turn_state") == 2
+        wait_for(lambda: turn_is_over(world))
+
+    def test_a_page_attaching_as_its_replica_starts_listening_asks_once(
+        self,
+        server_world: World,
+        tmp_path: Path,
+        request: pytest.FixtureRequest,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        from spark.web.endpoints import streaming
+
+        world = server_world
+        with second_replica(world, tmp_path, request) as (replica, ada_there):
+            remote = bus_for(replica.app)
+            # The page's replica starts listening after the page subscribed and before it
+            # asks: the bus's notice of that connection is already queued for the page.
+            holder = streaming._holder
+
+            async def late(*args: Any) -> Any:
+                await asyncio.wait_for(remote.listening.wait(), 20)
+                return await holder(*args)
+
+            monkeypatch.setattr(streaming, "_holder", late)
+            asked = syncs(monkeypatch, remote)
+            stream_id = leave_mid_turn(world.sender, world.cid)
+            assert world.manager.started.wait(20)
+            with watching(ada_there, world.cid) as events:
+                assert until(events, "ready")[-1][1]["turn"]["stream_id"] == stream_id
+                assert dict(until(events, "turn_state"))["turn_state"]["stream_id"] == stream_id
+                assert dict(until(events, "turn_text"))["turn_text"]["text"] == "Working on it"
+                world.manager.release.set()
+                until(events, "turn_finished")
+                assert asked == [1]
+                assert counted(events.seen, "turn_state") == 1
+                assert counted(events.seen, "turn_text") == 1
         wait_for(lambda: turn_is_over(world))
