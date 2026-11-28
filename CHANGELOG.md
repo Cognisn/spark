@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc79] - 2026-11-29
+
 ### Fixed
 
 - **A page coming back to a running turn on a server with several replicas is always given the turn's state.** A page served by a replica that was not yet listening for live updates asked for the turn's working status and reply so far before it could hear the answer, so it showed neither. The page now asks once its replica listens, and asks again whenever the replica's listener reconnects, since anything sent while it was away was missed there (a held prompt among it). The background turn tests now wait a bounded time for each event, so a missing event fails that test instead of stopping the run.
