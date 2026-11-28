@@ -936,6 +936,10 @@ async def watch_conversation(request: Request) -> EventSourceResponse:
     page's presence is reported while the turn runs, so a held prompt knows a page is
     open. Closes with ``removed`` when the user loses access, and ``deleted`` when the
     conversation is deleted.
+
+    The turn's answer reaches this page only once its replica listens: the state is
+    asked for when it does (at once if it already does), and asked for again each time
+    the replica listens on a new connection, since what was sent meanwhile was missed.
     """
     try:
         conversation_id = int(request.query_params.get("conversation_id", "0"))
@@ -963,10 +967,21 @@ async def watch_conversation(request: Request) -> EventSourceResponse:
     async def events() -> AsyncGenerator[dict[str, Any], None]:
         loop = asyncio.get_running_loop()
         mine = holder is not None and holder["user_guid"] == user_guid
+        # The LISTEN connection the turn's state was last asked for on (None: not yet).
+        synced: int | None = None
+
+        async def sync(connection: int | None) -> None:
+            nonlocal synced
+            if not mine or connection is None:
+                return
+            if synced is not None and connection <= synced:
+                return
+            synced = connection
+            await bus.publish_control(conversation_id, "sync", {"user_guid": user_guid})
+
         try:
             yield {"event": "ready", "data": json.dumps(ready)}
-            if mine:
-                await bus.publish_control(conversation_id, "sync", {"user_guid": user_guid})
+            await sync(bus.connection())
             last_presence = loop.time()
             last_check = loop.time()
             while True:
@@ -986,6 +1001,10 @@ async def watch_conversation(request: Request) -> EventSourceResponse:
                         yield {"event": "removed", "data": json.dumps({})}
                         return
                 if item is None:
+                    continue
+                listened = sub.is_listening(item)
+                if listened is not None:
+                    await sync(listened)
                     continue
                 kind = item["event"]
                 data = item["data"]

@@ -39,7 +39,11 @@ name its sender and, if they name one, its stream: ``answer``, ``cancel``,
 ``presence`` (a page of the sender's is open) and ``sync`` (send a page the turn).
 
 A notification that is missed (a reconnect) loses at most part of a live stream,
-never a message: ``turn_finished`` and a reload bring the history back.
+never a message: ``turn_finished`` and a reload bring the history back. A page only
+hears what is sent once its replica listens, so each time the LISTEN connection is
+(re)established every subscription is told so (:meth:`Subscription.is_listening`
+items, never sent to a page), and a page of a running turn's sender asks for the turn's
+state again (:meth:`LiveBus.connection` names the connection a request went out on).
 
 ``member_removed`` closes that person's subscriptions to the conversation at once,
 on every replica, and cancels their turn if this replica runs it
@@ -77,6 +81,8 @@ MAX_PAYLOAD = 7000  # bytes; PostgreSQL refuses a NOTIFY payload of 8000 or more
 APPLICATION_NAME = "spark-conversation-listener"
 # The envelope kind of a control message (never handed to a page).
 _CONTROL = "ctl"
+# The queue item kind of the bus's notice that the replica listens (never a page event).
+_LISTENING = "listening"
 # Events whose text is split across notifications when too large for one.
 _SPLIT = frozenset({"delta", "turn_text"})
 
@@ -105,6 +111,8 @@ class Subscription:
     """One page watching one conversation: its events arrive on ``queue``.
 
     ``closed`` is set when the subscription ends from this side (removal, deletion).
+    Besides events, the queue carries the bus's own notices that the replica is
+    listening again (:meth:`is_listening`); they are for the watcher, never a page.
     """
 
     conversation_id: int
@@ -112,6 +120,13 @@ class Subscription:
     queue: asyncio.Queue[dict[str, Any]] = field(default_factory=asyncio.Queue)
     closed: asyncio.Event = field(default_factory=asyncio.Event)
     reason: str = ""
+
+    @staticmethod
+    def is_listening(item: dict[str, Any]) -> int | None:
+        """The LISTEN connection a queued notice names, or None for an event."""
+        if item.get("kind") != _LISTENING:
+            return None
+        return int(item["connection"])
 
 
 @dataclass(eq=False)
@@ -159,6 +174,8 @@ class LiveBus:
         self._turns: dict[int, TurnHandle] = {}
         self._task: asyncio.Task[None] | None = None
         self.listening = asyncio.Event()
+        # How many times the LISTEN connection has been established.
+        self._connections = 0
 
     @property
     def distributed(self) -> bool:
@@ -188,6 +205,14 @@ class LiveBus:
             task, self._task = self._task, None
             task.cancel()
             self.listening.clear()
+
+    def connection(self) -> int | None:
+        """The LISTEN connection events reach this replica on now (a number that grows with
+        each reconnect), or None while it is not listening. In personal mode every event
+        is delivered in-process: always 0."""
+        if not self.distributed:
+            return 0
+        return self._connections if self.listening.is_set() else None
 
     def watchers(self, conversation_id: int) -> int:
         """How many pages on this replica watch ``conversation_id``."""
@@ -341,7 +366,9 @@ class LiveBus:
                 continue
             try:
                 await conn.execute(f"LISTEN {CHANNEL}")
+                self._connections += 1
                 self.listening.set()
+                self._listened()
                 delay = self._reconnect_delay
                 while True:
                     async for notify in conn.notifies(timeout=self._idle_timeout):
@@ -358,6 +385,14 @@ class LiveBus:
                     await asyncio.shield(conn.close())
             await asyncio.sleep(delay)
             delay = min(delay * 2, self._max_reconnect_delay)
+
+    def _listened(self) -> None:
+        """Tell every subscription the replica listens, on connection :attr:`_connections`:
+        what was sent before it was missed here."""
+        notice = {"kind": _LISTENING, "connection": self._connections}
+        for subs in list(self._subs.values()):
+            for sub in list(subs):
+                sub.queue.put_nowait(dict(notice))
 
     async def close(self) -> None:
         """Stop listening (tests and shutdown); subscribers are closed."""

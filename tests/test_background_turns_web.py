@@ -14,12 +14,19 @@ conversation again), in personal mode (SQLite, the in-process bus) and on a serv
   nothing, and the prompt is sent to no one but the sender;
 * the conversations with a running turn of the user's are listed for the marker;
 * two app instances on one PostgreSQL: a page served by one replica answers the
-  prompt of a turn running on the other, and stops it.
+  prompt of a turn running on the other, and stops it; a page whose replica is not
+  yet listening when it attaches, or whose replica's listener reconnects while it is
+  attached, is still given the turn's state.
+
+Every read of a page's events is bounded (:data:`EVENT_WAIT`): a missing event fails
+its test, never the run.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
+import queue
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -34,7 +41,7 @@ from fastapi.testclient import TestClient
 
 from spark.database import conversations as convdb
 from spark.web import interactions
-from spark.web.live import bus_for
+from spark.web.live import LiveBus, bus_for
 from spark.web.server import create_app
 from tests.db_helpers import app_client
 from tests.test_user_scoping_web import _call, _signed_in, client, host, server_db  # noqa: F401
@@ -46,6 +53,8 @@ ADA = "ada@example.com"
 GRACE = "grace@example.com"
 VIC = "vic@example.com"
 FETCH = {"Accept": "application/json"}
+# Seconds a test waits for a page's next expected event before it fails.
+EVENT_WAIT = 30.0
 
 
 def wait_for(check: Callable[[], Any], timeout: float = 20.0) -> Any:
@@ -163,21 +172,79 @@ def leave_mid_turn(browser: TestClient, cid: int, message: str = "hello") -> str
     raise AssertionError("no status event")
 
 
+class PageEvents:
+    """A watching page's events, read on a thread of their own so that waiting for one
+    is bounded: the next event within ``timeout`` seconds, else AssertionError naming
+    what was seen. Iterating ends when the stream does. ``seen`` keeps every event."""
+
+    _END = object()
+
+    def __init__(self, lines: Iterator[str]) -> None:
+        self._items: queue.Queue[Any] = queue.Queue()
+        self.seen: list[tuple[str, dict[str, Any]]] = []
+        self._reader = threading.Thread(target=self._read, args=(lines,), daemon=True)
+        self._reader.start()
+
+    def _read(self, lines: Iterator[str]) -> None:
+        try:
+            for item in _events(lines):
+                self._items.put(item)
+        except Exception:  # noqa: BLE001 - the stream closed under the reader
+            pass
+        finally:
+            self._items.put(self._END)
+
+    def next(self, timeout: float = EVENT_WAIT, wanted: str = "") -> tuple[str, dict[str, Any]]:
+        try:
+            item = self._items.get(timeout=max(timeout, 0.0))
+        except queue.Empty:
+            what = f"{wanted} event" if wanted else "event"
+            raise AssertionError(
+                f"no {what} within {timeout:.0f} s; the page had {self.seen}"
+            ) from None
+        if item is self._END:
+            self._items.put(self._END)
+            raise StopIteration
+        self.seen.append(item)
+        return item
+
+    def __iter__(self) -> PageEvents:
+        return self
+
+    def __next__(self) -> tuple[str, dict[str, Any]]:
+        return self.next()
+
+    def join(self, timeout: float = 10.0) -> None:
+        self._reader.join(timeout)
+
+
 @contextmanager
-def watching(browser: TestClient, cid: int) -> Iterator[Iterator[tuple[str, dict[str, Any]]]]:
+def watching(browser: TestClient, cid: int) -> Iterator[PageEvents]:
     """Watch the conversation (as a returning page does); the events as they come."""
     with browser.stream("GET", f"/stream/conversation?conversation_id={cid}") as resp:
         assert resp.status_code == 200, resp.read()
-        yield _events(resp.iter_lines())
+        events = PageEvents(resp.iter_lines())
+        try:
+            yield events
+        finally:
+            resp.close()
+            events.join()
 
 
-def until(events: Iterator[tuple[str, dict[str, Any]]], name: str) -> list[tuple[str, dict]]:
-    seen: list[tuple[str, dict]] = []
-    for event, data in events:
-        seen.append((event, data))
-        if event == name:
+def until(
+    events: PageEvents, name: str, timeout: float = EVENT_WAIT
+) -> list[tuple[str, dict[str, Any]]]:
+    """The events up to and including the next ``name`` event, within ``timeout`` seconds."""
+    seen: list[tuple[str, dict[str, Any]]] = []
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            item = events.next(deadline - time.monotonic(), wanted=name)
+        except StopIteration:
+            raise AssertionError(f"the stream ended with no {name} event in {seen}") from None
+        seen.append(item)
+        if item[0] == name:
             return seen
-    raise AssertionError(f"no {name} event in {seen}")
 
 
 def turn_is_over(world: World) -> bool:
@@ -532,6 +599,57 @@ def _warden_id(world: World, email: str) -> str:
 # -- Two replicas on one PostgreSQL ---------------------------------------------------------------
 
 
+@contextmanager
+def second_replica(
+    world: World, tmp_path: Path, request: pytest.FixtureRequest
+) -> Iterator[tuple[TestClient, TestClient]]:
+    """Another app instance on the same PostgreSQL, sharing the world's manager, and Ada
+    signed in on a client of it."""
+    from tests.identity_web_helpers import another_client, server_client, sign_in, write_config
+
+    server_db_ = request.getfixturevalue("server_db")
+    config = write_config(tmp_path / "replica.yaml", autonomous_actions={"enabled": True})
+    with server_client(config, server_db_) as replica:
+        replica.app.state.conversation_manager = world.manager  # type: ignore[attr-defined]
+        ada_there = another_client(replica)
+        assert sign_in(ada_there, ADA).status_code == 303
+        yield replica, ada_there
+
+
+def published(
+    monkeypatch: pytest.MonkeyPatch, bus: LiveBus, event: str, to: str
+) -> threading.Event:
+    """Set once ``bus`` has published ``event`` to ``to``'s pages."""
+    sent = threading.Event()
+    publish = bus.publish
+
+    async def spy(conversation_id: int, name: str, data: dict[str, Any], **kw: Any) -> None:
+        await publish(conversation_id, name, data, **kw)
+        if name == event and kw.get("to") == to:
+            sent.set()
+
+    monkeypatch.setattr(bus, "publish", spy)
+    return sent
+
+
+def counted(seen: list[tuple[str, dict[str, Any]]], name: str) -> int:
+    return sum(1 for event, _ in seen if event == name)
+
+
+def syncs(monkeypatch: pytest.MonkeyPatch, bus: LiveBus) -> list[int | None]:
+    """The LISTEN connection ``bus`` was on each time it asked a turn for its state."""
+    asked: list[int | None] = []
+    publish_control = bus.publish_control
+
+    async def spy(conversation_id: int, event: str, data: dict[str, Any]) -> None:
+        if event == "sync":
+            asked.append(bus.connection())
+        await publish_control(conversation_id, event, data)
+
+    monkeypatch.setattr(bus, "publish_control", spy)
+    return asked
+
+
 @pytest.mark.postgres
 class TestTwoReplicas:
     def test_a_page_on_one_replica_answers_and_stops_a_turn_on_the_other(
@@ -541,15 +659,8 @@ class TestTwoReplicas:
         tmp_path: Path,
         request: pytest.FixtureRequest,
     ) -> None:
-        from tests.identity_web_helpers import another_client, server_client, sign_in, write_config
-
         world = server_world
-        server_db_ = request.getfixturevalue("server_db")
-        config = write_config(tmp_path / "replica.yaml", autonomous_actions={"enabled": True})
-        with server_client(config, server_db_) as replica:
-            replica.app.state.conversation_manager = world.manager  # type: ignore[attr-defined]
-            ada_there = another_client(replica)
-            assert sign_in(ada_there, ADA).status_code == 303
+        with second_replica(world, tmp_path, request) as (replica, ada_there):
             remote = bus_for(replica.app)
 
             # The turn runs on the first replica, and its page leaves...
@@ -584,3 +695,150 @@ class TestTwoReplicas:
                 assert finished["status"] == "cancelled"
             assert world.manager.answers["agent_cancelled"] is True
             wait_for(lambda: turn_is_over(world))
+
+    def test_a_page_attaching_before_its_replica_listens_is_given_the_turn(
+        self,
+        server_world: World,
+        tmp_path: Path,
+        request: pytest.FixtureRequest,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        world = server_world
+        with second_replica(world, tmp_path, request) as (replica, ada_there):
+            remote = bus_for(replica.app)
+            # The second replica's listener connects only once the turn has answered a
+            # request for its state (or after a while, if none comes): an answer sent
+            # before it listens is certain to be missed there.
+            answered = published(monkeypatch, bus_for(world.app), "turn_text", world.guid)
+            connect = remote._connect
+
+            async def held(url: str) -> Any:
+                await asyncio.to_thread(answered.wait, 3.0)
+                return await connect(url)
+
+            monkeypatch.setattr(remote, "_connect", held)
+            asked = syncs(monkeypatch, remote)
+            stream_id = leave_mid_turn(world.sender, world.cid)
+            assert world.manager.started.wait(20)
+            with watching(ada_there, world.cid) as events:
+                ready = until(events, "ready")[-1][1]
+                assert ready["turn"]["stream_id"] == stream_id
+                state = dict(until(events, "turn_state"))["turn_state"]
+                assert state["stream_id"] == stream_id
+                assert state["agents"] == [{"agent_id": "agent-1", "agent_name": "Researcher"}]
+                text = dict(until(events, "turn_text"))["turn_text"]
+                assert text["text"] == "Working on it"
+                world.manager.release.set()
+                finished = dict(until(events, "turn_finished"))["turn_finished"]
+                assert finished["status"] == "completed"
+                # Asked once, once listening, and answered once; the bus's own notices
+                # never reach the page.
+                assert asked == [1]
+                assert counted(events.seen, "turn_state") == 1
+                assert counted(events.seen, "turn_text") == 1
+                assert {e for e, _ in events.seen} <= {
+                    "ready",
+                    "turn_state",
+                    "turn_text",
+                    "delta",
+                    "turn_finished",
+                }
+        wait_for(lambda: turn_is_over(world))
+
+    def test_a_page_is_given_the_turn_again_when_its_replica_listens_again(
+        self,
+        server_world: World,
+        short_prompts: None,
+        tmp_path: Path,
+        request: pytest.FixtureRequest,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        world = server_world
+        with second_replica(world, tmp_path, request) as (replica, ada_there):
+            remote = bus_for(replica.app)
+            # The listener's reconnect waits until a prompt has gone out while it was
+            # down: the page cannot have heard it, so only the turn's state brings it.
+            prompted = published(monkeypatch, bus_for(world.app), "prompt", world.guid)
+            connect = remote._connect
+            backends: list[int] = []
+
+            async def tracked(url: str) -> Any:
+                if backends:
+                    await asyncio.to_thread(prompted.wait, 20.0)
+                conn = await connect(url)
+                backends.append(int(conn.info.backend_pid))
+                return conn
+
+            monkeypatch.setattr(remote, "_connect", tracked)
+            monkeypatch.setattr(remote, "_reconnect_delay", 0.1)
+            asked = syncs(monkeypatch, remote)
+            world.manager.prompts = ["permission"]
+            stream_id = leave_mid_turn(world.sender, world.cid)
+            assert world.manager.started.wait(20)
+            with watching(ada_there, world.cid) as events:
+                until(events, "turn_state")
+                assert dict(until(events, "turn_text"))["turn_text"]["text"] == "Working on it"
+                wait_for(lambda: remote.listening.is_set())
+                # The second replica's listener loses its connection...
+                world.app.state.sync_db.fetch_one("SELECT pg_terminate_backend(?)", (backends[0],))
+                wait_for(lambda: not remote.listening.is_set())
+                # ...a prompt is raised meanwhile, and the listener comes back.
+                world.manager.ask.set()
+                state = dict(until(events, "turn_state"))["turn_state"]
+                assert len(backends) == 2 and remote.listening.is_set()
+                [prompt] = state["prompts"]
+                assert prompt["kind"] == "permission" and prompt["tool_name"] == "web_search"
+                # The reply so far comes again whole, after the state that resets it.
+                assert dict(until(events, "turn_text"))["turn_text"]["text"] == "Working on it"
+                answered = ada_there.post(
+                    "/chat/permission/respond",
+                    json=_body(
+                        world, request_id=prompt["request_id"], decision="once", stream_id=stream_id
+                    ),
+                )
+                assert answered.status_code == 200
+                wait_for(lambda: "permission" in world.manager.answers)
+                assert world.manager.answers["permission"] == "once"
+                stopped = ada_there.post("/stream/cancel", json=_body(world, stream_id=stream_id))
+                assert stopped.status_code == 200
+                finished = dict(until(events, "turn_finished"))["turn_finished"]
+                assert finished["status"] == "cancelled"
+                # Once on attaching, once on listening again.
+                assert asked == [1, 2]
+                assert counted(events.seen, "turn_state") == 2
+        wait_for(lambda: turn_is_over(world))
+
+    def test_a_page_attaching_as_its_replica_starts_listening_asks_once(
+        self,
+        server_world: World,
+        tmp_path: Path,
+        request: pytest.FixtureRequest,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        from spark.web.endpoints import streaming
+
+        world = server_world
+        with second_replica(world, tmp_path, request) as (replica, ada_there):
+            remote = bus_for(replica.app)
+            # The page's replica starts listening after the page subscribed and before it
+            # asks: the bus's notice of that connection is already queued for the page.
+            holder = streaming._holder
+
+            async def late(*args: Any) -> Any:
+                await asyncio.wait_for(remote.listening.wait(), 20)
+                return await holder(*args)
+
+            monkeypatch.setattr(streaming, "_holder", late)
+            asked = syncs(monkeypatch, remote)
+            stream_id = leave_mid_turn(world.sender, world.cid)
+            assert world.manager.started.wait(20)
+            with watching(ada_there, world.cid) as events:
+                assert until(events, "ready")[-1][1]["turn"]["stream_id"] == stream_id
+                assert dict(until(events, "turn_state"))["turn_state"]["stream_id"] == stream_id
+                assert dict(until(events, "turn_text"))["turn_text"]["text"] == "Working on it"
+                world.manager.release.set()
+                until(events, "turn_finished")
+                assert asked == [1]
+                assert counted(events.seen, "turn_state") == 1
+                assert counted(events.seen, "turn_text") == 1
+        wait_for(lambda: turn_is_over(world))

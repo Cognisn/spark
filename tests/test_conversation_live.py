@@ -4,7 +4,9 @@ Locally (personal mode, SQLite) an event reaches the replica's own subscribers. 
 server every replica runs its own bus, each with its own LISTEN connection, and an
 event one replica publishes reaches the pages on every other. A removal closes the
 removed person's views at once and cancels their turn where it runs; a deletion
-closes every view.
+closes every view. Each time a replica's LISTEN connection is established its
+subscriptions are told, with the connection's number, so a page can ask again for
+what it missed.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ from typing import Any
 import psycopg
 import pytest
 
-from spark.web.live import CHANNEL, MAX_PAYLOAD, LiveBus, TurnHandle, split_text
+from spark.web.live import CHANNEL, MAX_PAYLOAD, LiveBus, Subscription, TurnHandle, split_text
 
 
 async def _next(sub: Any, timeout: float = 5.0) -> dict[str, Any]:
@@ -103,6 +105,7 @@ class TestAcrossReplicas:
         try:
             watcher = two.subscribe(7, "vic")
             await asyncio.wait_for(two.listening.wait(), 10)
+            assert Subscription.is_listening(await _next(watcher)) == 1
             await one.publish(7, "delta", {"seq": 1, "text": "hello"})
             got = await _next(watcher)
             assert got == {"event": "delta", "data": {"seq": 1, "text": "hello"}}
@@ -152,6 +155,7 @@ class TestAcrossReplicas:
         try:
             watcher = two.subscribe(7, "vic")
             await asyncio.wait_for(two.listening.wait(), 10)
+            assert Subscription.is_listening(await _next(watcher)) == 1
             text = "x" * 20000
             await one.publish(7, "delta", {"seq": 1, "text": text})
             got = []
@@ -159,6 +163,45 @@ class TestAcrossReplicas:
                 got.append((await _next(watcher))["data"]["text"])
             assert "".join(got) == text
             assert all(len(json.dumps(g)) < MAX_PAYLOAD for g in got)
+        finally:
+            await one.close()
+            await two.close()
+            await conn.close()
+
+    async def test_a_local_bus_always_delivers(self) -> None:
+        bus = LiveBus()
+        sub = bus.subscribe(7, "vic")
+        assert bus.connection() == 0
+        assert sub.queue.empty()  # no notices: nothing is ever missed in-process
+        assert Subscription.is_listening({"event": "delta", "data": {}}) is None
+
+    async def test_subscribers_are_told_each_time_the_replica_listens(self, pg_url: str) -> None:
+        one, two, conn = await self._buses(pg_url)
+        pids: list[int] = []
+
+        async def tracked(url: str) -> Any:
+            got = await psycopg.AsyncConnection.connect(url, autocommit=True)
+            pids.append(int(got.info.backend_pid))
+            return got
+
+        two._connect = tracked
+        two._reconnect_delay = 0.1
+        try:
+            assert two.connection() is None  # nobody watches: not listening
+            watcher = two.subscribe(7, "vic")
+            other = two.subscribe(8, "cora")
+            assert two.connection() is None  # subscribed, not yet listening
+            assert Subscription.is_listening(await _next(watcher)) == 1
+            assert Subscription.is_listening(await _next(other)) == 1
+            assert two.connection() == 1
+            # The connection is lost: not listening until it is back, then told again.
+            await conn.execute("SELECT pg_terminate_backend(%s)", (pids[0],))
+            assert Subscription.is_listening(await _next(watcher, 15)) == 2
+            assert Subscription.is_listening(await _next(other)) == 2
+            assert two.connection() == 2 and len(pids) == 2
+            # Events still arrive after the notice.
+            await one.publish(7, "delta", {"seq": 1, "text": "back"})
+            assert await _next(watcher) == {"event": "delta", "data": {"seq": 1, "text": "back"}}
         finally:
             await one.close()
             await two.close()
