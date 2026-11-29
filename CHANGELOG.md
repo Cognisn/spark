@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **SPARK can create a ZIP archive for download (`create_zip`).** The model gives a title and up to 100 entries, each a path inside the archive (folders with `/`) and one source: one of the user's files, a file of the conversation or a project resource, a document link one of the user's MCP servers returned, a public web address, or text it writes; a path ending in `/` is an empty folder. Every path is checked before anything is fetched (relative, no `..`, drive letters, colons, backslashes or control characters, no duplicates and no file and folder of the same name), and a path problem refuses the whole archive. Links are fetched under the document preview's fetch guard, and web addresses under the same guard for their own host, from public addresses only; in server mode a web address also needs the web tools. A source that cannot be read is left out and named with its reason. Each entry and the whole archive are held to the attachment limit, fetches to 30 seconds each and 120 seconds in all, and the archive counts towards the user's quota. It is kept in the user's files as a file of the conversation (kind `archive`), and the chat page shows a card with a download. The tool is in the archives category and is turned on by `embedded_tools.archives.create` (default on), on the Archives card in Settings.
+
 ## [0.3.0rc81] - 2026-11-29
 
 ### Added

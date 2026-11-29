@@ -344,6 +344,7 @@ _SPECS: tuple[SettingSpec, ...] = (
     _int_spec("embedded_tools.documents.max_file_size_mb", 50, 1),
     _toggle("embedded_tools.archives.enabled", default=True),
     _pick("embedded_tools.archives.mode", ("list", "extract"), "list"),
+    _toggle("embedded_tools.archives.create", default=True),
     _toggle("embedded_tools.web.enabled", default=True),
     _pick(
         "embedded_tools.web.search_engine",

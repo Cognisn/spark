@@ -1622,7 +1622,10 @@ def _build_tool_categories(settings: _SettingsGetter) -> list[dict[str, Any]]:
             "id": "archives",
             "title": "Archives",
             "icon": "bi-file-zip",
-            "description": "List and extract ZIP and TAR archive contents.",
+            "description": (
+                "List and extract ZIP and TAR archive contents, and create ZIP archives "
+                "for download."
+            ),
             "enabled": setting_bool(settings, "embedded_tools.archives.enabled", True),
             "mode": get("embedded_tools.archives.mode", "list"),
             "mode_options": ["list", "extract"],
@@ -1630,8 +1633,28 @@ def _build_tool_categories(settings: _SettingsGetter) -> list[dict[str, Any]]:
                 "list": "List archive contents only.",
                 "extract": "List and extract archive files.",
             },
-            "extra_fields": [],
-            "tools": ["list_archive", "extract_archive"],
+            "extra_fields": [
+                {
+                    "key": "embedded_tools.archives.create",
+                    "label": "Create ZIP archives",
+                    "type": "select",
+                    "value": (
+                        "true"
+                        if setting_bool(settings, "embedded_tools.archives.create", True)
+                        else "false"
+                    ),
+                    "options": [
+                        {"value": "true", "label": "On"},
+                        {"value": "false", "label": "Off"},
+                    ],
+                    "help": (
+                        "Let SPARK build a ZIP archive from the user's files, MCP document "
+                        "links, public web addresses (with the web tools) and text, kept in "
+                        "their files for download."
+                    ),
+                },
+            ],
+            "tools": ["list_archive", "extract_archive", "create_zip"],
         },
         {
             "id": "web",

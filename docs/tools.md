@@ -42,6 +42,7 @@ graph TD
 
     Arc --> list_archive
     Arc --> extract_archive
+    Arc --> create_zip
 
     Web --> web_search
     Web --> web_fetch
@@ -154,12 +155,13 @@ embedded_tools:
 
 ### Archives
 
-List and optionally extract ZIP and TAR archives. Requires `allowed_paths` to be configured.
+List and optionally extract ZIP and TAR archives, and create ZIP archives for the user to download. Listing and extracting require `allowed_paths` (personal mode) or the user's file area (server mode); creating needs only the user's file area.
 
 | Tool | Mode | Description |
 |------|------|-------------|
 | `list_archive` | list | List contents of a ZIP or TAR archive |
 | `extract_archive` | extract | Extract files from an archive to a destination |
+| `create_zip` | create setting | Build a ZIP archive, with folders, from the user's files, MCP document links, public web addresses and text, kept in the user's files and offered for download |
 
 **Configuration:**
 
@@ -168,7 +170,28 @@ embedded_tools:
   archives:
     enabled: true
     mode: list                   # list or extract
+    create: true                 # create_zip on or off (default on)
 ```
+
+#### create_zip
+
+Each entry is a path inside the archive (folders with `/`) and one source:
+
+- `file_id`: one of the user's files, a file of this conversation, or a resource the conversation inherits from its project, as `read_my_file` reaches them. Another person's file is left out as a file that does not exist.
+- `link`: a document link one of the user's MCP servers returned, fetched under the document preview's fetch guard, only from the hosts of those servers.
+- `url`: a public web address (http or https), fetched under the same guard for its own host: a private, loopback or link-local address, a user name or password in the address, and a redirect to another host are refused. In server mode a `url` also needs the web tools permission (`spark.tools.web`).
+- `text`: text the model writes, stored as UTF-8.
+
+A path ending in `/` with no source is an empty folder.
+
+Limits and refusals:
+
+- At most 100 entries. Paths are relative, with `/` between folders, at most 240 characters, with no `.` or `..` parts, no drive letter, colon or backslash, no control characters, and no name that starts or ends with a space or ends with a dot. A duplicate path (letter case aside) or a file and a folder of the same name refuses the whole archive, before anything is fetched.
+- Each entry, and all entries together, are held to the attachment limit (`files.max_upload_mb`). Each fetch has 30 seconds, and all fetches for one archive 120 seconds.
+- A source that cannot be read (not found, refused by the guard, too large, out of time) is left out, and the answer names it with the reason. When no file is left, no archive is made.
+- The archive counts towards the user's storage quota; past it, no archive is made.
+
+The archive is kept in the user's files as a file of the conversation (kind `archive`, `application/zip`). The answer names it, its file id and each entry with its size, and the chat page shows a card with a download.
 
 ### Web
 
@@ -351,7 +374,7 @@ Conversation-level permissions are checked first, then global permissions. When 
 |----------|-------|
 | filesystem | read_file, write_file, list_directory, search_files, get_file_info, find_in_file, get_directory_tree |
 | documents | read_word, read_excel, read_pdf, read_powerpoint, create_word, create_excel, create_powerpoint, create_pdf |
-| archives | list_archive, extract_archive |
+| archives | list_archive, extract_archive, create_zip |
 | web | web_search, web_fetch |
 | system_commands | run_command |
 | email | send_email, draft_email |

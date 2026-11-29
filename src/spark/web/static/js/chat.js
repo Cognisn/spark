@@ -6,10 +6,11 @@
 const TOOL_RESULTS_MARKER = '[TOOL_RESULTS]';
 // The tool that shows a document in the preview pane; its results carry a card.
 const PREVIEW_TOOL = 'show_document';
-// The tools that keep a chart or a diagram; their results carry a card drawn by charts.js.
-const ARTEFACT_TOOLS = new Set(['create_chart', 'create_diagram']);
-// Tool use ids of show_document, create_chart and create_diagram calls seen in the
-// history being drawn.
+// The tools that keep an artefact whose result carries a card: a chart or a diagram (drawn
+// by charts.js) and a ZIP archive from create_zip (a download card, drawn by preview.js).
+const ARTEFACT_TOOLS = new Set(['create_chart', 'create_diagram', 'create_zip']);
+// Tool use ids of show_document, create_chart, create_diagram and create_zip calls seen in
+// the history being drawn.
 let _previewToolUses = new Set();
 
 function _isCardTool(name) {
@@ -271,7 +272,7 @@ function _toolResultText(block) {
     return '';
 }
 
-// The cards of the show_document, create_chart and create_diagram calls whose results
+// The cards of the show_document, create_chart, create_diagram and create_zip calls whose results
 // these blocks carry.
 function appendPreviewCards(blocks) {
     blocks.forEach(b => { if (b && !b.is_error && _previewToolUses.has(b.tool_use_id)) _projectCard(_toolResultText(b)); });
@@ -895,7 +896,7 @@ function updateStreamingToolComplete(toolUseId, toolName, result, status, inspec
     }
     // A project card: a suggestion, an update or a move waiting for the user.
     if (PROJECT_TOOLS.has(toolName) && status !== 'error') { _projectCard(result); scrollToBottom(); }
-    // A chart or diagram made: drawn in the conversation.
+    // A chart, diagram or archive made: its card in the conversation.
     if (ARTEFACT_TOOLS.has(toolName) && status !== 'error' && window.SparkPreview) {
         const card = SparkPreview.parse(result);
         if (card && _drawCard(card)) scrollToBottom();

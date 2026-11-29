@@ -30,8 +30,9 @@ __all__ = [
 ]
 
 # document: made by a create tool; chart and diagram: create_chart and create_diagram;
-# preview: fetched for the document preview; attachment: provided by a person.
-KINDS: Final = ("document", "chart", "diagram", "preview", "attachment")
+# preview: fetched for the document preview; attachment: provided by a person;
+# archive: a ZIP archive create_zip built.
+KINDS: Final = ("document", "chart", "diagram", "preview", "attachment", "archive")
 TITLE_LIMIT: Final = 120
 
 _BY_SOURCE: Final[dict[str, str]] = {
