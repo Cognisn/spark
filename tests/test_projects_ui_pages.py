@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.test_conversation_sharing_web import MODEL
 from tests.test_projects_personal import personal  # noqa: F401
 from tests.test_projects_web import (  # noqa: F401
     FETCH,
@@ -88,6 +89,44 @@ class TestServerPages:
         assert cora["project"]["can_contribute"] is True and cora["project"]["can_manage"] is False
         assert cora["members"] is None
         assert vic["project"]["can_contribute"] is False and vic["members"] is None
+
+    def test_a_contributor_chooses_the_model_and_a_viewer_has_no_button(
+        self, people: dict[str, Any], plan: dict[str, int]  # noqa: F811
+    ) -> None:
+        top = plan["plan"]
+        for who in ("ada", "cora", "vic"):
+            page = people[who].browser.get(f"/projects/{top}", headers=PAGE).text
+            # The dialogue and the shared model list are on the page for every role that
+            # sees it; the button shows only where the payload says the person may contribute.
+            assert 'id="newConversationModal"' in page and 'id="new-conv-model"' in page, who
+            assert "/static/js/model_picker.js" in page, who
+            assert page.index("/static/js/model_picker.js") < page.index("/static/js/projects.js")
+        view = people["vic"].browser.get(f"/projects/api/{top}", headers=FETCH).json()
+        assert view["project"]["can_contribute"] is False
+        # A contributor creates the conversation in the project on the model they chose.
+        chosen = people["cora"].browser.post(
+            "/conversations/api/create",
+            json={"name": "Chosen", "model_id": MODEL, "project_id": top},
+        )
+        assert chosen.status_code == 200, chosen.text
+        assert chosen.json()["project_id"] == top
+        cid = chosen.json()["id"]
+        listed = people["cora"].browser.get("/conversations/api/list").json()
+        rows = listed if isinstance(listed, list) else listed.get("conversations", [])
+        mine = [c for c in rows if c["id"] == cid]
+        assert mine and mine[0]["model_id"] == MODEL
+        # A model that is not offered is refused, as it always was.
+        other = people["cora"].browser.post(
+            "/conversations/api/create",
+            json={"name": "Other", "model_id": "stub/model-b", "project_id": top},
+        )
+        assert other.status_code == 409, other.text
+        # A viewer is refused whatever model they choose.
+        refused = people["vic"].browser.post(
+            "/conversations/api/create",
+            json={"name": "No", "model_id": MODEL, "project_id": top},
+        )
+        assert refused.status_code in (403, 404), refused.text
 
     def test_the_tree_lists_owned_and_shared_with_the_conversations_a_person_sees(
         self, people: dict[str, Any], plan: dict[str, int], storage: dict[str, Any]  # noqa: F811

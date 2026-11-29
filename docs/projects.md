@@ -15,6 +15,11 @@ project deeper than that is refused with a message saying so.
 Limits: a name up to 200 characters, a description up to 2,000, instructions up to
 50,000.
 
+**Starting a conversation.** **New conversation** on a project page opens a dialogue for the
+conversation's name and its model, the same model list the Conversations page offers, with
+your default model chosen. **Create** starts the conversation in the project on the model you
+chose and opens it; **Cancel** creates nothing.
+
 ## What the model receives
 
 A conversation in a project receives, in its system prompt, after the instance's global

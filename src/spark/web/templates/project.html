@@ -87,8 +87,10 @@
 {% include "_project_delete_dialog.html" %}
 {% with move_prefix='move', move_modal='moveModal', move_title='Move sub-project' %}{% include "_project_move_dialog.html" %}{% endwith %}
 {% include "_new_project_dialog.html" %}
+{% include "_project_new_conversation_dialog.html" %}
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/js/model_picker.js"></script>
 <script src="/static/js/projects.js"></script>
 {% endblock %}

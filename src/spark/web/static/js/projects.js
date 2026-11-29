@@ -598,17 +598,71 @@
                 await load();
             }
 
-            // New conversation at this level
-            $('conversation-new').addEventListener('click', async () => {
-                const res = await call('GET', '/conversations/api/models');
-                const models = res.ok && Array.isArray(res.body) ? res.body : [];
-                const choice = models.find(m => m.default) || models[0];
+            // New conversation at this level: a dialogue for its name and model.
+            const newConv = {
+                form: $('new-conv-form'), name: $('new-conv-name'), model: $('new-conv-model'),
+                create: $('new-conv-create'), trigger: null, ticket: 0,
+            };
+            function newConvFail(text) {
+                show('new-conv-error', text);
+                newConv.create.disabled = true;
+            }
+            async function loadNewConvModels() {
+                const ticket = ++newConv.ticket;
+                newConv.model.disabled = true;
+                newConv.create.disabled = true;
+                newConv.model.innerHTML = '<option value="">Loading models...</option>';
+                show('new-conv-error', '');
+                let data = null;
+                try { data = await win.SparkModelPicker.load(); } catch (err) { data = null; }
+                if (ticket !== newConv.ticket) return;
+                if (!data) {
+                    newConv.model.innerHTML = '<option value="">Models could not be loaded</option>';
+                    newConvFail('The models could not be loaded, so a conversation cannot be started now. Close this and try again.');
+                    return;
+                }
+                newConv.model.innerHTML = win.SparkModelPicker.optionsHtml(data, data.default_model);
+                if (!data.models.length) {
+                    newConvFail('No models are available. Ask an administrator for a connection.');
+                    return;
+                }
+                if (!newConv.model.value) newConv.model.selectedIndex = 0;
+                newConv.model.disabled = Boolean(data.mandatory);
+                newConv.model.title = data.mandatory ? 'Model is locked by administrator settings' : '';
+                newConv.create.disabled = false;
+                if (!newConv.model.disabled) newConv.model.focus();
+            }
+            $('conversation-new').addEventListener('click', ev => {
+                newConv.trigger = ev.currentTarget;
+                newConv.name.value = '';
+                const m = modal('newConversationModal');
+                if (m) m.show();
+                loadNewConvModels();
+            });
+            const newConvModal = $('newConversationModal');
+            // Focus goes to the model on open (the browser's own return to the button on close).
+            newConvModal.addEventListener('shown.bs.modal', () => {
+                (newConv.model.disabled ? newConv.name : newConv.model).focus();
+            });
+            newConvModal.addEventListener('hidden.bs.modal', () => {
+                newConv.ticket += 1;
+                if (newConv.trigger) newConv.trigger.focus();
+            });
+            newConv.form.addEventListener('submit', async ev => {
+                ev.preventDefault();
+                if (newConv.create.disabled || !newConv.model.value) return;
+                show('new-conv-error', '');
+                newConv.create.disabled = true;
                 const made = await call('POST', '/conversations/api/create', {
-                    name: 'New conversation',
-                    model_id: choice ? (choice.id || choice.model_id) : '',
+                    name: newConv.name.value.trim() || 'New conversation',
+                    model_id: newConv.model.value,
                     project_id: id,
                 });
-                if (!made.ok) { show('conversations-error', refusal(made.status, made.body)); return; }
+                if (!made.ok) {
+                    show('new-conv-error', refusal(made.status, made.body));
+                    newConv.create.disabled = false;
+                    return;
+                }
                 win.location.href = `/chat/${made.body.id || made.body.conversation_id || (made.body.conversation && made.body.conversation.id)}`;
             });
 

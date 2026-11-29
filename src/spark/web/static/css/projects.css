@@ -48,3 +48,5 @@
     .project-title { font-size: 1.25rem; }
     .project-tree-group { padding-left: 0.75rem; }
 }
+
+.project-model-select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }

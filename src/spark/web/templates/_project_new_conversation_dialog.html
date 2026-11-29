@@ -1,0 +1,26 @@
+{# New conversation in a project: its name and its model. Driven by static/js/projects.js, which
+   fills the model list through static/js/model_picker.js (the list the Conversations page
+   uses) and opens the dialogue from the New conversation button. #}
+<div class="modal fade" id="newConversationModal" tabindex="-1" aria-labelledby="new-conv-title" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="new-conv-form">
+            <div class="modal-header">
+                <h5 class="modal-title" id="new-conv-title"><i class="bi bi-plus-circle me-2" aria-hidden="true"></i>New conversation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label" for="new-conv-name">Name</label>
+                <input type="text" class="form-control" id="new-conv-name" maxlength="200" placeholder="New conversation">
+                <label class="form-label mt-3" for="new-conv-model">Model</label>
+                <select class="form-select project-model-select" id="new-conv-model" disabled>
+                    <option value="">Loading models...</option>
+                </select>
+                <div class="alert-app alert-app-danger mt-3" id="new-conv-error" role="alert" hidden></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-app-ghost" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-app-primary" id="new-conv-create" disabled>Create</button>
+            </div>
+        </form>
+    </div>
+</div>
