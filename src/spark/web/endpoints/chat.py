@@ -598,10 +598,12 @@ async def toggle_tool(request: Request, conversation_id: int) -> JSONResponse:
 
 @router.get("/{conversation_id}/api/links")
 async def get_links(request: Request, conversation_id: int) -> JSONResponse:
-    """API: get linked conversations (the owner's own, private to them)."""
+    """API: get linked conversations (the owner's own, private to them), and ``project``:
+    the project conversations this one draws on without a link (read only, decided as a
+    turn decides them; empty when they cannot be decided)."""
     conv_mgr = getattr(request.app.state, "conversation_manager", None)
     if not conv_mgr:
-        return JSONResponse({"linked": [], "available": []})
+        return JSONResponse({"linked": [], "available": [], "project": []})
 
     access = await conversation_access(request, conversation_id, Capability.MANAGE)
     if not isinstance(access, ConversationAccess):
@@ -609,13 +611,22 @@ async def get_links(request: Request, conversation_id: int) -> JSONResponse:
     user_guid = access.user_guid
 
     from spark.database import conversation_links
+    from spark.projects import siblings
 
     linked = await conversation_links.get_links(database(request), conversation_id, user_guid)
     available = await conversation_links.get_linkable_conversations(
         database(request), conversation_id, user_guid
     )
+    try:
+        included = await siblings.sibling_conversations(
+            database(request), user_guid, conversation_id
+        )
+    except Exception:  # noqa: BLE001 - the tab shows none rather than failing
+        logger.warning("Project conversations unavailable for the links tab", exc_info=True)
+        included = []
+    project = [{"id": int(s["id"]), "name": s["name"]} for s in included]
 
-    return JSONResponse({"linked": linked, "available": available})
+    return JSONResponse({"linked": linked, "available": available, "project": project})
 
 
 @router.post("/{conversation_id}/api/links")

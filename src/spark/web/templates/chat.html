@@ -339,7 +339,7 @@
                         <!-- Linked Conversations -->
                         <div class="settings-tab-panel" id="tab-links" style="display:none;">
                             <h6 style="font-weight: 600;"><i class="bi bi-link-45deg me-1"></i> Linked Conversations</h6>
-                            <p style="font-size: 0.8125rem; color: var(--app-text-secondary);">Linking gives this conversation access to the context of another conversation.</p>
+                            <p style="font-size: 0.8125rem; color: var(--app-text-secondary);">Linking gives this conversation access to the context of another conversation. In a project, the project's other conversations are included automatically, so links are offered only to conversations outside it.</p>
                             <div id="links-content"><div class="text-center py-3"><div class="app-spinner mx-auto"></div></div></div>
                         </div>
                     </div>
@@ -817,6 +817,16 @@ async function loadLinksTab() {
         const resp = await fetch(`/chat/${conversationId}/api/links`);
         const data = await resp.json();
         let html = '';
+        const included = data.project || [];
+        if (included.length) {
+            html += '<div class="mb-2"><strong style="font-size:0.875rem;">Included from the project</strong></div>';
+            html += '<p style="font-size:0.8125rem; color:var(--app-text-secondary);" id="links-project-note">These conversations of this project are drawn on automatically, as far as everyone who reads this conversation may see them. No link is needed.</p>';
+            html += '<ul class="list-unstyled mb-3" aria-describedby="links-project-note" id="links-project">';
+            included.forEach(c => {
+                html += `<li class="py-2 px-2 mb-1" style="font-size:0.8125rem; border: 1px solid var(--app-border); border-radius: 0.375rem;"><i class="bi bi-folder2-open me-1" aria-hidden="true"></i>${escapeHtml(c.name || 'Unnamed')}</li>`;
+            });
+            html += '</ul>';
+        }
         if (data.linked.length) {
             html += '<div class="mb-3"><strong style="font-size:0.875rem;">Currently Linked</strong></div>';
             data.linked.forEach(c => {
@@ -832,7 +842,7 @@ async function loadLinksTab() {
             data.available.forEach(c => { html += `<option value="${c.id}">${escapeHtml(c.name)}</option>`; });
             html += '</select><button class="btn btn-app-primary btn-sm" onclick="linkConversation()" aria-label="Link the selected conversation"><i class="bi bi-plus-lg" aria-hidden="true"></i> Link</button></div>';
         }
-        if (!data.linked.length && !data.available.length) html = '<p style="color:var(--app-text-muted);">No conversations available for linking.</p>';
+        if (!data.linked.length && !data.available.length) html += '<p style="color:var(--app-text-muted);">No conversations available for linking.</p>';
         container.innerHTML = html;
     } catch (err) { container.innerHTML = '<div class="alert-app alert-app-danger">Failed to load links.</div>'; }
 }
