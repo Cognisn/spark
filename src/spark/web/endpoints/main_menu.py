@@ -359,6 +359,8 @@ def _get_embedded_tool_summary(ctx: object) -> list[dict]:
             cat_config["allowed_paths"] = (
                 settings.get("embedded_tools.filesystem.allowed_paths", []) or []
             )
+        if cat["key"] == "archives":
+            cat_config["create"] = setting_bool(settings, "embedded_tools.archives.create", True)
         config["embedded_tools"][cat["key"]] = cat_config
     from spark.tools.registry import ANY_ROLE, PERMISSIONS_KEY
 
@@ -375,7 +377,7 @@ def _get_embedded_tool_summary(ctx: object) -> list[dict]:
     cat_tool_names = {
         "filesystem": {t["name"] for t in fs_tools(mode="read_write")},
         "documents": {t["name"] for t in doc_tools()},
-        "archives": {t["name"] for t in arc_tools(mode="extract")},
+        "archives": {t["name"] for t in arc_tools(mode="extract")} | {"create_zip"},
         "web": {t["name"] for t in web_tools()},
     }
 

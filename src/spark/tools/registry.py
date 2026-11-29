@@ -84,7 +84,7 @@ TOOL_CATEGORIES: Mapping[str, tuple[str, ...]] = {
         "create_chart",
         "create_diagram",
     ),
-    "archives": ("list_archive", "extract_archive"),
+    "archives": ("list_archive", "extract_archive", "create_zip"),
     "web": ("web_search", "web_fetch"),
     "system_commands": ("run_command",),
     "memory": ("store_memory", "query_memory", "list_memories", "delete_memory"),
@@ -345,6 +345,22 @@ def _file_tools_available(fs_config: dict[str, Any]) -> bool:
     return _server_mode() or _has_paths(fs_config)
 
 
+def _setting_on(value: Any, default: bool) -> bool:
+    """A toggle from the embedded tools configuration: a bool, or its text form."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str) and value.strip():
+        return value.strip().lower() not in ("false", "0", "no", "off")
+    return default
+
+
+def _creates_archives(arc_config: dict[str, Any]) -> bool:
+    """Whether create_zip is turned on: archives enabled and embedded_tools.archives.create."""
+    return _setting_on(arc_config.get("enabled", True), True) and _setting_on(
+        arc_config.get("create", True), True
+    )
+
+
 def _file_area_available() -> bool:
     """Whether this process has a file area for the signed-in user's own files (either mode)."""
     from spark import files as files_pkg
@@ -456,6 +472,13 @@ def get_builtin_tools(config: dict[str, Any]) -> list[dict[str, Any]]:
         from spark.tools.archives import get_tools as arc_tools
 
         tools.extend(arc_tools(mode=arc_config.get("mode", "list")))
+
+    # A ZIP archive built from the user's files, links, web addresses and text, kept in
+    # their file area (either mode): turned on by embedded_tools.archives.create
+    if _creates_archives(arc_config) and _file_area_available():
+        from spark.tools.zip_create import get_tools as zip_tools
+
+        tools.extend(zip_tools())
 
     # Web — no path required
     web_config = embedded.get("web", {})
@@ -601,6 +624,14 @@ def execute_builtin_tool(
                 arc_execute(tool_name, tool_input, mode=arc_mode, scope=_file_scope(config)),
                 False,
             )
+
+        # A ZIP archive, kept in the sender's area
+        if tool_name == "create_zip":
+            if not _creates_archives(embedded.get("archives", {})):
+                return "Creating archives is not enabled.", True
+            from spark.tools.zip_create import execute as zip_execute
+
+            return zip_execute(tool_input, config)
 
         # Web
         if tool_name in ("web_search", "web_fetch"):

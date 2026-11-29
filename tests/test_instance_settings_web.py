@@ -181,7 +181,7 @@ class TestPersonalPage:
         status = {"embedded_tools.web.brave_api_key": True}
         # Every setting reads as a secret-like string, except the on/off switches,
         # which the page reads as booleans (setting_bool refuses other strings).
-        on_off = (".enabled", ".require_approval", ".use_tls")
+        on_off = (".enabled", ".require_approval", ".use_tls", ".archives.create")
         view = _View(lambda key, default: default if key.endswith(on_off) else OTHER, status)
         categories = _build_tool_categories(view)
         fields = [f for c in categories for f in c["extra_fields"] if f["type"] == "secret"]

@@ -57,6 +57,7 @@ Files attached in chat are named at the end of the message by file id: read them
 |------|-------------|
 | `list_archive` | List contents of ZIP/TAR archives |
 | `extract_archive` | Extract archive contents (when extract mode enabled) |
+| `create_zip` | Create a ZIP archive, with folders, from files, links, web addresses and text, for download |
 
 ### System Commands (when enabled)
 | Tool | Description |
