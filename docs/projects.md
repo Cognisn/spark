@@ -43,6 +43,40 @@ Sub-agents a turn spawns, debates and panels do not receive the project context:
 sub-agent works from the task it is given, and debates and panels cannot be placed in a
 project.
 
+## Context from the project's other conversations
+
+A conversation in a project also draws, at every turn, on the project's other
+conversations, with no link needed. Retrieval (the search of a conversation's earlier,
+compacted messages) searches them along with the conversation itself:
+
+- **Which conversations:** every active conversation of the whole project tree: the
+  top-level project, its sub-projects and every level between, whichever level the
+  conversation sits at.
+- **Never more than its readers may see:** a conversation counts only when everyone who
+  can read this conversation may read it (whoever started it, the people it is shared
+  with, and those who see it through the project). The answer is read by all of them, so
+  nothing reaches it that one of them could not open. A Project only member's
+  conversations, private to them, therefore never reach a conversation someone else
+  reads, and a member removed from the project gets none (as they get no instructions).
+- **Decided afresh every turn:** nothing is stored. Moving a conversation out of the
+  project, removing a member, changing a member's scope or deleting a conversation takes
+  effect from the next turn. If Spark cannot decide the set, the turn runs without it.
+- **Bounded:** at most 20 of them, the most recently active first. Their passages share
+  the conversation's own retrieval limit (its top results).
+- **Labelled:** each passage from another conversation names that conversation (its name
+  cleaned as above, never the person) and arrives as untrusted content, since someone
+  else may have written it. Passages stay marked as retrieved context, not instructions.
+
+Knowledge graphs are personal, so the project's conversations add their local graphs
+only to a conversation nobody else reads, and only those the same person started.
+
+**Links.** In a project conversation the Linked Conversations tab lists the project
+conversations included automatically (read only) and offers links only to conversations
+outside the project; a link within the project is refused. A link made before both
+conversations were in the project stays and still counts. Links outside the project work
+as before: they are the owner's own and are not searched while the conversation is
+shared. In personal mode, with one person, every conversation of the project tree counts.
+
 ## Sharing (server mode)
 
 Only **top-level projects** are shared; a sub-project is shared through its top-level

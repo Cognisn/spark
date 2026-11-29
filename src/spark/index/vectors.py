@@ -380,7 +380,16 @@ class PgVectorStore(_ColumnStore):
         c = self._collection
         d = int(dimension)
         distance = f"v.embedding::vector({d}) <=> ?::vector({d})"
-        clauses = ["t.user_guid = ?", f"v.dimension = {d}"]
+        if c is CONTEXT:
+            from spark.database.scope import READABLE_CONVERSATIONS
+
+            # Context rows carry the guid of whoever sent the turn: a search reaches the
+            # rows of every conversation named that the caller may read (as on SQLite),
+            # whoever wrote them, so a project sibling or a shared conversation is found.
+            owner = f"t.conversation_id IN ({READABLE_CONVERSATIONS})"
+        else:
+            owner = "t.user_guid = ?"
+        clauses = [owner, f"v.dimension = {d}"]
         params: list[Any] = []
         for column in sorted(filters):
             value = filters[column]

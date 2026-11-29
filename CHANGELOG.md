@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A conversation in a project draws on the project's other conversations, with no link needed.** Every turn, retrieval also searches the other active conversations of the whole project tree that everyone who reads the conversation may read, at most 20, the most recently active first, decided afresh each turn (`spark.projects.siblings`). A Project only member's private conversations never reach a conversation someone else reads; a conversation moved out, a member removed or rescoped and a deleted conversation take effect from the next turn, and the turn runs without them when the set cannot be decided. Each passage names its conversation by its cleaned name and arrives as untrusted content. A conversation nobody else reads also sees the local knowledge graphs of the project conversations its user started. The Linked Conversations tab lists the project conversations included (`project` on `GET /chat/{id}/api/links`) and offers and makes links only outside the project. In server mode a context search now finds every passage of the conversations named that the caller may read, whoever wrote it, as personal mode already did.
+
 ## [0.3.0rc80] - 2026-11-29
 
 ### Fixed
