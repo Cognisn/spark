@@ -97,6 +97,7 @@ mypy_strict() {
         src/spark/web/endpoints/settings.py \
         src/spark/tools/registry.py src/spark/tools/command_policy.py \
         src/spark/tools/documents.py src/spark/tools/archives.py \
+        src/spark/tools/zip_create.py \
         src/spark/tools/document_creation.py \
         src/spark/safety/untrusted.py src/spark/connections \
         src/spark/tools/filesystem.py src/spark/core/processes.py \
