@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc80] - 2026-11-29
+
 ### Fixed
 
 - **New conversation on a project page asks which model to use.** The button used to create the conversation at once on the default model, with no way to choose. It now opens a dialogue with the conversation's name and the same model list the Conversations page offers (grouped by connection, the default model chosen, credits shown on a metered connection), and creating posts the chosen model with the project. Cancel creates nothing. If no model is available, or the list cannot be loaded, the dialogue says so and nothing can be created. A model the person may not use is refused by the endpoint as before. Focus goes to the model when the dialogue opens and back to the button when it closes, and it fits a 390 px screen in light and dark.
