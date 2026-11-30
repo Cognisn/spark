@@ -33,7 +33,7 @@ import uuid
 from typing import Any, AsyncGenerator
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from sse_starlette.sse import EventSourceResponse
 
 from spark.core.cancellation import CancellationToken
@@ -1108,3 +1108,46 @@ async def watch_conversation(request: Request) -> EventSourceResponse:
             bus.unsubscribe(sub)
 
     return EventSourceResponse(events())
+
+
+# -- Typing --------------------------------------------------------------------------------------
+
+
+@router.post("/typing")
+async def typing_signal(request: Request) -> Response:
+    """API: tell the other members watching a shared conversation that the signed-in user
+    is typing in its composer (``typing``, true by default) or has stopped (false).
+
+    The body names the conversation (``conversation_id``); anything else it carries,
+    the text typed above all, is ignored and never sent on. Every member's pages
+    receive a ``typing`` event (``user_guid``, ``name``, ``typing``) on their live view,
+    on every replica; the sender's own pages ignore it. Only a member who may send in
+    the conversation is heard (a read-only member is refused 403, a stranger or an
+    unknown conversation answers 404). Server mode only (404 in personal mode, where
+    no one else can watch). The page sends at most one signal every few seconds while
+    its user types and the other pages let the dots go after a few seconds without one,
+    so nothing is stored, and a keystroke is never audited.
+    """
+    from spark.web.endpoints.conversations import display_names
+    from spark.web.scope import not_found
+
+    if not is_server():
+        return not_found()
+    try:
+        data = await request.json()
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    conversation_id = _conversation_id(data)
+    access = await conversation_access(request, conversation_id, Capability.CONTRIBUTE)
+    if not isinstance(access, ConversationAccess):
+        return access
+    guid = access.user_guid
+    name = (await display_names(request, [guid]))[guid]["name"]
+    await bus_for(request.app).publish(
+        conversation_id,
+        "typing",
+        {"user_guid": guid, "name": name, "typing": data.get("typing", True) is not False},
+    )
+    return Response(status_code=204)

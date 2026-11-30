@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Each turn of a shared conversation is one block.** A member's message and every reply Spark gave to it (a turn that uses tools can answer in several messages) are drawn together, edged in the sender's colour, and only the first reply says "Replying to <name>". It holds for the stored history and for a turn as it streams in, on the sender's page and on every other member's: a member following someone else's turn now sees that person's message appear with the reply as soon as the turn produces anything. Personal mode and unshared conversations look as before.
+- **Typing dots in a shared conversation.** While a member who may send types in the composer, everyone else with the conversation open sees animated dots and "<name> is typing" above their composer, gone when that person sends, clears the box or leaves the page, or after seven seconds without a signal. The page sends `POST /stream/typing` at most once every three seconds while its user types, and a stop; the signal carries only the conversation and whether they type, never the text, and reaches every replica as a `typing` event on the conversation's live view (`GET /stream/conversation`). It is refused for a read-only member (403, nothing sent on), answers 404 for a stranger, an unknown conversation and in personal mode, is checked for CSRF like every POST, and is neither stored nor audited. The user's own page never shows their own dots.
+
+### Fixed
+
+- **Shared conversations name each message's sender instead of calling everyone "You".** In a conversation reached through its project (the project's owner, or a project member with access to all its conversations), the chat page learnt only the conversation's own members, which there are just its owner, so it took the conversation for unshared and labelled every message "You" on every page. `GET /chat/{id}/api/info` now also lists `participants`, everyone who can read the conversation including those who reach it through its project (`conversation_members.participants`), and the page names senders, colours them, groups turns and shows typing from it; `members` stays the Share dialog's list.
+
 ## [0.3.0rc84] - 2026-11-30
 
 ### Fixed

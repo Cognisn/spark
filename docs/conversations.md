@@ -170,7 +170,9 @@ Each message is sent as the person who wrote it, and the turn that answers it is
 
 One turn runs at a time. While the assistant answers one person, everyone viewing the conversation sees the reply stream in, and the others' composers say **Waiting for <name>'s turn to finish**. New messages and replies appear for everyone without a reload.
 
-Each person's messages carry their name, initials and their own colour, and the assistant's replies say whose turn they answered. The colours are chosen to be told apart with any colour vision and are always shown with the name. The conversation's header shows a sharing icon with the people in it, and the Conversations page marks your own shared conversations with the same icon.
+Each person's messages carry their name, initials and their own colour (your own say "<your name> (you)"), and the assistant's replies say whose turn they answered. Each turn is drawn as one block: the person's message and every reply the assistant gave to it (a turn that uses tools can answer in several messages) sit together, edged in that person's colour, and the first reply of the block says **Replying to <name>**. This holds for the stored history and for a turn as it streams in, on the sender's page and on everyone else's. The colours are chosen to be told apart with any colour vision and are always shown with the name. The conversation's header shows a sharing icon with the people in it, and the Conversations page marks your own shared conversations with the same icon.
+
+While someone who may send types in the composer, everyone else with the conversation open sees animated dots and **<name> is typing** above their own composer. The dots go when that person sends, clears the box or leaves the page, or after a few seconds without typing. Your own typing is never shown to you. The signal says only that a person is typing, never what they type; the page sends it at most once every three seconds while you type, and it is neither stored nor recorded in the audit trail. Read-only members' typing is never shown.
 
 ### What stays private
 

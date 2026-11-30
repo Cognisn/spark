@@ -111,3 +111,48 @@
         animation: none;
     }
 }
+
+/* Who else is typing in a shared conversation (share.js): animated dots and the names,
+   above the composer. The user's own typing is never shown to them. */
+.typing-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8125rem;
+    font-style: italic;
+    color: var(--app-text-secondary);
+}
+
+.typing-indicator[hidden] {
+    display: none;
+}
+
+.typing-dots {
+    display: inline-flex;
+    gap: 3px;
+}
+
+.typing-dots span {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--participant, var(--app-text-secondary));
+    animation: working-pulse 1.4s infinite ease-in-out;
+}
+
+.typing-dots span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.typing-dots span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .typing-dots span {
+        animation: none;
+        opacity: 0.8;
+        transform: none;
+    }
+}

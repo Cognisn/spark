@@ -15,6 +15,13 @@
  *     back to it, or it runs in another tab) is handed to SparkTurnAttach (chat.js),
  *     with its held prompts; on returning to the tab the view is opened again if it
  *     was lost; a removal or deletion closes the page's view at once;
+ *   - draws each turn of a shared conversation as one block: a member's prompt and
+ *     every Spark message it produced, edged in the sender's colour, the first Spark
+ *     message saying whose turn it answers ("Replying to <name>");
+ *   - shows who else is typing in the composer (animated dots with their names), and
+ *     tells the others while the user types: at most one signal every few seconds,
+ *     never the text, and a stop when the box is cleared, the message sent or the page
+ *     left; another member's dots go after a few seconds without a signal;
  *   - drives the Share dialog for the owner: people picker, roles, removal and
  *     transfer.
  */
@@ -28,6 +35,7 @@
         maySend: true,
         refusal: null,
         members: [],
+        people: [],
         byGuid: {},
         me: null,
         turn: null,
@@ -35,7 +43,21 @@
         liveBubble: null,
         liveText: '',
         liveStream: null,
+        // The history was drawn again once another member's turn had begun, so its prompt
+        // shows with the reply that streams in.
+        liveSynced: false,
+        // Who else is typing: guid -> {name, colour, until}
+        typing: {},
+        typingTimer: null,
+        // This page's own signal: when it last said the user types, and whether it did
+        typingSentAt: 0,
+        typingOn: false,
     };
+
+    // A typing signal at most this often while the user types; another member's dots go
+    // after this long without one (the throttle and a late signal's worth of room).
+    const TYPING_EVERY_MS = 3000;
+    const TYPING_SHOW_MS = 7000;
 
     function esc(text) {
         const div = document.createElement('div');
@@ -49,17 +71,24 @@
 
     // -- People and labels ------------------------------------------------------------
 
-    function setMembers(members) {
+    /**
+     * The conversation's members (the Share dialog's), and its people: everyone who can
+     * read it, those who reach it through its project too. Messages are labelled from
+     * the people; a page given only members (a dialog change) keeps the people it has.
+     */
+    function setMembers(members, people) {
         state.members = members || [];
+        if (people) state.people = people;
+        else if (!state.people.length) state.people = state.members;
         state.byGuid = {};
-        state.members.forEach(m => {
-            state.byGuid[m.user_guid] = m;
+        state.members.concat(state.people).forEach(m => {
+            if (!state.byGuid[m.user_guid] || state.people.includes(m)) state.byGuid[m.user_guid] = m;
             if (m.is_me) state.me = m.user_guid;
         });
     }
 
     function isShared() {
-        return state.enabled && state.members.length > 1;
+        return state.enabled && state.people.length > 1;
     }
 
     /** The participant a message belongs to: {name, initials, colour, isMe}, or null. */
@@ -70,11 +99,74 @@
         const sender = msg.sender || {};
         if (!member && !sender.name) return null;
         return {
+            guid,
             name: member ? member.name : sender.name,
             initials: member ? member.initials : (sender.initials || '?'),
             colour: member ? member.colour : 0,
             isMe: guid === state.me,
         };
+    }
+
+    /** The sender of a user message, which begins a turn ({guid, colour}), or null when
+     * the conversation is not shared. */
+    function senderOf(msg) {
+        const who = participantOf(msg);
+        return who ? { guid: who.guid, colour: who.colour } : null;
+    }
+
+    // -- Turns: a prompt and every Spark message it produced, as one block ----------------
+
+    // Elements that never join a turn: the working indicator keeps itself last, and the
+    // empty state and a closed view stand alone.
+    function standsAlone(el) {
+        return el.classList.contains('working-status') || el.classList.contains('chat-empty-state') ||
+            el.classList.contains('alert-app');
+    }
+
+    function makeTurn(guid, colour) {
+        const turn = document.createElement('div');
+        turn.className = colour ? `chat-turn participant-${colour}` : 'chat-turn';
+        turn.dataset.sender = guid;
+        return turn;
+    }
+
+    /**
+     * Group the conversation into turns: each user message that names its sender begins
+     * a turn, and what follows it (Spark's messages, tool activity, cards) joins it until
+     * the next one. Only the first Spark message of a turn says whose turn it answers.
+     * Idempotent; nothing happens in a conversation that is not shared, whose messages
+     * name no sender.
+     */
+    function groupTurns() {
+        const container = document.getElementById('chat-messages');
+        if (!container) return;
+        let turn = null;
+        [...container.children].forEach(child => {
+            if (child.classList.contains('chat-turn')) { turn = child; return; }
+            if (standsAlone(child)) return;
+            if (child.classList.contains('chat-message-wrapper') && child.classList.contains('user') &&
+                    child.dataset.sender) {
+                turn = makeTurn(child.dataset.sender, Number(child.dataset.colour) || 0);
+                container.insertBefore(turn, child);
+                turn.appendChild(child);
+                return;
+            }
+            if (turn) turn.appendChild(child);
+        });
+        container.querySelectorAll('.chat-turn').forEach(block => {
+            block.querySelectorAll('.chat-message.assistant .replying-to').forEach((label, index) => {
+                label.hidden = index > 0;
+            });
+        });
+    }
+
+    let grouping = null;
+
+    function watchTurns() {
+        const container = document.getElementById('chat-messages');
+        if (!container || grouping || !window.MutationObserver) return;
+        grouping = new MutationObserver(() => groupTurns());
+        grouping.observe(container, { childList: true });
     }
 
     /** The header HTML of a message bubble in a shared conversation, or null (use the usual). */
@@ -139,12 +231,12 @@
         const indicator = document.getElementById('shared-indicator');
         if (indicator) {
             indicator.hidden = !isShared();
-            const names = state.members.map(m => `${m.name} (${m.role === 'viewer' ? 'read-only' : m.role})`);
+            const names = state.people.map(m => `${m.name} (${m.role === 'viewer' ? 'read-only' : m.role})`);
             indicator.title = `Shared with: ${names.join(', ')}`;
             indicator.setAttribute('aria-label', indicator.title);
             const people = document.getElementById('shared-people');
             if (people) {
-                people.innerHTML = state.members.map(m =>
+                people.innerHTML = state.people.map(m =>
                     `<span class="participant-initials participant-${m.colour}" title="${esc(m.name)}">${esc(m.initials)}</span>`
                 ).join('');
             }
@@ -167,7 +259,7 @@
             state.refusal = info.send_refusal || null;
             state.enabled = !!info.sharing;
             state.turn = info.turn || null;
-            setMembers(info.members);
+            setMembers(info.members, info.participants || info.members);
             setHeader();
             setComposer();
             if (document.getElementById('shareModal') && document.getElementById('shareModal').classList.contains('show')) {
@@ -181,7 +273,8 @@
     // -- Following the conversation live ----------------------------------------------
 
     function liveBubble(name) {
-        if (state.liveBubble && document.body.contains(state.liveBubble)) return state.liveBubble;
+        // Kept while the history is drawn again (it is put back after it), never made twice
+        if (state.liveBubble) return state.liveBubble;
         const container = document.getElementById('chat-messages');
         if (!container) return null;
         const wrapper = document.createElement('div');
@@ -196,9 +289,52 @@
                 </span></div>
                 <div class="markdown-content" aria-live="polite"><em>${esc(name)} is waiting for a reply…</em></div>
             </div>`;
-        container.appendChild(wrapper);
+        // Until the history brings the turn's prompt the reply stands in a block of the
+        // sender's own, so it never joins the turn before it
+        const sender = state.turn ? state.turn.user_guid : '';
+        const member = state.byGuid[sender];
+        if (isShared() && sender) {
+            const block = makeTurn(sender, member ? member.colour : 0);
+            block.dataset.live = '1';
+            block.appendChild(wrapper);
+            container.appendChild(block);
+        } else {
+            container.appendChild(wrapper);
+        }
         state.liveBubble = wrapper;
         return wrapper;
+    }
+
+    function dropLiveBubble() {
+        if (state.liveBubble) {
+            const block = state.liveBubble.closest('.chat-turn[data-live]');
+            state.liveBubble.remove();
+            if (block) block.remove();
+            state.liveBubble = null;
+        }
+        state.liveText = '';
+        state.liveSynced = false;
+    }
+
+    /** The history was drawn again: another member's reply so far goes back under it, in
+     * its turn (the last one, whose prompt the history now holds). */
+    function redrawLive() {
+        const container = document.getElementById('chat-messages');
+        if (!state.liveBubble || !container || container.contains(state.liveBubble)) return;
+        container.appendChild(state.liveBubble);
+        const body = state.liveBubble.querySelector('.markdown-content');
+        if (body && state.liveText) {
+            if (typeof renderMarkdownInto === 'function') renderMarkdownInto(body, state.liveText);
+            else body.textContent = state.liveText;
+        }
+    }
+
+    /** Another member's turn has produced something, so its prompt is stored: draw the
+     * history again, once, so the prompt shows in the turn with the reply. */
+    function syncLive() {
+        if (state.liveSynced || !isShared()) return;
+        state.liveSynced = true;
+        if (typeof loadChatHistory === 'function') loadChatHistory(state.conversationId);
     }
 
     function streaming() {
@@ -263,8 +399,9 @@
             state.turn = { user_guid: data.user_guid, name: data.name, stream_id: data.stream_id };
             if (isOwnElsewhere(data) && attach()) attach().attach(data);
             setComposer();
+            stopTyping(data.user_guid);
             if (!isMine(data) && data.user_guid !== state.me) {
-                state.liveText = '';
+                dropLiveBubble();
                 liveBubble(data.name);
                 if (typeof scrollToBottom === 'function') scrollToBottom();
             }
@@ -274,6 +411,7 @@
             if (forAttached(data)) { attach().text(data); return; }
             if (isMine(data) || !state.turn || state.turn.user_guid === state.me) return;
             state.liveText += data.text || '';
+            syncLive();
             const bubble = liveBubble(state.turn.name);
             const body = bubble && bubble.querySelector('.markdown-content');
             if (body && typeof renderMarkdownInto === 'function') renderMarkdownInto(body, state.liveText);
@@ -294,6 +432,7 @@
                 return;
             }
             if (isMine(data) || !state.turn || state.turn.user_guid === state.me) return;
+            syncLive();
             // A document shown in another member's turn opens in this viewer's pane too.
             if (data.phase === 'end' && data.card && window.SparkPreview) {
                 const card = SparkPreview.parse(`${SparkPreview.MARKER} ${JSON.stringify(data.card)}`);
@@ -312,8 +451,7 @@
             const mine = isMine(data);
             const ownElsewhere = isOwnElsewhere(data);
             state.turn = null;
-            if (state.liveBubble) { state.liveBubble.remove(); state.liveBubble = null; }
-            state.liveText = '';
+            dropLiveBubble();
             // The page that started the turn has its final reply from its own stream; a
             // page that attached to it (or follows another person's) reloads the history
             if (ownElsewhere && attach() && attach().finished(data)) {
@@ -326,6 +464,11 @@
         }
         if (kind === 'members_changed') {
             refresh();
+            return;
+        }
+        if (kind === 'typing') {
+            if (data.typing) startTyping(data);
+            else stopTyping(data.user_guid);
             return;
         }
         if (kind === 'removed' || kind === 'deleted') {
@@ -349,10 +492,101 @@
         }
     }
 
+    // -- Who else is typing ---------------------------------------------------------------
+
+    function renderTyping() {
+        const box = document.getElementById('typing-indicator');
+        if (!box) return;
+        const now = Date.now();
+        Object.keys(state.typing).forEach(guid => {
+            if (state.typing[guid].until <= now) delete state.typing[guid];
+        });
+        const people = Object.values(state.typing);
+        if (state.typingTimer) { clearTimeout(state.typingTimer); state.typingTimer = null; }
+        if (!people.length) {
+            box.hidden = true;
+            return;
+        }
+        const names = people.map(p => p.name);
+        let text;
+        if (names.length === 1) text = `${names[0]} is typing`;
+        else if (names.length === 2) text = `${names[0]} and ${names[1]} are typing`;
+        else text = 'Several people are typing';
+        box.querySelector('.typing-names').textContent = text;
+        box.className = people.length === 1 && people[0].colour
+            ? `typing-indicator participant-${people[0].colour}` : 'typing-indicator';
+        box.hidden = false;
+        // Look again when the next person's dots are due to go
+        const next = Math.min(...people.map(p => p.until)) - now;
+        state.typingTimer = setTimeout(() => { state.typingTimer = null; renderTyping(); }, Math.max(next, 50));
+    }
+
+    /** Another member types: their dots show until a stop, their turn, or a few quiet seconds. */
+    function startTyping(data) {
+        const guid = data.user_guid || '';
+        if (!guid || guid === state.me || !isShared()) return;
+        const member = state.byGuid[guid];
+        state.typing[guid] = {
+            name: member ? member.name : (data.name || 'Someone'),
+            colour: member ? member.colour : 0,
+            until: Date.now() + TYPING_SHOW_MS,
+        };
+        renderTyping();
+    }
+
+    function stopTyping(guid) {
+        if (!guid || !state.typing[guid]) return;
+        delete state.typing[guid];
+        renderTyping();
+    }
+
+    function sendTyping(typing, keepalive) {
+        if (!state.conversationId) return;
+        try {
+            const sent = fetch('/stream/typing', {
+                method: 'POST',
+                headers: jsonHeaders(),
+                body: JSON.stringify({ conversation_id: state.conversationId, typing }),
+                keepalive: !!keepalive,
+            });
+            if (sent && sent.catch) sent.catch(() => {});
+        } catch (err) {
+            // A lost signal costs only the dots
+        }
+    }
+
+    /** The composer changed: tell the others the user types (throttled), or that they stopped. */
+    function onComposerInput() {
+        const input = document.getElementById('chat-input');
+        if (!input || !isShared() || !state.maySend) return;
+        if (!input.value.trim()) { typingStopped(false); return; }
+        const now = Date.now();
+        if (state.typingOn && now - state.typingSentAt < TYPING_EVERY_MS) return;
+        state.typingOn = true;
+        state.typingSentAt = now;
+        sendTyping(true, false);
+    }
+
+    /** The user stopped typing (cleared the box, sent, or left the page): tell the others once. */
+    function typingStopped(leaving) {
+        if (!state.typingOn) return;
+        state.typingOn = false;
+        state.typingSentAt = 0;
+        sendTyping(false, leaving);
+    }
+
+    function watchComposer() {
+        const input = document.getElementById('chat-input');
+        if (input) input.addEventListener('input', onComposerInput);
+        const form = document.getElementById('chat-form');
+        if (form) form.addEventListener('submit', () => typingStopped(false));
+        window.addEventListener('pagehide', () => typingStopped(true));
+    }
+
     const LIVE_EVENTS = [
         'ready', 'turn_started', 'delta', 'tool', 'turn_finished', 'artefacts_changed',
         'members_changed', 'member_removed', 'removed', 'deleted',
-        'prompt', 'prompt_closed', 'turn_state', 'turn_text', 'agent', 'compaction',
+        'prompt', 'prompt_closed', 'turn_state', 'turn_text', 'agent', 'compaction', 'typing',
     ];
 
     function watch() {
@@ -545,6 +779,8 @@
         const input = document.getElementById('share-search');
         if (input) input.addEventListener('input', () => search(input.value));
         setHeader();
+        watchTurns();
+        watchComposer();
         if (state.enabled) await refresh();
         // Both modes follow the conversation live: a turn of the user's own that runs on
         // (they came back to it) is attached to as soon as the view is ready.
@@ -559,6 +795,9 @@
         reattach,
         headerFor,
         bubbleClass,
+        senderOf,
+        groupTurns,
+        redrawLive,
         setComposer,
         isShared,
         _onEvent: onEvent,

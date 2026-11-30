@@ -116,6 +116,11 @@
     <!-- Input area -->
     <div class="chat-input-container" data-budget-anchor>
         <div id="turn-waiting" class="turn-waiting" role="status" hidden></div>
+        <!-- Who else is typing in a shared conversation (share.js); never the user themself -->
+        <div id="typing-indicator" class="typing-indicator" role="status" aria-live="polite" hidden>
+            <span class="typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="typing-names"></span>
+        </div>
         <div id="attach-errors" aria-live="polite"></div>
         <div id="attach-pending" style="display: none;"></div>
         <form id="chat-form" onsubmit="handleSubmit(event)">

@@ -121,12 +121,15 @@ async function loadChatHistory(conversationId) {
                     <p class="mt-2">Start the conversation by sending a message.</p>
                 </div>`;
             if (window.SparkTurnAttach) SparkTurnAttach.redraw();
+            if (window.SparkSharing && SparkSharing.redrawLive) SparkSharing.redrawLive();
             return;
         }
 
         messages.forEach(msg => appendMessage(msg));
-        // A turn this page attached to keeps its reply so far and its status under the history
+        // A turn this page attached to keeps its reply so far and its status under the history,
+        // and so does another member's turn this page follows
         if (window.SparkTurnAttach) SparkTurnAttach.redraw();
+        if (window.SparkSharing && SparkSharing.redrawLive) SparkSharing.redrawLive();
         _loadingHistory = false;
         if (window.SparkPreview) SparkPreview.endHistory();
         scrollToBottom();
@@ -362,6 +365,12 @@ function appendTextMessage(role, content, timestamp, modelId, reasoning) {
     if (shared) {
         const colour = SparkSharing.bubbleClass(role, shared);
         if (colour) bubble.className += ` ${colour}`;
+        // A member's message begins a turn: share.js groups it with Spark's answers
+        const sender = SparkSharing.senderOf ? SparkSharing.senderOf(shared) : null;
+        if (sender) {
+            wrapper.dataset.sender = sender.guid;
+            wrapper.dataset.colour = String(sender.colour || 0);
+        }
     }
 
     const header = _buildMessageHeader(role);
