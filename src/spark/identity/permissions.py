@@ -90,11 +90,16 @@ AUDITOR = "auditor"
 POWER_USER = "power_user"
 USER = "user"
 
+# Categories no role below the administrator holds: agents is the power user's alone, and
+# skill authoring writes into the one skills folder every user shares, so only the
+# administrator (who holds every permission) may author a skill.
+_NOT_FOR_USERS: frozenset[str] = frozenset({"agents", "skill_authoring"})
+
 _USER_PERMISSIONS: frozenset[str] = frozenset(
     {
         permission_name(category)
         for category in TOOL_CATEGORIES
-        if category not in LOCAL_ONLY_CATEGORIES and category != "agents"
+        if category not in LOCAL_ONLY_CATEGORIES and category not in _NOT_FOR_USERS
     }
     | {API_KEYS}
 )
