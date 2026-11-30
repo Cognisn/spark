@@ -32,6 +32,7 @@
         text: 'bi-file-earmark-text',
         chart: 'bi-bar-chart-line',
         diagram: 'bi-diagram-3',
+        table: 'bi-table',
         other: 'bi-file-earmark',
     };
     // Charts and diagrams are drawn from the chart API (charts.js), not their stored bytes.
@@ -45,6 +46,7 @@
         text: 'Text',
         chart: 'Chart',
         diagram: 'Diagram',
+        table: 'Table',
         other: 'File',
     };
 
@@ -279,6 +281,7 @@
 
     async function load(entry) {
         const card = entry.card;
+        if (!entry.frame) return;  // a table draws itself from the table API (tables.js)
         setNotice(entry, 'Loading…');
         try {
             let bytes;
@@ -360,6 +363,19 @@
             const download = panel.querySelector('.preview-download');
             download.replaceWith(window.SparkCharts.toolbar(card, { inPane: true }));
         }
+        if (card.kind === 'table' && window.SparkTables) {
+            // A table: drawn in the panel by tables.js, a page at a time; its toolbar has the downloads.
+            panel.querySelector('.preview-download').remove();
+            const table = window.SparkTables.mount(card, { inPane: true });
+            panel.appendChild(table.element);
+            const entry = { card, tab, tabWrap, panel, frame: null, table, notice: panel.querySelector('.preview-notice') };
+            entry.ready = Promise.resolve();
+            tab.addEventListener('click', () => select(entry, false));
+            tab.addEventListener('keydown', event => onTabKey(event, entry));
+            tabClose.addEventListener('click', () => closeTab(entry));
+            panel.querySelector('.preview-close').addEventListener('click', () => closeTab(entry));
+            return entry;
+        }
         const frame = document.createElement('iframe');
         frame.className = 'preview-frame';
         frame.setAttribute('sandbox', 'allow-scripts');
@@ -417,7 +433,7 @@
     // -- Frames, resizing and keys ---------------------------------------------------
 
     window.addEventListener('message', event => {
-        const entry = state.tabs.find(e => e.frame.contentWindow === event.source);
+        const entry = state.tabs.find(e => e.frame && e.frame.contentWindow === event.source);
         if (!entry) return;
         const data = event.data || {};
         if (data.type === 'spark-preview-ready') {

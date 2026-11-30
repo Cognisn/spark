@@ -8,7 +8,7 @@ const TOOL_RESULTS_MARKER = '[TOOL_RESULTS]';
 const PREVIEW_TOOL = 'show_document';
 // The tools that keep an artefact whose result carries a card: a chart or a diagram (drawn
 // by charts.js) and a ZIP archive from create_zip (a download card, drawn by preview.js).
-const ARTEFACT_TOOLS = new Set(['create_chart', 'create_diagram', 'create_zip']);
+const ARTEFACT_TOOLS = new Set(['create_chart', 'create_diagram', 'create_zip', 'create_table']);
 // Tool use ids of show_document, create_chart, create_diagram and create_zip calls seen in
 // the history being drawn.
 let _previewToolUses = new Set();
@@ -38,6 +38,7 @@ function _projectCard(text) {
 
 // Draw a card: a chart or diagram in the message (charts.js), else a document card.
 function _drawCard(card) {
+    if (window.SparkTables && SparkTables.isTable(card)) return SparkTables.appendCard(card);  // a table (tables.js)
     if (window.SparkCharts && SparkCharts.isArtefact(card)) return SparkCharts.appendCard(card);
     return window.SparkPreview ? SparkPreview.appendCard(card) : null;
 }

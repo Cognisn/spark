@@ -43,6 +43,7 @@
         text: 'Text',
         chart: 'Chart',
         diagram: 'Diagram',
+        table: 'Table',
         other: 'File',
     };
 
@@ -319,6 +320,7 @@
         text: 'bi-file-earmark-text',
         chart: 'bi-bar-chart-line',
         diagram: 'bi-diagram-3',
+        table: 'bi-table',
         other: 'bi-file-earmark',
     };
     const REFRESH_DELAY = 250;
