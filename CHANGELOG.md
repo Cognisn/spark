@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The chat page browser tests no longer lose the history on a loaded machine.** The test server behind them kept the standard library's listen backlog of 5, so when a loaded machine starved its accept thread, Chromium's burst of connections overflowed it, the page's one history request failed with "Failed to fetch" and was never asked again (the wave 38 gate failure of the type scale mutation check). The server now queues up to 128 connections, and the type scale test reports which requests failed and what the page showed if the history is ever missing.
+
 ## [0.3.0rc83] - 2026-11-30
 
 ### Fixed
