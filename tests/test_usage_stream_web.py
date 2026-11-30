@@ -71,7 +71,7 @@ class TestChatStream:
             raise BudgetExceeded(REFUSED)
 
         monkeypatch.setattr(budgets, "check", refuse)
-        resp = client.get(f"/stream/chat?message=hello&conversation_id={cid}")
+        resp = client.post("/stream/chat", json={"message": "hello", "conversation_id": cid})
         assert resp.status_code == 200
         assert "event: budget_exceeded" in resp.text
         assert "monthly credits on Stub stub" in resp.text
@@ -91,7 +91,7 @@ class TestChatStream:
             "send_message",
             lambda *a, **k: {"content": "x", "status": "completed", "budget": standing},
         )
-        resp = client.get(f"/stream/chat?message=hello&conversation_id={cid}")
+        resp = client.post("/stream/chat", json={"message": "hello", "conversation_id": cid})
         assert '"budget": {"period": "2026-11"' in resp.text
         assert '"state": "warning"' in resp.text
 
@@ -107,7 +107,7 @@ class TestChatStream:
             return {"content": "x", "status": "completed"}
 
         monkeypatch.setattr(mgr, "send_message", send)
-        client.get(f"/stream/chat?message=hello&conversation_id={cid}")
+        client.post("/stream/chat", json={"message": "hello", "conversation_id": cid})
         assert seen["roles"] == frozenset({ADMINISTRATOR})
 
 

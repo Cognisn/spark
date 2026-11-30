@@ -255,8 +255,9 @@ class TestConversationsWithManager:
 class TestStreaming:
     def test_stream_no_manager(self, client: TestClient) -> None:
         cookies = _auth(client)
-        resp = client.get(
-            "/stream/chat?message=hello&conversation_id=1",
+        resp = client.post(
+            "/stream/chat",
+            json={"message": "hello", "conversation_id": 1},
             cookies=cookies,
         )
         # Should return an error event via SSE

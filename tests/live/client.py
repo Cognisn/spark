@@ -195,9 +195,18 @@ class Browser:
     # -- chat -----------------------------------------------------------------------------
 
     def events(
-        self, path: str, params: dict[str, Any], approve: str | None = None
+        self,
+        path: str,
+        params: dict[str, Any] | None = None,
+        approve: str | None = None,
+        *,
+        body: dict[str, Any] | None = None,
     ) -> Iterator[Event]:
         """The server-sent events of ``path``, parsed, until the stream ends.
+
+        A stream that starts something (the chat send) is posted with its ``body`` as
+        JSON and the session's CSRF token, as the chat page posts it; a stream that only
+        follows something is a GET with ``params``.
 
         With ``approve`` (``once``, ``allowed`` or ``denied``) a tool permission request
         is answered as the chat page's dialogue would (``/chat/permission/respond``).
@@ -206,7 +215,13 @@ class Browser:
         cookies = self._cookie_header(path)
         if cookies:
             headers["Cookie"] = cookies
-        with self.http.stream("GET", path, params=params, headers=headers) as resp:
+        if body is not None:
+            if self.csrf:
+                headers[CSRF_HEADER] = self.csrf
+            opened = self.http.stream("POST", path, json=body, headers=headers)
+        else:
+            opened = self.http.stream("GET", path, params=params, headers=headers)
+        with opened as resp:
             if resp.status_code != 200:
                 resp.read()
                 yield Event("http_error", {"status": resp.status_code, "body": resp.text})
@@ -245,10 +260,11 @@ class Browser:
         attachments: str | None = None,
         approve: str | None = None,
     ) -> list[Event]:
-        params: dict[str, Any] = {"message": message, "conversation_id": conversation_id}
+        # The message travels in the body, never in the URL (as the chat page sends it).
+        body: dict[str, Any] = {"message": message, "conversation_id": conversation_id}
         if attachments:
-            params["attachments"] = attachments
-        return list(self.events("/stream/chat", params, approve))
+            body["attachments"] = attachments
+        return list(self.events("/stream/chat", approve=approve, body=body))
 
     def new_conversation(self, model_id: str, name: str = "Live e2e") -> int:
         resp = self.post("/conversations/api/create", json={"name": name, "model_id": model_id})

@@ -169,6 +169,17 @@ def test_many_conversation_routes_are_checked(routes: list[APIRoute]) -> None:
     assert {"/stream/chat", "/stream/conversation", "/files/api"} <= paths
 
 
+def test_the_chat_send_is_seen_as_taking_a_conversation_id(routes: list[APIRoute]) -> None:
+    """POST /stream/chat reads the conversation id from its body: the scan must see that it
+    does, and that it asks the access decision (taken away, the scan reports it)."""
+    (send,) = [r for r in routes if r.path == "/stream/chat" and "POST" in r.methods]
+    source = inspect.getsource(send.endpoint)
+    assert _TAKES_ID.search(source)
+    assert unchecked_routes([send]) == []
+    blind = source.replace("conversation_access(", "conversation_lookup(")
+    assert not any(call in blind for call in ACCESS_CALLS)
+
+
 class TestTheScannerItself:
     """Mutation checks of the tripwire: each way of checking ownership is caught."""
 

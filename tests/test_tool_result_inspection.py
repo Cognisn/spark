@@ -600,7 +600,9 @@ class TestSidecarStream:
         # No database here: the id is the local user's.
         every_conversation_owned(monkeypatch)
 
-        body = client.get("/stream/chat?message=hello&conversation_id=1", cookies=cookies).text
+        body = client.post(
+            "/stream/chat", json={"message": "hello", "conversation_id": 1}, cookies=cookies
+        ).text
         payloads = {}
         for block in body.split("\r\n\r\n"):
             lines = dict(line.split(": ", 1) for line in block.splitlines() if ": " in line)

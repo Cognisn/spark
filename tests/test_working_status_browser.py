@@ -29,7 +29,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 
 import pytest
 from fastapi.testclient import TestClient
@@ -417,6 +417,16 @@ class Served:
 
             def do_POST(self) -> None:  # noqa: N802
                 body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                if urlparse(self.path).path == "/stream/chat":
+                    # The message, in the body, names the scenario.
+                    name = str(json.loads(body or b"{}").get("message") or "plain")
+                    served.connections[name] = served.connections.get(name, 0) + 1
+                    if name == "dropped":
+                        # The connection ends without a word: the page must not look stalled
+                        self._stream([STATUS, _sleep(0.5)], retry_ms=60000)
+                        return
+                    self._stream(CHAT[name])
+                    return
                 if self.path == "/__report":
                     served.report = json.loads(body)
                     served.reported.set()
@@ -424,15 +434,6 @@ class Served:
 
             def do_GET(self) -> None:  # noqa: N802
                 parsed = urlparse(self.path)
-                if parsed.path == "/stream/chat":
-                    name = parse_qs(parsed.query).get("message", ["plain"])[0]
-                    count = served.connections[name] = served.connections.get(name, 0) + 1
-                    if name == "dropped":
-                        # The connection ends without a word: the page must not look stalled
-                        self._stream([STATUS, _sleep(0.5)], retry_ms=60000)
-                        return
-                    self._stream(CHAT[name])
-                    return
                 if parsed.path == "/stream/conversation":
                     quiet_live_view(self, served.closing)
                     return

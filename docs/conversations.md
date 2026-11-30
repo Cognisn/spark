@@ -35,7 +35,8 @@ sequenceDiagram
     participant Tools
 
     User->>WebUI: Send message
-    WebUI->>SSE: Connect to /stream/chat
+    WebUI->>SSE: POST /stream/chat (the message in the JSON body)
+    SSE-->>WebUI: Event stream, read with fetch
     SSE->>CM: send_message()
     CM->>CM: Prompt inspection
     CM->>CM: Store user message

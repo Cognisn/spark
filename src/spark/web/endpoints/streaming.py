@@ -189,33 +189,122 @@ def status_of(work: asyncio.Future[Any]) -> str:
     return str(result.get("status", "ok")) if isinstance(result, dict) else "ok"
 
 
-@router.get("/chat")
-async def stream_chat(request: Request) -> EventSourceResponse:
-    """SSE endpoint for streaming chat responses."""
-    message = request.query_params.get("message", "")
-    conversation_id = int(request.query_params.get("conversation_id", "0"))
+# What a page still open from before the chat message moved into the request body is told.
+RELOAD_MESSAGE = "Spark has been updated. Reload the page, then send your message again."
 
+_BAD_BODY = (
+    'The message must be sent as a JSON object: {"conversation_id": <number>, '
+    '"message": <text>, "attachments": [<file ids>]}.'
+)
+
+
+def _one_event(event: str, data: dict[str, Any]) -> EventSourceResponse:
+    async def one() -> AsyncGenerator[dict[str, Any], None]:
+        yield {"event": event, "data": json.dumps(data)}
+
+    return EventSourceResponse(one())
+
+
+def _bad_body(reason: str) -> JSONResponse:
+    """A 400 for a body that is not a chat send. It never echoes what was sent."""
+    return JSONResponse({"error": f"{reason} {_BAD_BODY}"}, status_code=400)
+
+
+def _whole_number(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and value.strip().isdigit():
+        return int(value.strip())
+    return None
+
+
+async def _chat_send(request: Request) -> dict[str, Any] | JSONResponse:
+    """A chat send's JSON body checked: ``conversation_id`` (an int), ``message`` (text)
+    and ``attachments`` (as sent), or the 400 refusing it (not JSON, not an object, a
+    field of the wrong type)."""
+    try:
+        data = json.loads(await request.body())
+    except (ValueError, UnicodeDecodeError):
+        return _bad_body("The request body is not JSON.")
+    if not isinstance(data, dict):
+        return _bad_body("The request body is not a JSON object.")
+    conversation_id = _whole_number(data.get("conversation_id"))
+    if conversation_id is None:
+        return _bad_body("conversation_id is missing or not a whole number.")
+    message = data.get("message", "")
+    if message is None:
+        message = ""
+    if not isinstance(message, str):
+        return _bad_body("message must be text.")
+    raw_attachments = data.get("attachments")
+    if raw_attachments is not None and not isinstance(raw_attachments, (list, str)):
+        return _bad_body("attachments must be a list of file ids.")
+    return {"conversation_id": conversation_id, "message": message, "attachments": raw_attachments}
+
+
+@router.get("/chat")
+async def stream_chat_reload() -> EventSourceResponse:
+    """The chat stream as it was opened before the message moved into the request body.
+
+    A page still open from an earlier version sends its message here, in the query
+    string. That is never read, logged or echoed: the page is told to reload, and
+    nothing is stored, no turn starts and no lock is taken. The path stays registered so
+    the old page shows that message rather than a bare 404.
+    """
+    return _one_event("error", {"message": RELOAD_MESSAGE, "reload": True})
+
+
+@router.post("/chat")
+async def stream_chat(request: Request) -> EventSourceResponse:
+    """SSE: send a chat message, taken from the JSON body, and stream the turn.
+
+    The body is ``{"conversation_id": int, "message": str, "attachments": [ids] or
+    "1,2"}``. The message is never sent in a URL: proxies refuse long URLs, and every
+    URL log on the way would record it. As every POST, it needs the CSRF token.
+    """
     conv_mgr = getattr(request.app.state, "conversation_manager", None)
     if not conv_mgr:
+        return _one_event("error", {"message": "Not initialised"})
 
-        async def error_gen() -> AsyncGenerator[dict[str, Any], None]:
-            yield {"event": "error", "data": json.dumps({"message": "Not initialised"})}
+    sent = await _chat_send(request)
+    if isinstance(sent, JSONResponse):
+        return sent  # type: ignore[return-value]
+    conversation_id: int = sent["conversation_id"]
 
-        return EventSourceResponse(error_gen())
-
-    user_guid = current_user_guid(request)
     from spark.web.endpoints.chat import refuse_send
-    from spark.web.endpoints.usage import request_roles as _request_roles
 
     access = await conversation_access(request, conversation_id, Capability.CONTRIBUTE)
     if not isinstance(access, ConversationAccess):
         if access.status_code == 403:
             await refuse_send(request, conversation_id, "role")
         return access  # type: ignore[return-value]
+    return await _chat_turn(
+        request, conv_mgr, conversation_id, access, sent["message"], sent["attachments"]
+    )
 
+
+async def _chat_turn(
+    request: Request,
+    conv_mgr: Any,
+    conversation_id: int,
+    access: ConversationAccess,
+    message: str,
+    raw_attachments: Any,
+) -> EventSourceResponse:
+    """Start the sender's turn in a conversation they may contribute to and stream it.
+
+    In order: the model refusal, the skill trigger, the attachments, then the turn lock
+    (409 while another turn runs). Each refusal is answered before anything of the turn
+    is stored.
+    """
+    user_guid = current_user_guid(request)
     # The sender must be able to use the conversation's model (M9, CS28): refused
     # before anything of the turn is stored, and before the turn lock is taken.
     from spark.identity.access import request_permissions as _request_permissions
+    from spark.web.endpoints.chat import refuse_send
+    from spark.web.endpoints.usage import request_roles as _request_roles
 
     refusal = (
         await asyncio.to_thread(
@@ -242,7 +331,7 @@ async def stream_chat(request: Request) -> EventSourceResponse:
     # Files attached in the composer: the user's own only, named in the message by id.
     from spark.web.attachments import attach
 
-    attached = await attach(request, user_guid, request.query_params.get("attachments"), message)
+    attached = await attach(request, user_guid, raw_attachments, message)
     if isinstance(attached, JSONResponse):
         return attached  # type: ignore[return-value]
     message = attached

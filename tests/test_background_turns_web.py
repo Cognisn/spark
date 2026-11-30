@@ -163,8 +163,8 @@ def _events(lines: Iterator[str]) -> Iterator[tuple[str, dict[str, Any]]]:
 
 def leave_mid_turn(browser: TestClient, cid: int, message: str = "hello") -> str:
     """Send a message on the chat stream, read until the turn has started, and leave."""
-    url = f"/stream/chat?message={message}&conversation_id={cid}"
-    with browser.stream("GET", url) as resp:
+    body = {"message": message, "conversation_id": cid}
+    with browser.stream("POST", "/stream/chat", json=body) as resp:
         assert resp.status_code == 200
         for event, data in _events(resp.iter_lines()):
             if event == "status":
@@ -446,7 +446,9 @@ class TestLeaveAndReturn:
 class TestEveryEnding:
     def test_completed_with_the_page_still_open(self, world: World) -> None:
         world.manager.release.set()
-        text = world.sender.get(f"/stream/chat?message=hi&conversation_id={world.cid}").text
+        text = world.sender.post(
+            "/stream/chat", json={"message": "hi", "conversation_id": world.cid}
+        ).text
         assert "event: complete" in text
         assert turn_is_over(world)  # given back before the stream closes
 
@@ -467,7 +469,9 @@ class TestEveryEnding:
 
     def test_failed(self, world: World) -> None:
         world.manager.fail = True
-        text = world.sender.get(f"/stream/chat?message=hi&conversation_id={world.cid}").text
+        text = world.sender.post(
+            "/stream/chat", json={"message": "hi", "conversation_id": world.cid}
+        ).text
         assert "event: error" in text
         wait_for(lambda: turn_is_over(world))
 

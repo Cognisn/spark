@@ -23,12 +23,15 @@ from typing import Any
 
 import pytest
 
+from tests.frontend_stream_js import FAKE_FETCH
+
 WEB = Path(__file__).resolve().parents[1] / "src" / "spark" / "web"
 CHAT_JS = WEB / "static" / "js" / "chat.js"
 SSE_JS = WEB / "static" / "js" / "sse-client.js"
 SPARK_CSS = WEB / "static" / "css" / "spark.css"
 
-_HARNESS = r"""
+_HARNESS = (
+    r"""
 const fs = require('fs');
 const vm = require('vm');
 
@@ -115,21 +118,14 @@ globalThis.document = {
   getElementById: (id) => (byId[id] = byId[id] || new El('div')),
   querySelectorAll: (sel) => byId['chat-messages'].querySelectorAll(sel.replace('#chat-messages ', '')),
 };
-const sources = [];
-globalThis.EventSource = class {
-  constructor(url) { this.url = url; this.handlers = {}; this.readyState = 1; sources.push(this); }
-  addEventListener(t, f) { this.handlers[t] = f; }
-  close() { this.readyState = 2; }
-  emit(t, data) { this.handlers[t]({ data: JSON.stringify(data) }); }
-};
-globalThis.EventSource.CLOSED = 2;
-globalThis.renderMarkdown = (t) => String(t);
+"""
+    + FAKE_FETCH
+    + r"""globalThis.renderMarkdown = (t) => String(t);
 globalThis.renderMarkdownInto = (el, t) => { el.innerHTML = String(t); };
 globalThis.highlightCodeBlocks = () => {};
 globalThis.renderMermaidDiagrams = () => {};
 globalThis.escapeHtml = (t) => String(t);
 globalThis.requestAnimationFrame = (f) => f();
-globalThis.fetch = () => Promise.resolve({ json: () => Promise.resolve([]) });
 
 for (const file of process.argv.slice(2, 4)) vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
 // The tool panel and its group are other features: replaced after the scripts load
@@ -140,7 +136,7 @@ for (const name of ['addToolCallsToPanel', 'appendToolInlineIndicator', 'appendS
 
 const messages = byId['chat-messages'] = new El('div');
 const wrappers = () => messages.children.filter((c) => c.className.includes('chat-message-wrapper'));
-const tick = () => new Promise((r) => setTimeout(r, 0));
+const tick = settle;
 const thought = (w) => w.querySelector('.thought-process');
 function snap(w) {
   const box = thought(w);
@@ -171,45 +167,45 @@ function reset() { messages.children = []; sources.length = 0; }
   // A streamed reply: reasoning arrives, then the answer
   reset(); sendMessageWithSSE(7, 'hi'); await tick();
   const es = sources[0];
-  es.emit('reasoning', { text: 'The user wants a name.' });
+  await es.emit('reasoning', { text: 'The user wants a name.' });
   out.thinking = snap(wrappers()[0]);
-  es.emit('reasoning', { text: 'I will say Spark.' });
+  await es.emit('reasoning', { text: 'I will say Spark.' });
   out.growing = snap(wrappers()[0]);
-  es.emit('response', { content: 'My name is Spark.', final: false });
+  await es.emit('response', { content: 'My name is Spark.', final: false });
   out.answering = snap(wrappers()[0]);
-  es.emit('response', { content: 'My name is Spark.', final: true, usage: {} });
+  await es.emit('response', { content: 'My name is Spark.', final: true, usage: {} });
   out.finished = snap(wrappers()[0]);
   out.wrapperCount = wrappers().length;
-  es.emit('complete', { status: 'ok' });
+  await es.emit('complete', { status: 'ok' });
 
   // No reasoning
   reset(); sendMessageWithSSE(7, 'hi'); await tick();
-  sources[0].emit('response', { content: 'Plain answer.', final: false });
-  sources[0].emit('response', { content: 'Plain answer.', final: true, usage: {} });
+  await sources[0].emit('response', { content: 'Plain answer.', final: false });
+  await sources[0].emit('response', { content: 'Plain answer.', final: true, usage: {} });
   out.plain = snap(wrappers()[0]);
-  sources[0].emit('complete', { status: 'ok' });
+  await sources[0].emit('complete', { status: 'ok' });
 
   // Reasoning before a tool call, with no reply text, then reasoning and the answer
   reset(); sendMessageWithSSE(7, 'hi'); await tick();
   const et = sources[0];
-  et.emit('reasoning', { text: 'I should look it up.' });
-  et.emit('tool_start', { tool_name: 'lookup', params: {}, tool_use_id: 't1' });
+  await et.emit('reasoning', { text: 'I should look it up.' });
+  await et.emit('tool_start', { tool_name: 'lookup', params: {}, tool_use_id: 't1' });
   out.afterTool = wrappers().map(snap);
-  et.emit('reasoning', { text: 'Now I can answer.' });
-  et.emit('response', { content: 'Found it.', final: true, usage: {} });
+  await et.emit('reasoning', { text: 'Now I can answer.' });
+  await et.emit('response', { content: 'Found it.', final: true, usage: {} });
   out.betweenTools = wrappers().map(snap);
-  et.emit('complete', { status: 'ok' });
+  await et.emit('complete', { status: 'ok' });
 
   // The user opens the line while it is thinking: it stays open when the answer starts
   reset(); sendMessageWithSSE(7, 'hi'); await tick();
   const eu = sources[0];
-  eu.emit('reasoning', { text: 'thinking hard' });
+  await eu.emit('reasoning', { text: 'thinking hard' });
   thought(wrappers()[0]).querySelector('.thought-toggle').click();   // closes it
   thought(wrappers()[0]).querySelector('.thought-toggle').click();   // opens it
-  eu.emit('response', { content: 'Answer.', final: false });
+  await eu.emit('response', { content: 'Answer.', final: false });
   out.userKept = snap(wrappers()[0]);
-  eu.emit('response', { content: 'Answer.', final: true, usage: {} });
-  eu.emit('complete', { status: 'ok' });
+  await eu.emit('response', { content: 'Answer.', final: true, usage: {} });
+  await eu.emit('complete', { status: 'ok' });
 
   // Reload: a reply with reasoning, one without, and a tool-use message with reasoning only
   reset();
@@ -227,6 +223,7 @@ function reset() { messages.children = []; sources.length = 0; }
   console.log(JSON.stringify(out));
 })();
 """
+)
 
 
 @pytest.fixture(scope="module")
