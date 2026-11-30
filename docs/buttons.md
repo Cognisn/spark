@@ -61,7 +61,8 @@ write tools; destructive tools (delete, send, publish, share, run code) never.
   destructive.)
 
 An administrator can change any tool's class and switch any tool off for buttons on the
-**Button tools** page (`/buttons/tools`). In server mode these are instance settings,
+**Button tools** page (Administration, `/admin/button-tools`; in personal mode, from
+Settings). In server mode these are instance settings,
 `buttons.tool_classes` and `buttons.disabled_tools`, recorded in the audit log like
 every setting; in personal mode they are kept in `config.yaml`. A class or a switch
 applies to every button at its next click, including buttons already in conversations:

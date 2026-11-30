@@ -354,4 +354,4 @@ def test_the_tools_page(stack: dict[str, Any]) -> None:
     assert rows["web_search"]["source"] == "built-in" and rows["web_search"]["class"] == "read"
     assert "add_buttons" not in rows
     assert listing["save_url"] == "/settings/api/save"
-    assert stack["client"].get("/buttons/tools").status_code == 200
+    assert stack["client"].get("/admin/button-tools").status_code == 200

@@ -133,7 +133,7 @@ ADMIN_GROUPS: tuple[MenuGroup, ...] = (
                 "Built-in tools and the MCP servers offered to users.",
             ),
             MenuEntry(
-                "/buttons/tools",
+                "/admin/button-tools",
                 "bi-ui-checks",
                 "Button tools",
                 SETTINGS_INSTANCE,

@@ -20,9 +20,10 @@ the page reads the set here and acts on it here. Routes (under ``/buttons``):
 * ``POST /api/{set_id}/choose``: take a reply choice (``options``: option ids) for the
   person, who must be able to send; the page then sends the chosen label through the
   normal send path. Everyone viewing sees the set lock (``buttons_changed``).
-* ``GET /tools`` and ``GET /api/tools``: every tool with its default and current class
-  and switch, for an administrator (``spark.settings.instance``; personal mode's local
-  user). Changes are saved through the settings API, which audits them.
+* ``GET /api/tools``, and the page at ``/admin/button-tools``: every tool with its
+  default and current class and switch, for an administrator
+  (``spark.settings.instance``; personal mode's local user). Changes are saved through
+  the settings API, which audits them.
 
 Both state-changing routes are POST, so the CSRF token and the Origin check apply
 (:mod:`spark.web.security`). Clicks, refusals and choices are audited in server mode.
@@ -48,11 +49,14 @@ from spark.identity.permissions import SETTINGS_INSTANCE
 from spark.web.db import database
 from spark.web.scope import ConversationAccess, conversation_access, is_server, not_found
 
-__all__ = ["MAX_STATE_IDS", "router"]
+__all__ = ["MAX_STATE_IDS", "TOOLS_PAGE", "admin_router", "router"]
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/buttons")
+# The Button tools page sits in the Administration area (personal mode: on its own).
+admin_router = APIRouter()
+TOOLS_PAGE: Final = "/admin/button-tools"
 
 MAX_STATE_IDS: Final = 50
 _NOT_FOUND: Final = "Button not found"
@@ -394,7 +398,7 @@ async def list_tools(request: Request) -> JSONResponse:
     )
 
 
-@router.get("/tools", response_class=HTMLResponse)
+@admin_router.get(TOOLS_PAGE, response_class=HTMLResponse)
 async def tools_page(request: Request) -> Response:
     """The tool classes page."""
     if not _may_administer(request):

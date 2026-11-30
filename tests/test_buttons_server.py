@@ -341,7 +341,7 @@ def test_only_an_administrator_classes_tools(team: dict[str, Any]) -> None:
 
     for who in ("ada", "cora"):
         assert team["people"][who].browser.get("/buttons/api/tools").status_code == 403, who
-        assert team["people"][who].browser.get("/buttons/tools").status_code == 404, who
+        assert team["people"][who].browser.get("/admin/button-tools").status_code == 404, who
     admin = person(team["client"], "root@example.com", "administrator")
     listing = admin.browser.get("/buttons/api/tools")
     assert listing.status_code == 200, listing.text
@@ -349,7 +349,7 @@ def test_only_an_administrator_classes_tools(team: dict[str, Any]) -> None:
     assert rows["update_document_tags"]["source"] == "mcp"
     assert rows["update_document_tags"]["class"] == "write"
     assert listing.json()["save_url"] == "/settings/api/instance"
-    assert admin.browser.get("/buttons/tools").status_code == 200
+    assert admin.browser.get("/admin/button-tools").status_code == 200
 
 
 def test_a_private_tool_button_is_refused_once_the_conversation_is_shared(
