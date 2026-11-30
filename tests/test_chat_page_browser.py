@@ -197,6 +197,19 @@ def quiet_live_view(handler: BaseHTTPRequestHandler, closing: threading.Event) -
         return None
 
 
+class _ChatServer(ThreadingHTTPServer):
+    """The harness server, with room for a browser's burst of connections.
+
+    The page answers each request on a new connection (HTTP/1.0) and Chromium opens a
+    burst of them as it starts. The standard library's listen backlog is 5; when the
+    accept thread is starved (a loaded machine) the surplus connections are refused, and
+    the page's one-off requests, the history among them, fail with "Failed to fetch" and
+    are never asked again. A deep backlog queues them instead.
+    """
+
+    request_queue_size = 128
+
+
 class ServedChat:
     """The real application, signed in, behind a small server a browser can open."""
 
@@ -245,7 +258,7 @@ class ServedChat:
                     body = text.encode("utf-8")
                 self._send(answer.status_code, body, kind)
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = _ChatServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
         self.port = int(self.server.server_address[1])
         threading.Thread(target=self.server.serve_forever, daemon=True).start()

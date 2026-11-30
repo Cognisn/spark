@@ -72,6 +72,8 @@ AGREED = {
     "leading": 1.45,
 }
 
+DIAGNOSTICS = ("historyMs", "failed", "shown")
+
 PROBE = r"""
 <style>__CSS__</style>
 <script>
@@ -91,10 +93,17 @@ PROBE = r"""
       })();
     });
   }
+  const failed = [];
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (...a) => realFetch(...a).catch(e => { failed.push(String(a[0]) + ' ' + e); throw e; });
   async function run() {
     try {
+      const began = Date.now();
       out.history = !!(await wait(() => document.querySelector(
         '.chat-message.assistant .markdown-content table td'), 90000));
+      out.historyMs = Date.now() - began;
+      out.failed = failed;
+      out.shown = (document.getElementById('chat-messages') || {}).textContent.slice(0, 120);
       const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
       const px = (sel, prop) => {
         const el = document.querySelector(sel);
@@ -150,7 +159,7 @@ def read(
     monkeypatch.setattr(page, "PROBE", PROBE.replace("__CSS__", css))
     report = page.open_page(*client_cid, theme, mode, size)
     assert report["errors"] == []
-    assert report["history"] is True
+    assert report["history"] is True, {k: report.get(k) for k in DIAGNOSTICS}
     return report
 
 
