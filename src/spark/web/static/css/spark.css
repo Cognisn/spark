@@ -902,6 +902,23 @@
     margin-left: 0.375rem;
 }
 
+.replying-to[hidden] {
+    display: none;
+}
+
+/* One turn of a shared conversation: a member's prompt and every Spark message it
+   produced, edged in the sender's colour (share.js groups them). The prompt's bubble
+   keeps the name and initials; the turn's edge replaces its own. */
+.chat-turn {
+    border-left: 3px solid var(--participant, var(--app-border-strong));
+    padding-left: 0.625rem;
+    margin-bottom: 0.75rem;
+}
+
+.chat-turn .chat-message.participant {
+    border-left: none;
+}
+
 .shared-indicator {
     color: var(--app-accent);
     display: inline-flex;

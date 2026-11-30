@@ -20,8 +20,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 from spark.database.scope import (
+    PROJECT_OWNER_ROLE,
     READABLE_CONVERSATIONS,
     Capability,
     NotOwned,
@@ -42,6 +44,7 @@ __all__ = [
     "leave",
     "mark_seen",
     "members",
+    "participants",
     "release_turn",
     "remove_member",
     "running_turns",
@@ -84,6 +87,56 @@ async def members(db: Executor, user_guid: str, conversation_id: int) -> list[Ro
             ORDER BY CASE role WHEN 'owner' THEN 0 ELSE 1 END, added_at, user_guid""",
         (conversation_id, user_guid),
     )
+
+
+_RANKED = {Role.VIEWER.value: 1, Role.CONTRIBUTOR.value: 2, Role.OWNER.value: 3}
+
+
+async def participants(db: Executor, user_guid: str, conversation_id: int) -> list[dict[str, Any]]:
+    """Everyone who can read a conversation the user may read, for the chat page to name
+    each message's sender (empty when the user may not read it).
+
+    The owner and the conversation's own members first, as :func:`members` lists them,
+    then those who reach it through its project: the project's owner (as a contributor,
+    when someone else started the conversation) and the members of the project's tree
+    with the scope ``all_conversations``, in the order they were added. A person reached
+    both ways is listed once, where they first appear, with the higher of their roles.
+    Each item: ``user_guid``, ``role``, ``last_seen_at`` (None for someone who reaches it
+    only through the project).
+    """
+    rows = await members(db, user_guid, conversation_id)
+    if not rows:
+        return []
+    found: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        found[str(row["user_guid"])] = {
+            "user_guid": str(row["user_guid"]),
+            "role": str(row["role"]),
+            "last_seen_at": row["last_seen_at"],
+        }
+    project = await db.fetch_one(
+        """SELECT p.user_guid AS owner_guid, p.root_id AS root_id
+            FROM conversations c JOIN projects p ON p.id = c.project_id
+            WHERE c.id = ?""",
+        (conversation_id,),
+    )
+    if project is None:
+        return list(found.values())
+    reached: list[tuple[str, str]] = [(str(project["owner_guid"]), PROJECT_OWNER_ROLE.value)]
+    for row in await db.fetch_all(
+        """SELECT user_guid, role FROM project_members
+            WHERE project_id = ? AND scope = 'all_conversations'
+            ORDER BY added_at, user_guid""",
+        (project["root_id"],),
+    ):
+        reached.append((str(row["user_guid"]), str(row["role"])))
+    for guid, role in reached:
+        known = found.get(guid)
+        if known is None:
+            found[guid] = {"user_guid": guid, "role": role, "last_seen_at": None}
+        elif _RANKED.get(role, 0) > _RANKED.get(known["role"], 0):
+            known["role"] = role
+    return list(found.values())
 
 
 async def is_shared(db: Executor, user_guid: str, conversation_id: int) -> bool:

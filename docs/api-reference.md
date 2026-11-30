@@ -126,7 +126,7 @@ The owner hands the conversation to a member (`{"user_guid": "..."}`) or to a pe
 
 ### GET /stream/conversation?conversation_id=
 
-Server-sent events for everyone viewing a conversation, in both modes (personal mode on the app's own process): `ready` (`me`, the caller's guid, and the running `turn`, if any: `user_guid`, `name`, `stream_id`, `started_at`), `turn_started` (`user_guid`, `name`, `stream_id`), `delta` (`seq`, `text`), `tool` (`phase` `start`, `end` or `approval`, `tool_name`), `turn_finished` (`status`, `user_guid`, `stream_id`), `members_changed`, `member_removed`; the stream ends with `removed` when the caller loses access and `deleted` when the conversation is deleted.
+Server-sent events for everyone viewing a conversation, in both modes (personal mode on the app's own process): `ready` (`me`, the caller's guid, and the running `turn`, if any: `user_guid`, `name`, `stream_id`, `started_at`), `turn_started` (`user_guid`, `name`, `stream_id`), `delta` (`seq`, `text`), `tool` (`phase` `start`, `end` or `approval`, `tool_name`), `turn_finished` (`status`, `user_guid`, `stream_id`), `members_changed`, `member_removed`, `typing` (`user_guid`, `name`, `typing`: a member typing in the composer, or stopping; see `POST /stream/typing`); the stream ends with `removed` when the caller loses access and `deleted` when the conversation is deleted.
 
 When the running turn is the caller's own (they came back to the conversation, or it runs in another tab), these follow to the caller's pages only:
 
@@ -135,6 +135,10 @@ When the running turn is the caller's own (they came back to the conversation, o
 - `agent` (`phase` `start` or `end`, `agent_id`, `agent_name`) and `compaction` (`phase`).
 
 A held prompt waits 10 minutes while no page of the sender's has the conversation open, and 120 seconds from the moment one is; then a tool permission is denied and an agent model approval takes the suggested model. A turn runs to its own end however long no page is open.
+
+### POST /stream/typing
+
+Tell the others watching a shared conversation that the caller is typing in its composer (server mode). Body: `{"conversation_id": 12, "typing": true}`, or `"typing": false` when they stop (cleared the box, sent, or left the page); anything else in the body is ignored, and the text typed is never sent on. Every page watching the conversation, on every replica, receives `typing` (`user_guid`, `name`, `typing`) on `GET /stream/conversation`; the caller's own pages ignore it. Answers 204. Only a member who may send is heard: 403 for a read-only member (nothing is sent on), 404 for a stranger, an unknown conversation and in personal mode. Checked for CSRF like every POST; nothing is stored and nothing is audited. The chat page sends at most one signal every three seconds while its user types, and lets another member's dots go after seven seconds without one.
 
 ### GET /stream/running
 
@@ -165,6 +169,10 @@ Get message history for a conversation.
   }
 ]
 ```
+
+### GET /chat/{conversation_id}/api/info
+
+The conversation's settings and token totals, with the caller's place in it: `my_role`, `may_send` (and `send_refusal`, the reason when they may not), `may_manage`, `sharing` (server mode), `shared`, the running turn's holder (`turn`: `user_guid`, `name`), `members` (the conversation's own members, as the Share dialog lists them) and `participants` (everyone who can read it, those who reach it through its project too). Each person: `user_guid`, `role`, `name`, `initials`, `colour` (1 to 6; the owner is 1) and `is_me`. The chat page names each message's sender from `participants`.
 
 ### POST /chat/{conversation_id}/api/send
 

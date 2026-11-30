@@ -311,6 +311,7 @@ async def _sharing_info(
         "sharing": is_server(),
         "shared": False,
         "members": [],
+        "participants": [],
         "turn": None,
     }
     if not is_server():
@@ -319,7 +320,23 @@ async def _sharing_info(
 
     members = await members_view(request, access)
     info["members"] = members
-    info["shared"] = len(members) > 1
+    # Everyone who can read it, the people reached through its project too: the page
+    # names each message's sender from these (the members alone are the Share dialog's).
+    people = await conversation_members.participants(db, access.user_guid, conversation_id)
+    names = await display_names(request, [p["user_guid"] for p in people])
+    info["participants"] = [
+        {
+            "user_guid": p["user_guid"],
+            "role": p["role"],
+            "name": names[p["user_guid"]]["name"],
+            "initials": names[p["user_guid"]]["initials"],
+            # The owner is colour 1, the others in order, as in members_view.
+            "colour": index % 6 + 1,
+            "is_me": p["user_guid"] == access.user_guid,
+        }
+        for index, p in enumerate(people)
+    ]
+    info["shared"] = len(people) > 1
     turn = await conversation_members.current_turn(db, access.user_guid, conversation_id)
     if turn is not None:
         holder = str(turn["user_guid"])
@@ -337,7 +354,9 @@ async def get_info(request: Request, conversation_id: int) -> JSONResponse:
 
     ``my_role``, ``may_send`` (and ``send_refusal``, the reason when they may not: a
     read-only role, or a model they may not use), ``may_manage``, ``shared``, the
-    ``members`` (server mode) and the running turn's holder (``turn``).
+    ``members`` (server mode; the Share dialog's), the ``participants`` (everyone who
+    can read it, through its project too; the page names senders from these) and the
+    running turn's holder (``turn``).
     """
     conv_mgr = getattr(request.app.state, "conversation_manager", None)
     if not conv_mgr:
