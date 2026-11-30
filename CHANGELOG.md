@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc87] - 2026-12-01
+
 ### Added
 
 - **Each turn of a shared conversation is one block.** A member's message and every reply Spark gave to it (a turn that uses tools can answer in several messages) are drawn together, edged in the sender's colour, and only the first reply says "Replying to <name>". It holds for the stored history and for a turn as it streams in, on the sender's page and on every other member's: a member following someone else's turn now sees that person's message appear with the reply as soon as the turn produces anything. Personal mode and unshared conversations look as before.
