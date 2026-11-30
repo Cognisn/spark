@@ -69,8 +69,9 @@ def _runner(request: Request) -> ManagerRunner | None:
     return ManagerRunner(manager) if manager is not None else None
 
 
-async def _access(request: Request, conversation_id: int) -> ConversationAccess | None:
-    found = await conversation_access(request, conversation_id, Capability.READ)
+def _readable(found: ConversationAccess | JSONResponse) -> ConversationAccess | None:
+    """The access decision's answer for reading a conversation: the access, or None
+    (not a member: the route answers 404, as for a button that does not exist)."""
     return found if isinstance(found, ConversationAccess) else None
 
 
@@ -151,7 +152,9 @@ async def get_set(request: Request, set_id: str) -> JSONResponse:
     button_set = await store.get_set(database(request), set_id)
     if button_set is None:
         return not_found(_NOT_FOUND)
-    access = await _access(request, button_set.conversation_id)
+    access = _readable(
+        await conversation_access(request, button_set.conversation_id, Capability.READ)
+    )
     if access is None:
         return not_found(_NOT_FOUND)
     view = await _set_view(request, button_set, access)
@@ -172,7 +175,9 @@ async def get_state(request: Request, ids: str = "") -> JSONResponse:
         if button is None or button.spec.kind != "toggle" or runner is None:
             continue
         if button.conversation_id not in seen:
-            access = await _access(request, button.conversation_id)
+            access = _readable(
+                await conversation_access(request, button.conversation_id, Capability.READ)
+            )
             tools = (
                 await asyncio.to_thread(
                     runner.tools, _clicker(request, access), button.conversation_id
@@ -239,7 +244,7 @@ async def click_button(request: Request, button_id: str) -> Response:
     button = await store.get_button(db, button_id)
     if button is None:
         return not_found(_NOT_FOUND)
-    access = await _access(request, button.conversation_id)
+    access = _readable(await conversation_access(request, button.conversation_id, Capability.READ))
     if access is None:
         return not_found(_NOT_FOUND)
     if data.get("row") is not None:
@@ -314,11 +319,15 @@ async def choose(request: Request, set_id: str) -> JSONResponse:
         return not_found(_NOT_FOUND)
     except ChoiceRefused as refused:
         existing = await store.get_set(db, set_id)
-        access = await _access(request, existing.conversation_id) if existing else None
+        access = (
+            _readable(await conversation_access(request, existing.conversation_id, Capability.READ))
+            if existing
+            else None
+        )
         if existing is None or access is None:
             return not_found(_NOT_FOUND)
         return _error(409, str(refused), set=await _set_view(request, existing, access))
-    access = await _access(request, chosen.conversation_id)
+    access = _readable(await conversation_access(request, chosen.conversation_id, Capability.READ))
     if access is None:  # pragma: no cover - they could send a moment ago
         return not_found(_NOT_FOUND)
     labels = [o.label for o in (chosen.option(i) for i in chosen.chosen or ()) if o is not None]

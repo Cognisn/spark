@@ -12,12 +12,14 @@
         tool's class here, or switch a tool off for buttons. Every change is recorded.
     </p>
     <div id="button-tools-status" role="status" class="small mb-2" style="color: var(--app-text-muted);"></div>
-    <table class="table table-sm align-middle" id="button-tools">
-        <thead>
-            <tr><th scope="col">Tool</th><th scope="col">Source</th><th scope="col">Default</th><th scope="col">Class</th><th scope="col">Buttons</th></tr>
-        </thead>
-        <tbody><tr><td colspan="5">Loading tools...</td></tr></tbody>
-    </table>
+    <div class="app-table-responsive">
+        <table class="app-table" id="button-tools">
+            <thead>
+                <tr><th scope="col">Tool</th><th scope="col">Source</th><th scope="col">Default</th><th scope="col">Class</th><th scope="col">Buttons</th></tr>
+            </thead>
+            <tbody><tr><td colspan="5">Loading tools...</td></tr></tbody>
+        </table>
+    </div>
 </div>
 {% endblock %}
 
