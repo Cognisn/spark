@@ -8,8 +8,9 @@ it is a PDF and is in fact HTML is refused rather than shown.
 
 A type the preview cannot show is :attr:`Kind.OTHER`: the pane shows its name, type
 and size, with Download. A chart or diagram SPARK made (:data:`CHART_TYPE`,
-:data:`DIAGRAM_TYPE`) is drawn from the chart API (``/charts/api/<file id>``), never
-from its stored bytes.
+:data:`DIAGRAM_TYPE`) is drawn from the chart API (``/charts/api/<file id>``), and a
+table (:data:`TABLE_TYPE`) from the table API (``/tables/api/<file id>``), never from
+their stored bytes.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ __all__ = [
     "DIAGRAM_TYPE",
     "GENERIC_TYPES",
     "Kind",
+    "TABLE_TYPE",
     "base_type",
     "classify",
     "content_matches",
@@ -41,6 +43,8 @@ class Kind(enum.StrEnum):
     # A chart or a Mermaid diagram SPARK keeps as an artefact: drawn from the chart API.
     CHART = "chart"
     DIAGRAM = "diagram"
+    # A table SPARK keeps as an artefact: drawn by the page from the table API.
+    TABLE = "table"
     OTHER = "other"
 
 
@@ -69,6 +73,8 @@ _MARKDOWN: Final = frozenset({"text/markdown", "text/x-markdown"})
 # The stored forms of create_chart and create_diagram (spark.charts.artefact).
 CHART_TYPE: Final = "application/vnd.spark.chart+json"
 DIAGRAM_TYPE: Final = "application/vnd.spark.diagram+json"
+# The stored form of create_table (spark.tables.artefact).
+TABLE_TYPE: Final = "application/vnd.spark.table+json"
 _TEXT_APPLICATION: Final = frozenset(
     {
         "application/json",
@@ -145,6 +151,7 @@ _LABELS: Final[dict[Kind, str]] = {
     Kind.TEXT: "text",
     Kind.CHART: "chart",
     Kind.DIAGRAM: "diagram",
+    Kind.TABLE: "table",
     Kind.OTHER: "file",
 }
 
@@ -167,6 +174,8 @@ def _kind_of_type(media: str) -> Kind | None:
         return Kind.CHART
     if media == DIAGRAM_TYPE:
         return Kind.DIAGRAM
+    if media == TABLE_TYPE:
+        return Kind.TABLE
     if media in _PDF:
         return Kind.PDF
     if media in _DOCX:
@@ -264,7 +273,7 @@ def content_matches(kind: Kind, media: str, head: bytes) -> bool:
         return _image_matches(media, head)
     if kind in (Kind.MARKDOWN, Kind.TEXT):
         return _is_text(head)
-    if kind in (Kind.CHART, Kind.DIAGRAM):
+    if kind in (Kind.CHART, Kind.DIAGRAM, Kind.TABLE):
         return _is_text(head) and head.lstrip().startswith(b"{")
     return True
 

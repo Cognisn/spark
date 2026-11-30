@@ -37,6 +37,7 @@ from spark.web.endpoints.settings import admin_router as settings_admin_router
 from spark.web.endpoints.settings import router as settings_router
 from spark.web.endpoints.skills import router as skills_router
 from spark.web.endpoints.streaming import router as streaming_router
+from spark.web.endpoints.tables import router as tables_router
 from spark.web.endpoints.usage import router as usage_router
 from spark.web.endpoints.voice import router as voice_router
 
@@ -70,6 +71,8 @@ def register_routes(app: FastAPI) -> None:
     preview_sources.bind(lambda: getattr(app.state, "mcp_manager", None))
     # Charts and diagrams: the option SPARK builds, through the conversation's access.
     app.include_router(charts_router)
+    # Tables: a page at a time and the downloads, through the conversation's access.
+    app.include_router(tables_router)
     app.include_router(artefacts_router)
     # The project tools' cards: read, accept and turn down (PC17, PC18).
     app.include_router(project_cards_router)
