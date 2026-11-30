@@ -113,6 +113,12 @@ class TestDecision:
             (AUDITOR, "web", False),
             (AUDITOR, "core", False),
             (ADMINISTRATOR, "skill_authoring", True),
+            # Skills are instance-wide, so only an administrator may author them.
+            (USER, "skill_authoring", False),
+            (POWER_USER, "skill_authoring", False),
+            (AUDITOR, "skill_authoring", False),
+            (USER, "skills", True),
+            (POWER_USER, "skills", True),
         ],
     )
     def test_roles(self, role: str, category: str, allowed: bool) -> None:
@@ -319,6 +325,124 @@ class TestRefused:
         )
         assert seen["config"][PERMISSIONS_KEY] == power
         assert PERMISSIONS_KEY not in mgr._embedded_tools_config
+
+    # -- Skill authoring is for administrators: skills are shared by every user ----------
+
+    @pytest.fixture
+    def skills_folder(self, tmp_path: Path) -> Iterator[Path]:
+        from spark.skills.manager import SkillsManager, set_skills_manager
+
+        user_dir = tmp_path / "skills"
+        set_skills_manager(SkillsManager(user_dir, bundled_dir=tmp_path / "bundled"))
+        yield user_dir
+        set_skills_manager(None)
+
+    @staticmethod
+    def _new_skill() -> dict[str, Any]:
+        return {
+            "name": "shared-skill",
+            "description": "A synthetic skill for tests.",
+            "instructions": "## Steps\nDo the thing.",
+        }
+
+    @pytest.mark.parametrize("role", [USER, POWER_USER, AUDITOR])
+    def test_authoring_tools_are_not_offered_to_other_roles(
+        self, server_mode: None, role: str
+    ) -> None:
+        names = {t["name"] for t in registry.get_builtin_tools(_with(role_permissions(role)))}
+        assert not {"create_skill", "update_skill"} & names
+
+    def test_authoring_tools_are_offered_to_the_administrator(self, server_mode: None) -> None:
+        names = {
+            t["name"] for t in registry.get_builtin_tools(_with(role_permissions(ADMINISTRATOR)))
+        }
+        assert {"create_skill", "update_skill"} <= names
+
+    @pytest.mark.parametrize("role", [USER, POWER_USER])
+    def test_reading_skills_stays_open_to_every_role(self, server_mode: None, role: str) -> None:
+        names = {t["name"] for t in registry.get_builtin_tools(_with(role_permissions(role)))}
+        assert {"use_skill", "read_skill_resource"} <= names
+
+    @pytest.mark.parametrize("role", [USER, POWER_USER])
+    @pytest.mark.parametrize("tool", ["create_skill", "update_skill"])
+    def test_direct_call_is_refused_and_writes_nothing(
+        self, server_mode: None, skills_folder: Path, role: str, tool: str
+    ) -> None:
+        text, is_error = registry.execute_builtin_tool(
+            tool, self._new_skill(), _with(role_permissions(role))
+        )
+        assert is_error is True
+        assert "your role does not allow skill authoring tools" in text
+        assert not skills_folder.exists() or list(skills_folder.iterdir()) == []
+
+    def test_administrator_creates_a_skill(self, server_mode: None, skills_folder: Path) -> None:
+        text, is_error = registry.execute_builtin_tool(
+            "create_skill", self._new_skill(), _with(role_permissions(ADMINISTRATOR))
+        )
+        assert is_error is False, text
+        assert (skills_folder / "shared-skill" / "SKILL.md").is_file()
+
+    def test_user_can_still_load_a_skill(self, server_mode: None, skills_folder: Path) -> None:
+        from spark.skills.authoring import execute_write
+
+        assert execute_write("create_skill", self._new_skill())[1] is False
+        text, is_error = registry.execute_builtin_tool(
+            "use_skill", {"skill_name": "shared-skill"}, _with(role_permissions(USER))
+        )
+        assert is_error is False
+        assert "Do the thing." in text
+
+    @pytest.mark.parametrize("role", [USER, POWER_USER])
+    def test_conversation_manager_refuses_a_call_by_name(
+        self, server_mode: None, skills_folder: Path, role: str
+    ) -> None:
+        from spark.core.conversation_manager import ConversationManager
+
+        mgr = ConversationManager(MagicMock(), MagicMock(), embedded_tools_config=CONFIG)
+        offered = {t["name"] for t in mgr._get_all_tools(role_permissions(role))}
+        assert not {"create_skill", "update_skill"} & offered
+        text, is_error = mgr._call_tool(
+            "create_skill", self._new_skill(), permissions=role_permissions(role)
+        )
+        assert is_error is True
+        assert "skill authoring" in text
+        assert not skills_folder.exists() or list(skills_folder.iterdir()) == []
+
+    def test_sub_agent_of_a_user_cannot_author(
+        self, server_mode: None, skills_folder: Path
+    ) -> None:
+        from spark.core.agent_executor import AgentExecutor
+
+        agent = AgentExecutor(
+            MagicMock(),
+            MagicMock(),
+            _with(role_permissions(POWER_USER)),
+            mcp_manager=MagicMock(),
+            mcp_loop=MagicMock(),
+        )
+        text = agent._execute_tool("create_skill", self._new_skill())
+        assert "your role does not allow skill authoring tools" in text
+        assert not skills_folder.exists() or list(skills_folder.iterdir()) == []
+
+    @pytest.mark.parametrize("role", [USER, POWER_USER])
+    def test_scheduled_action_of_a_user_gets_no_authoring_tools(
+        self, server_mode: None, skills_folder: Path, role: str
+    ) -> None:
+        executor = self._action_executor(role_permissions(role))
+        executor._mcp_manager = None
+        offered = {t["name"] for t in executor._get_tools()}
+        assert not {"create_skill", "update_skill"} & offered
+        assert "use_skill" in offered
+        text = executor._execute_tool("create_skill", self._new_skill())
+        assert "your role does not allow skill authoring tools" in text
+        assert not skills_folder.exists() or list(skills_folder.iterdir()) == []
+
+    def test_personal_mode_still_authors(self, personal_mode: None, skills_folder: Path) -> None:
+        names = {t["name"] for t in registry.get_builtin_tools(CONFIG)}
+        assert {"create_skill", "update_skill"} <= names
+        text, is_error = registry.execute_builtin_tool("create_skill", self._new_skill(), CONFIG)
+        assert is_error is False, text
+        assert (skills_folder / "shared-skill" / "SKILL.md").is_file()
 
     def _action_executor(self, permissions: Any) -> Any:
         from spark.scheduler.executor import ActionExecutor

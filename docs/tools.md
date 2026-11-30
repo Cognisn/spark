@@ -334,6 +334,7 @@ user is offered only the skills they have turned on, globally and for the conver
   panels, sub-agents and scheduled actions receive the instructions as the tool result.
 - **`read_skill_resource`** reads one of a loaded skill's files. In chat the skill must
   be loaded first.
+- **`create_skill`** and **`update_skill`** let the model write a skill into the skills folder after the user approves the call. Skills are shared by every user, so in server mode these two tools are offered to administrators only; in personal mode the one local user may use them.
 - **Validation** is conduit's, on the skills page, on import and when a skill is
   authored. The front matter may hold `name`, `description`, `version`, `license`,
   `compatibility`, `allowed-tools` (a list) and `metadata`. Any other key, a block value

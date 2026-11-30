@@ -72,9 +72,15 @@ class TestRoles:
         expected = {
             permission_name(c)
             for c in TOOL_CATEGORIES
-            if c not in LOCAL_ONLY_CATEGORIES and c != "agents"
+            if c not in LOCAL_ONLY_CATEGORIES and c not in ("agents", "skill_authoring")
         } | {"spark.api_keys"}
         assert role_permissions(USER) == expected
+
+    def test_only_the_administrator_may_author_skills(self) -> None:
+        # Skills are one folder every user shares, so authoring them is an instance-wide act.
+        holders = [n for n in ROLES if permission_name("skill_authoring") in role_permissions(n)]
+        assert holders == [ADMINISTRATOR]
+        assert permission_name("skill_authoring") in PERMISSIONS
 
     def test_power_user_is_user_plus_actions_agents_and_instance_graphs(self) -> None:
         assert role_permissions(POWER_USER) == role_permissions(USER) | {

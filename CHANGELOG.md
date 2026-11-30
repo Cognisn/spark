@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **On a server, only administrators author skills.** Skills are one folder every user shares and are on for everyone by default, so the model's `create_skill` and `update_skill` tools (permission `spark.tools.skill_authoring`) are now held by the administrator role alone. The user and power user roles no longer hold it, so the two tools are neither offered to them (in chat, scheduled actions, debates, panels or sub-agents) nor run for them by name. `use_skill` and `read_skill_resource` stay open to every role, each user still turns skills on or off for themselves, and the skills page's import, delete and reload rules are unchanged. Personal mode is unchanged: the one local user may author skills. Skills already in the folder are untouched; an administrator reviews them on the skills page.
+
 ## [0.3.0rc84] - 2026-11-30
 
 ### Fixed
