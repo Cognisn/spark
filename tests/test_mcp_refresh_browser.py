@@ -16,7 +16,7 @@ import sys
 import tempfile
 import threading
 from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
@@ -28,6 +28,7 @@ from fastapi.testclient import TestClient
 from spark.mcp_integration.manager import MCPManager, MCPServerConfig
 from spark.mode import DatabaseSettings, Dialect
 from spark.web.server import attach_database, create_app
+from tests.browser_server import BrowserTestServer
 from tests.test_mcp_refresh_manager import StubClient, _tool
 from tests.test_preview_renderers import BROWSER, stop_browser
 from tests.web_helpers import sign_in
@@ -153,7 +154,7 @@ class Served:
                     body = text.encode("utf-8")
                 self._send(answer.status_code, body, kind)
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = BrowserTestServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
         self.port = int(self.server.server_address[1])
         threading.Thread(target=self.server.serve_forever, daemon=True).start()

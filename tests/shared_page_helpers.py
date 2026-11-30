@@ -20,12 +20,13 @@ import json
 import subprocess
 import tempfile
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from typing import Any
 
 from fastapi.testclient import TestClient
 
 from spark.web.live import Subscription, bus_for
+from tests.browser_server import BrowserTestServer
 from tests.test_preview_renderers import BROWSER, stop_browser
 
 # Helpers every probe can use: wait(check, ms), flag(name), waitFlag(name, ms), report(out).
@@ -91,11 +92,6 @@ class Flags:
     def has(self, name: str) -> bool:
         with self._lock:
             return name in self._set
-
-
-class _Server(ThreadingHTTPServer):
-    # A browser opens a burst of connections as the page starts (see test_chat_page_browser).
-    request_queue_size = 128
 
 
 def _live_view(
@@ -241,7 +237,7 @@ class MemberPage:
                     body = text.encode("utf-8")
                 self._send(answer.status_code, body, kind)
 
-        self.server = _Server(("127.0.0.1", 0), Handler)
+        self.server = BrowserTestServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
         self.port = int(self.server.server_address[1])
         threading.Thread(target=self.server.serve_forever, daemon=True).start()

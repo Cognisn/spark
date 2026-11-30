@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Every browser test server now has room for Chromium's burst of connections.** The harness servers of the working status, sidecar, charts, background turns, MCP refresh, prompt dialog, project new conversation, preview renderer and preview frontend browser tests, and the shared preview helpers, kept the standard library's listen backlog of 5, so on a loaded machine surplus connections were refused and a page could miss a script or its one-off data. They, the chat page, Markdown sanitiser and shared presence harnesses now all build their server from one class, `tests/browser_server.py` (`BrowserTestServer`, backlog 128). Only how the server is built changed; no test, budget or assertion did.
+
 ## [0.3.0rc87] - 2026-12-01
 
 ### Added

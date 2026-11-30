@@ -30,7 +30,7 @@ import re
 import tempfile
 import threading
 from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -41,6 +41,7 @@ from jinja2 import Environment, FileSystemLoader
 from spark.charts.artefact import Chart, Diagram, csv_bytes, payload
 from spark.charts.theme import theme_named
 from spark.web.endpoints.preview import FRAME_POLICY
+from tests.browser_server import BrowserTestServer
 from tests.test_charts_definition import GOOD, make
 from tests.test_preview_renderers import BROWSER, stop_browser
 
@@ -342,7 +343,7 @@ class Harness:
                 else:
                     self._send(404, b"", "text/plain")
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = BrowserTestServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
         self.port = int(self.server.server_address[1])
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
