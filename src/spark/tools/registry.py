@@ -92,7 +92,8 @@ TOOL_CATEGORIES: Mapping[str, tuple[str, ...]] = {
     "skills": ("use_skill", "read_skill_resource"),
     "skill_authoring": ("create_skill", "update_skill"),
     "knowledge": ("query_knowledge_graph",),
-    "core": ("get_current_datetime", "get_tool_documentation"),
+    # add_buttons is offered and run by the conversation manager, in a turn only (TB6)
+    "core": ("get_current_datetime", "get_tool_documentation", "add_buttons"),
     "agents": ("spawn_agent", "list_provider_models"),
     "projects": (
         "create_project",
@@ -677,6 +678,10 @@ def execute_builtin_tool(
             # Memory index needs to be passed via runtime context
             memory_index = config.get("_memory_index")
             return mem_execute(tool_name, tool_input, memory_index), False
+
+        # Buttons belong to a conversation turn (the conversation manager runs the tool)
+        if tool_name == "add_buttons":
+            return "add_buttons works only in a conversation turn.", True
 
         return f"Unknown tool: {tool_name}", True
 

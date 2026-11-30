@@ -11,6 +11,8 @@ from spark.web.endpoints.artefacts import router as artefacts_router
 from spark.web.endpoints.audit import router as audit_router
 from spark.web.endpoints.auth import router as auth_router
 from spark.web.endpoints.bundles import router as bundles_router
+from spark.web.endpoints.buttons import admin_router as buttons_admin_router
+from spark.web.endpoints.buttons import router as buttons_router
 from spark.web.endpoints.charts import router as charts_router
 from spark.web.endpoints.chat import router as chat_router
 from spark.web.endpoints.connections import router as connections_router
@@ -73,6 +75,9 @@ def register_routes(app: FastAPI) -> None:
     app.include_router(artefacts_router)
     # The project tools' cards: read, accept and turn down (PC17, PC18).
     app.include_router(project_cards_router)
+    # Buttons in replies: draw, click, state checks and reply choices (TB6 to TB13).
+    app.include_router(buttons_router)
+    app.include_router(buttons_admin_router)
     app.include_router(skills_router)
     app.include_router(knowledge_router)
     app.include_router(actions_router)

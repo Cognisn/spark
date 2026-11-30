@@ -36,6 +36,39 @@ function _projectCard(text) {
     script.addEventListener('load', draw);
 }
 
+// Buttons the model placed with add_buttons (TB6): its result carries the set's id, and
+// buttons.js draws the set under the reply that follows in the same turn.
+const BUTTONS_TOOL = 'add_buttons';
+let _pendingButtonSlots = [];
+function _buttonSet(text) {
+    const container = document.getElementById('chat-messages');
+    if (!container || !window.SparkButtons || !SparkButtons.parse(text)) return;
+    const slot = document.createElement('div');
+    slot.className = 'chat-message-wrapper assistant spark-buttons-wrapper';
+    container.appendChild(slot);
+    _pendingButtonSlots.push(slot);
+    SparkButtons.fill(slot, text);
+}
+// The reply has been drawn: the turn's button sets move under it.
+function _placeButtonsUnder(wrapper) {
+    if (!wrapper || !_pendingButtonSlots.length) return;
+    let after = wrapper;
+    _pendingButtonSlots.forEach(slot => {
+        if (!slot.parentNode) return;
+        after.after(slot);
+        after = slot;
+    });
+    _pendingButtonSlots = [];
+}
+// A reply button's label, sent as the user's message through the normal send path.
+window.sparkSendReply = function (message) {
+    const input = document.getElementById('chat-input');
+    const form = document.getElementById('chat-form');
+    if (!input || !form || !message) return;
+    input.value = message;
+    form.dispatchEvent(new Event('submit'));
+};
+
 // Draw a card: a chart or diagram in the message (charts.js), else a document card.
 function _drawCard(card) {
     if (window.SparkCharts && SparkCharts.isArtefact(card)) return SparkCharts.appendCard(card);
@@ -108,6 +141,7 @@ async function loadChatHistory(conversationId) {
     if (window.SparkPreview) SparkPreview.beginHistory(!_historyLoaded);
     _historyLoaded = true;
     _previewToolUses = new Set();
+    _pendingButtonSlots = [];
     try {
         const resp = await fetch(`/chat/${conversationId}/api/history`);
         const messages = await resp.json();
@@ -227,6 +261,7 @@ function _appendMessage(msg) {
                 blocks.forEach(b => {
                     if (b && b.type === 'tool_use' && _isCardTool(b.name) && b.id) _previewToolUses.add(b.id);
                     if (b && b.type === 'tool_use' && PROJECT_TOOLS.has(b.name) && b.id) _previewToolUses.add(b.id);
+                    if (b && b.type === 'tool_use' && b.name === BUTTONS_TOOL && b.id) _previewToolUses.add(b.id);
                 });
 
                 // Check there's at least one meaningful block
@@ -279,6 +314,7 @@ function _toolResultText(block) {
 // these blocks carry.
 function appendPreviewCards(blocks) {
     blocks.forEach(b => { if (b && !b.is_error && _previewToolUses.has(b.tool_use_id)) _projectCard(_toolResultText(b)); });
+    blocks.forEach(b => { if (b && !b.is_error && _previewToolUses.has(b.tool_use_id)) _buttonSet(_toolResultText(b)); });
     if (!window.SparkPreview) return;
     blocks.forEach(block => {
         if (!block || block.is_error || !_previewToolUses.has(block.tool_use_id)) return;
@@ -391,6 +427,9 @@ function appendTextMessage(role, content, timestamp, modelId, reasoning) {
     wrapper.appendChild(bubble);
     wrapper.insertAdjacentHTML('beforeend', _buildTimestamp(timestamp, badge));
     container.appendChild(wrapper);
+    // A person's message starts a new turn; the reply takes its turn's buttons under it
+    if (role === 'assistant') _placeButtonsUnder(wrapper);
+    else _pendingButtonSlots = [];
 }
 
 function appendSystemMessage(text) {
@@ -768,6 +807,7 @@ function finaliseStreamingMessage(content) {
     // Add timestamp with model badge outside the bubble
     if (streamingWrapperDiv) {
         streamingWrapperDiv.insertAdjacentHTML('beforeend', _buildTimestamp(null, window._currentModelId || ''));
+        _placeButtonsUnder(streamingWrapperDiv);
     }
 
     streamingMessageDiv = null;
@@ -905,6 +945,8 @@ function updateStreamingToolComplete(toolUseId, toolName, result, status, inspec
     }
     // A project card: a suggestion, an update or a move waiting for the user.
     if (PROJECT_TOOLS.has(toolName) && status !== 'error') { _projectCard(result); scrollToBottom(); }
+    // Buttons the model placed: drawn now, moved under the reply when it is drawn.
+    if (toolName === BUTTONS_TOOL && status !== 'error') { _buttonSet(result); scrollToBottom(); }
     // A chart, diagram or archive made: its card in the conversation.
     if (ARTEFACT_TOOLS.has(toolName) && status !== 'error' && window.SparkPreview) {
         const card = SparkPreview.parse(result);

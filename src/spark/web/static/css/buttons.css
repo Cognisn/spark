@@ -1,0 +1,92 @@
+/* Buttons in replies (buttons.js): action buttons, toggles, open buttons and reply sets. */
+
+.spark-buttons-wrapper {
+    margin-top: -0.25rem;
+}
+
+.spark-button-set {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    max-width: 100%;
+}
+
+.spark-button-actions,
+.spark-reply-set {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.spark-button-item {
+    position: relative;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.spark-button,
+.spark-reply-option {
+    border: 1px solid var(--app-border, #ccc);
+    background: var(--app-surface, transparent);
+    color: var(--app-text, inherit);
+}
+
+.spark-button:focus-visible,
+.spark-reply-option:focus-visible,
+.spark-reply-send:focus-visible {
+    outline: 2px solid var(--app-accent, #3b82f6);
+    outline-offset: 2px;
+}
+
+.spark-button[aria-pressed="true"],
+.spark-reply-option[aria-pressed="true"],
+.spark-reply-option.chosen {
+    background: var(--app-accent, #3b82f6);
+    border-color: var(--app-accent, #3b82f6);
+    color: var(--app-on-accent, #fff);
+}
+
+.spark-button[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.spark-button-detail {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 20;
+    margin-top: 0.25rem;
+    padding: 0.35rem 0.5rem;
+    max-width: 28rem;
+    border-radius: 0.375rem;
+    background: var(--app-surface-raised, #222);
+    color: var(--app-text, #fff);
+    border: 1px solid var(--app-border, #444);
+    font-size: 0.8rem;
+    white-space: normal;
+}
+
+.spark-button-notice {
+    font-size: 0.8rem;
+    color: var(--app-text-muted, #666);
+}
+
+.spark-button-notice.failed {
+    color: var(--app-danger, #b91c1c);
+}
+
+.spark-button-confirm {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+}
+
+.spark-reply-status {
+    font-size: 0.8rem;
+    color: var(--app-text-muted, #666);
+}

@@ -213,6 +213,19 @@ class TestCoerce:
             with pytest.raises(InvalidSettingError):
                 registry.coerce("tool_policy.actions", bad)
 
+    def test_button_tool_classes_shape(self) -> None:
+        good = {"get_document_tags": "read", "update_document_tags": "write"}
+        assert registry.coerce("buttons.tool_classes", good) == good
+        assert registry.spec("buttons.tool_classes").scope is Scope.INSTANCE
+        for bad in ({"x": "safe"}, ["x"], {"": "read"}, {"x": None}):
+            with pytest.raises(InvalidSettingError):
+                registry.coerce("buttons.tool_classes", bad)
+        assert registry.coerce("buttons.disabled_tools", "web_search, web_fetch") == [
+            "web_search",
+            "web_fetch",
+        ]
+        assert registry.spec("buttons.disabled_tools").scope is Scope.INSTANCE
+
     def test_secret_values_must_be_non_empty_strings(self) -> None:
         assert registry.coerce("voice.elevenlabs.api_key", "sk-test-dev-only") == (
             "sk-test-dev-only"

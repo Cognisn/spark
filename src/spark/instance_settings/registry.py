@@ -84,6 +84,7 @@ class Kind(StrEnum):
     STR_LIST = "str_list"
     MCP_SERVERS = "mcp_servers"
     POLICY_ACTIONS = "policy_actions"
+    TOOL_CLASSES = "tool_classes"
 
 
 @dataclass(frozen=True)
@@ -104,6 +105,7 @@ _TRUE = frozenset({"true", "1", "yes", "on"})
 _FALSE = frozenset({"false", "0", "no", "off"})
 _MCP_TRANSPORTS = ("stdio", "http", "sse")
 _POLICY_ACTIONS = ("mark", "warn", "withhold")
+_TOOL_CLASSES = ("read", "write", "destructive")
 
 
 def _bool(spec: SettingSpec, value: Any) -> bool:
@@ -239,6 +241,21 @@ def _policy_actions(spec: SettingSpec, value: Any) -> dict[str, str]:
     return actions
 
 
+def _tool_classes(spec: SettingSpec, value: Any) -> dict[str, str]:
+    if not isinstance(value, dict):
+        raise InvalidSettingError(spec.key, "expected a mapping of tool name to class")
+    classes: dict[str, str] = {}
+    for tool, cls in value.items():
+        if not isinstance(tool, str) or not tool.strip():
+            raise InvalidSettingError(spec.key, "each tool needs a name")
+        if cls not in _TOOL_CLASSES:
+            raise InvalidSettingError(
+                spec.key, f"class for {tool!r} must be one of {', '.join(_TOOL_CLASSES)}"
+            )
+        classes[tool.strip()] = cls
+    return classes
+
+
 _COERCERS: dict[Kind, Callable[[SettingSpec, Any], Any]] = {
     Kind.BOOL: _bool,
     Kind.INT: _int,
@@ -249,6 +266,7 @@ _COERCERS: dict[Kind, Callable[[SettingSpec, Any], Any]] = {
     Kind.STR_LIST: _str_list,
     Kind.MCP_SERVERS: _mcp_servers,
     Kind.POLICY_ACTIONS: _policy_actions,
+    Kind.TOOL_CLASSES: _tool_classes,
 }
 
 
@@ -311,6 +329,16 @@ _SPECS: tuple[SettingSpec, ...] = (
         description="Untrusted-content action per source category (A16).",
     ),
     _toggle("tool_permissions.auto_approve"),
+    # Buttons (TB7): the administrator's class per tool (read, write, destructive) over
+    # its default, and the tools switched off for buttons (spark.buttons.classes)
+    SettingSpec(
+        "buttons.tool_classes",
+        Kind.TOOL_CLASSES,
+        _I,
+        {},
+        description="A tool's class for buttons, over its default.",
+    ),
+    SettingSpec("buttons.disabled_tools", Kind.STR_LIST, _I, []),
     _toggle("prompt_inspection.enabled"),
     _pick("prompt_inspection.level", ("basic", "standard", "strict"), "standard"),
     _pick("prompt_inspection.action", ("block", "warn", "sanitize", "log_only"), "warn"),
