@@ -178,7 +178,17 @@ conversation:
   global_instructions: |          # Prepended to all conversations
     You are a helpful AI assistant.
   prompt_caching: true            # Cache system prompts to reduce input costs
+
+chat:
+  max_message_kb: 1024            # Largest chat message request body, in KB (1 to 10240)
 ```
+
+#### Message Size
+
+`chat.max_message_kb` limits the request body of one chat send: `POST /stream/chat` (the chat page) and `POST /chat/{id}/api/send`. The body holds the message as JSON, so the limit is on its size in bytes. A body over it is refused with `413` and an error that names the limit in KB, before the body is parsed, anything is stored or a model is called, and the chat page shows that text. The limit is read on every request. It does not cover attachments (`files.max_upload_mb`) or the model's own context limit.
+
+- **Personal mode:** read from `config.yaml` (or `SPARK__CHAT__MAX_MESSAGE_KB`), or set on the Settings page under Conversation.
+- **Server mode:** an instance setting, changed by administrators on Administration, Instance settings, Conversation (or through `POST /settings/api/instance`), audited like the other instance settings. A change applies to the next send on every replica, without a restart. The default is 1024 KB.
 
 #### Prompt Caching
 

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **An administrator caps the size of a chat message.** A new instance setting, `chat.max_message_kb` (Instance settings, Conversation, "Message Size"; default 1024 KB, from 1 to 10240), limits the request body of `POST /stream/chat` and `POST /chat/{id}/api/send`. Until now nothing capped it, so the whole body was held in memory before the model's own context limit refused anything far too large. A body over the limit, judged by `Content-Length` when the client gives one and by counting while reading when it does not, is refused with `413` and `{"error": "The message is too large. The limit is <n> KB."}` before the body is parsed, anything is stored or locked, or a model is called; the error never repeats the message, and the chat page shows it as it shows Spark's other errors. The limit is read on every request, so a change applies to the next send. On a server only an administrator can change it (audited like the other instance settings); in personal mode it is `chat.max_message_kb` in `config.yaml`. Attachments are limited separately by `files.max_upload_mb`.
+
 ## [0.3.0rc85] - 2026-12-01
 
 ### Changed

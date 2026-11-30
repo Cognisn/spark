@@ -168,7 +168,7 @@ Get message history for a conversation.
 
 ### POST /chat/{conversation_id}/api/send
 
-Send a message without streaming. Body: `{"message": "...", "attachments": [12, 13]}`; `attachments` is optional, follows the same rules as on `POST /stream/chat`, and may stand without a message. In a shared conversation a read-only member is answered `403`, a sender who may not use the conversation's model `403`, and a send while another participant's turn runs `409` with `{"error": "Waiting for <name>'s turn to finish", "holder": {...}}`; `POST /stream/chat` answers the same way before it streams. In personal mode a send while an earlier one in the same conversation is still being answered is refused with `409` too.
+Send a message without streaming. Body: `{"message": "...", "attachments": [12, 13]}`; `attachments` is optional, follows the same rules as on `POST /stream/chat`, and may stand without a message. In a shared conversation a read-only member is answered `403`, a sender who may not use the conversation's model `403`, and a send while another participant's turn runs `409` with `{"error": "Waiting for <name>'s turn to finish", "holder": {...}}`; `POST /stream/chat` answers the same way before it streams. In personal mode a send while an earlier one in the same conversation is still being answered is refused with `409` too. A body larger than the instance setting `chat.max_message_kb` (default 1024 KB) is refused with `413` and `{"error": "The message is too large. The limit is 1024 KB."}` before it is parsed or anything is stored; the same limit and answer apply to `POST /stream/chat`.
 
 ### GET /chat/{conversation_id}/api/export
 
@@ -188,6 +188,8 @@ Send a chat message and stream the turn as Server-Sent Events. The message trave
 ```json
 {"conversation_id": 12, "message": "...", "attachments": [12, 13]}
 ```
+
+The whole body is held to `chat.max_message_kb` (an instance setting, default 1024 KB, 1 to 10240; see [Configuration](configuration.md#conversation-settings)). A body over it, by `Content-Length` or counted while reading, answers `413` with a JSON error that names the limit in KB (for example `{"error": "The message is too large. The limit is 1024 KB."}`), without echoing the message, before anything is parsed, stored or locked and before a model is called. The chat page shows that text.
 
 - `conversation_id` (integer) -- The conversation ID (a string of digits is accepted too)
 - `message` (string) -- The user message
