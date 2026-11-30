@@ -1097,6 +1097,18 @@ def _build_sections(settings: _SettingsGetter) -> list[dict[str, Any]]:
                     ],
                 },
                 {
+                    "id": "message_size",
+                    "title": "Message Size",
+                    "fields": [
+                        _number(
+                            "chat.max_message_kb",
+                            "Largest chat message (KB)",
+                            settings,
+                            1024,
+                        ),
+                    ],
+                },
+                {
                     "id": "context",
                     "title": "Context Compaction",
                     "fields": [

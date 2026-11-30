@@ -199,8 +199,18 @@ async def send_message(request: Request, conversation_id: int) -> JSONResponse:
         if access.status_code == 403:
             await refuse_send(request, conversation_id, "role")
         return access
-    data = await request.json()
-    message = data.get("message", "").strip()
+    from spark.web.endpoints.streaming import read_capped_body
+
+    raw = await read_capped_body(request)
+    if isinstance(raw, JSONResponse):
+        return raw
+    try:
+        data = json.loads(raw)
+    except (ValueError, UnicodeDecodeError):
+        return JSONResponse({"error": "The request body is not JSON."}, status_code=400)
+    if not isinstance(data, dict):
+        return JSONResponse({"error": "The request body is not a JSON object."}, status_code=400)
+    message = str(data.get("message") or "").strip()
     raw_attachments = data.get("attachments")
     if not message and not raw_attachments:
         return JSONResponse({"error": "Empty message"}, status_code=400)

@@ -220,12 +220,65 @@ def _whole_number(value: Any) -> int | None:
     return None
 
 
+MAX_MESSAGE_KB_KEY = "chat.max_message_kb"
+
+
+def max_message_kb(request: Request) -> int:
+    """The largest chat send body in KB: the instance setting, read afresh on each request."""
+    from spark.instance_settings import registry
+    from spark.instance_settings.accessor import FileSettings
+
+    default = int(registry.spec(MAX_MESSAGE_KB_KEY).default)
+    source = getattr(request.app.state, "instance_settings", None)
+    if source is None:
+        # No mode was configured (an app built without create_and_serve): konfig's settings.
+        konfig = getattr(getattr(request.app.state, "ctx", None), "settings", None)
+        if konfig is None:
+            return default
+        source = FileSettings(konfig)
+    try:
+        value = source.get(MAX_MESSAGE_KB_KEY)
+        return default if value is None else int(registry.coerce(MAX_MESSAGE_KB_KEY, value))
+    except (ValueError, TypeError):
+        return default
+
+
+def _too_large(kb: int) -> JSONResponse:
+    """A 413 naming the limit. It never echoes any of what was sent."""
+    return JSONResponse(
+        {"error": f"The message is too large. The limit is {kb} KB."}, status_code=413
+    )
+
+
+async def read_capped_body(request: Request) -> bytes | JSONResponse:
+    """The request body, or the 413 refusing it when it is over ``chat.max_message_kb``.
+
+    A declared ``Content-Length`` over the cap is refused without reading a byte; a body
+    with no length (chunked) or a wrong one is counted as it arrives, and reading stops
+    at the first byte over the cap.
+    """
+    kb = max_message_kb(request)
+    cap = kb * 1024
+    declared = request.headers.get("content-length")
+    if declared is not None and declared.strip().isdigit() and int(declared) > cap:
+        return _too_large(kb)
+    received = bytearray()
+    async for chunk in request.stream():
+        received += chunk
+        if len(received) > cap:
+            return _too_large(kb)
+    return bytes(received)
+
+
 async def _chat_send(request: Request) -> dict[str, Any] | JSONResponse:
     """A chat send's JSON body checked: ``conversation_id`` (an int), ``message`` (text)
-    and ``attachments`` (as sent), or the 400 refusing it (not JSON, not an object, a
-    field of the wrong type)."""
+    and ``attachments`` (as sent), or the refusal: 413 over the size cap, else 400 (not
+    JSON, not an object, a field of the wrong type)."""
+    raw = await read_capped_body(request)
+    if isinstance(raw, JSONResponse):
+        return raw
     try:
-        data = json.loads(await request.body())
+        data = json.loads(raw)
     except (ValueError, UnicodeDecodeError):
         return _bad_body("The request body is not JSON.")
     if not isinstance(data, dict):

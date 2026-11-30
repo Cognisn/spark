@@ -10,8 +10,8 @@ recorder, so each test sees exactly which handlers an event reached:
   multi-line data, comments and a final event without a blank line, and the page makes
   the same calls as when every event arrives whole;
 * every event the page handles reaches the handler it always reached;
-* an answer that is not a stream says why: Spark's own JSON error text for 400, 403 and
-  409, the status for a refusal from something in front of Spark, and "Connection lost."
+* an answer that is not a stream says why: Spark's own JSON error text for 400, 403,
+  409 and 413 (a message over the size limit), the status for a refusal from something in front of Spark, and "Connection lost."
   only when a stream that started breaks;
 * Stop posts ``/stream/cancel`` and aborts the request, and nothing is read after it, nor
   after the turn ends or the page is left (which does not stop the turn).
@@ -198,6 +198,7 @@ const AWKWARD = [
     csrf: { status: 403, type: 'application/json', body: JSON.stringify({ detail: 'Request refused: the CSRF token is missing.' }) },
     busy: { status: 409, type: 'application/json', body: JSON.stringify({ error: "Waiting for Ada's turn to finish", holder: {} }) },
     missing: { status: 404, type: 'application/json', body: JSON.stringify({ error: 'Attached file not found' }) },
+    tooLarge: { status: 413, type: 'application/json', body: JSON.stringify({ error: 'The message is too large. The limit is 1024 KB.' }) },
     firewall: { status: 403, type: 'text/html', body: '<html><body>403 Forbidden</body></html>' },
     tooLong: { status: 414, type: 'text/html', body: '<html>URI too long</html>' },
     gateway: { status: 502, type: 'text/plain', body: 'Bad gateway' },
@@ -421,6 +422,7 @@ class TestUnderNode:
             ("csrf", "Request refused: the CSRF token is missing."),
             ("busy", "Waiting for Ada's turn to finish"),
             ("missing", "Attached file not found"),
+            ("tooLarge", "The message is too large. The limit is 1024 KB."),
         ],
     )
     def test_sparks_own_error_text_is_shown(

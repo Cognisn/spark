@@ -390,6 +390,9 @@ _SPECS: tuple[SettingSpec, ...] = (
     # Files (administrator; consumed by the file areas workstream)
     _int_spec("files.quota_mb", 1024, 0),
     _int_spec("files.max_upload_mb", 50, 1),
+    # Chat: the largest request body of one chat send, in KB (POST /stream/chat and
+    # POST /chat/{id}/api/send; administrator)
+    _int_spec("chat.max_message_kb", 1024, 1, 10240),
     # Mail for warden's invitations, password resets and notices (administrator;
     # spark.identity.mail). An empty host leaves LinkCapture as warden's sender.
     _text("mail.smtp.host"),
