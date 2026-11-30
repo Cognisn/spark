@@ -397,7 +397,16 @@ def test_the_card_draws_from_the_table_api(desktop: dict[str, Any]) -> None:
     card = desktop["card"]
     assert card["count"] == 2  # from the history and live; the error draws nothing
     assert card["height"] == 360 and card["scrolls"] is True
-    assert card["headings"] == ["Title", "Pages", "Published", "Seen", "Read", "Tags", HOSTILE]
+    # A column name is neutralised as a title is: its markup characters are full width.
+    assert card["headings"] == [
+        "Title",
+        "Pages",
+        "Published",
+        "Seen",
+        "Read",
+        "Tags",
+        HOSTILE.replace("<", "＜").replace(">", "＞"),
+    ]
     assert card["filters"] == [
         "c0:contains",
         "c1:min",
