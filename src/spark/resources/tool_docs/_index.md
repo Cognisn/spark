@@ -9,6 +9,7 @@ This directory contains comprehensive documentation for all embedded tools avail
 |------|-------------|
 | `get_current_datetime` | Get current date/time in various formats and timezones |
 | `get_tool_documentation` | Retrieve detailed documentation for any tool |
+| `add_buttons` | Put buttons under your reply: action buttons that run one saved read or write call when clicked, toggles, open buttons and reply options |
 
 ### File System - Reading
 | Tool | Description |

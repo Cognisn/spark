@@ -395,7 +395,14 @@
             if (typeof closePrompt === 'function') closePrompt(data.request_id);
             return;
         }
+        if (kind === 'buttons_changed') {
+            // A reply set was chosen or a toggle changed: buttons.js reads them again.
+            if (window.SparkButtons) SparkButtons.live(kind, data);
+            return;
+        }
         if (kind === 'turn_started') {
+            // The conversation moves on: reply sets on screen lock (buttons.js).
+            if (window.SparkButtons) SparkButtons.live(kind, data);
             state.turn = { user_guid: data.user_guid, name: data.name, stream_id: data.stream_id };
             if (isOwnElsewhere(data) && attach()) attach().attach(data);
             setComposer();
@@ -587,6 +594,7 @@
         'ready', 'turn_started', 'delta', 'tool', 'turn_finished', 'artefacts_changed',
         'members_changed', 'member_removed', 'removed', 'deleted',
         'prompt', 'prompt_closed', 'turn_state', 'turn_text', 'agent', 'compaction', 'typing',
+        'buttons_changed',
     ];
 
     function watch() {

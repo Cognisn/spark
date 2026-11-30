@@ -35,6 +35,7 @@ ROUTERS_WITH_STATE_CHANGES = {
     "artefacts",
     "auth",
     "bundles",
+    "buttons",
     "chat",
     "connections",
     "conversations",

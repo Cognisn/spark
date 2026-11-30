@@ -102,6 +102,7 @@ class TestMenus:
             "/admin/api-keys",
             "/admin/connections",
             "/admin/tools",
+            "/buttons/tools",
             "/admin/mail",
             "/admin/security",
             "/admin/settings",

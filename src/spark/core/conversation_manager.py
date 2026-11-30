@@ -628,13 +628,16 @@ class ConversationManager:
                         mcp_tools = asyncio.run(_listing())
 
                 for t in mcp_tools:
-                    tools.append(
-                        {
-                            "name": t.get("name", ""),
-                            "description": t.get("description", ""),
-                            "inputSchema": t.get("inputSchema", {}),
-                        }
-                    )
+                    tool = {
+                        "name": t.get("name", ""),
+                        "description": t.get("description", ""),
+                        "inputSchema": t.get("inputSchema", {}),
+                    }
+                    # The server's hints (readOnlyHint, destructiveHint) class the tool
+                    # for buttons when they arrive (TB7).
+                    if isinstance(t.get("annotations"), dict):
+                        tool["annotations"] = t["annotations"]
+                    tools.append(tool)
                 if mcp_tools:
                     logger.info(
                         "Loaded %d MCP tools from %d servers",
@@ -651,7 +654,142 @@ class ConversationManager:
             if is_tool_available(t["name"], permissions=permissions)
         )
 
+        # Buttons under the reply (TB6): offered in a conversation turn only, by this manager
+        from spark.buttons.tool import DEFINITION as BUTTONS_TOOL
+
+        if is_tool_available(BUTTONS_TOOL["name"], permissions=permissions):
+            tools.append(dict(BUTTONS_TOOL))
+
         return tools
+
+    # -- Buttons (TB6 to TB13) --------------------------------------------------
+
+    def deployment_tools(self) -> list[dict[str, Any]]:
+        """Every tool this deployment offers anyone: its built-in and agent tools and every
+        connected MCP server's. For describing the instance (the Button tools page), never
+        for offering or running a tool."""
+        from spark.tools.registry import mcp_permission_name
+
+        found = [*self._get_builtin_tools(), *self._get_agent_tools()]
+        known = {str(t.get("name")) for t in found}
+        servers = list(getattr(self._mcp_manager, "servers", {}) or {}) if self._mcp_manager else []
+        if servers:
+            every = frozenset(mcp_permission_name(str(name)) for name in servers)
+            found += [t for t in self._get_all_tools(every) if str(t.get("name")) not in known]
+        return found
+
+    def button_tools(
+        self, permissions: Permissions, conversation_id: int, user_guid: str
+    ) -> dict[str, dict[str, Any]]:
+        """The tools ``user_guid`` holding ``permissions`` has in a conversation now, by
+        name, for binding and running buttons: as a turn of theirs would offer them (no
+        private tools in a shared conversation), without add_buttons itself."""
+        from spark.buttons.tool import TOOL_NAME
+
+        shared = self._is_shared(conversation_id, user_guid)
+        if shared:
+            permissions = _without_private(permissions)
+        found: dict[str, dict[str, Any]] = {}
+        for tool in self._get_all_tools(permissions):
+            name = str(tool.get("name", ""))
+            if name == TOOL_NAME or (shared and name in PRIVATE_TOOLS):
+                continue
+            found.setdefault(name, tool)
+        return found
+
+    def run_button_call(
+        self,
+        tool_name: str,
+        tool_input: dict[str, Any],
+        *,
+        user_guid: str,
+        conversation_id: int,
+        permissions: Permissions,
+    ) -> tuple[str, bool]:
+        """Run a button's saved call for the person who clicked it: the same dispatch as
+        a turn's (the registry's decision point, their MCP grants), with no prompt (the
+        click is the approval for this one call). Returns (text, is_error)."""
+        from spark.buttons.tool import TOOL_NAME
+
+        if tool_name == TOOL_NAME:
+            return "A button cannot run add_buttons.", True
+        if self._is_shared(conversation_id, user_guid):
+            permissions = _without_private(permissions)
+        try:
+            return self._call_tool(
+                tool_name,
+                dict(tool_input),
+                permissions=permissions,
+                conversation_id=conversation_id,
+                user_guid=user_guid,
+            )
+        except Exception as e:  # noqa: BLE001 - a failing call is the click's outcome
+            logger.warning("Button call %s failed: %s", tool_name, e)
+            return f"Tool execution error: {e}", True
+
+    def _add_buttons(
+        self,
+        tool_input: dict[str, Any],
+        conversation_id: int | None,
+        user_guid: str | None,
+        permissions: Permissions,
+    ) -> tuple[str, bool]:
+        """add_buttons for the turn's sender: check the set, keep it, answer its line."""
+        from spark.buttons import classes, definition, store
+        from spark.buttons.tool import result_text
+        from spark.identity import audit
+
+        if conversation_id is None or not user_guid:
+            return "add_buttons works only in a conversation, for its signed-in user.", True
+        tools = self.button_tools(permissions, conversation_id, user_guid)
+        try:
+            spec = definition.validate(tool_input, tools, classes.policy())
+        except definition.ButtonRefused as refused:
+            return f"No buttons were added: {refused}", True
+        try:
+            made = self._db.call(store.create_set, user_guid, conversation_id, spec)
+        except NotOwned:
+            return "No buttons were added: you cannot send in this conversation.", True
+        audit.submit(
+            audit.BUTTONS_ADDED,
+            user_guid=user_guid,
+            resource_type="button_set",
+            resource_id=made.id,
+            details={
+                "conversation_id": conversation_id,
+                "buttons": len(made.buttons),
+                "tools": sorted({b.spec.tool for b in made.buttons}),
+                "reply_options": len(made.reply.options) if made.reply else 0,
+            },
+        )
+        return result_text(made), False
+
+    def _click_note(self, conversation_id: int, message_id: int, user_guid: str) -> str:
+        """SPARK's note of the button clicks since the last turn, now marked as noted
+        against ``message_id`` (TB13); "" when there were none or they cannot be read."""
+        from spark.buttons import note, store
+
+        try:
+            clicks = self._db.call(store.take_clicks, conversation_id, message_id)
+        except Exception:  # noqa: BLE001 - the note never breaks a turn
+            logger.warning("The button click note is unavailable", exc_info=True)
+            return ""
+        return note.click_note(clicks, user_guid)
+
+    def _bind_button_sets(
+        self, conversation_id: int, tool_results: list[dict[str, Any]], message_id: int
+    ) -> None:
+        """Record the stored tool results message that carries the turn's button sets."""
+        from spark.buttons import store
+        from spark.buttons.tool import set_ids
+
+        ids = set_ids(tool_results)
+        if not ids:
+            return
+        try:
+            self._db.call(store.bind_message, conversation_id, ids, message_id)
+        except Exception:  # noqa: BLE001 - binding is bookkeeping; the set stands
+            logger.warning("Could not bind button sets to their message", exc_info=True)
 
     # -- Conversation lifecycle -----------------------------------------------
 
@@ -851,6 +989,9 @@ class ConversationManager:
         # Index user message in vector store
         self._index_message(conversation_id, user_guid, user_msg_id, "user", user_message)
 
+        # What people did with the buttons since the last turn, from SPARK's log (TB13)
+        click_note = self._click_note(conversation_id, user_msg_id, user_guid)
+
         # Retrieve relevant context from vector index (respects conv settings)
         retrieved_context = self._retrieve_relevant_context(
             conversation_id, user_guid, user_message, conv, shared=shared
@@ -900,6 +1041,7 @@ class ConversationManager:
             attachments_line=attachments_line,
             shared=shared,
             project_block=self._project_block(conversation_id, user_guid),
+            click_note=click_note,
         )
         system = self._with_skills(base_system, skills)
         logger.debug(
@@ -1113,7 +1255,7 @@ class ConversationManager:
                     # Store tool results as user message
                     results_text = json.dumps(tool_results)
                     results_tokens = count_tokens(results_text)
-                    self._db.call(
+                    results_msg_id = self._db.call(
                         msg_db.add_message,
                         conversation_id,
                         "user",
@@ -1121,6 +1263,7 @@ class ConversationManager:
                         results_tokens,
                         user_guid,
                     )
+                    self._bind_button_sets(conversation_id, tool_results, results_msg_id)
 
                     # Update token usage
                     self._db.call(
@@ -1453,6 +1596,7 @@ class ConversationManager:
         attachments_line: str = "",
         shared: bool = False,
         project_block: str = "",
+        click_note: str = "",
     ) -> str:
         """Assemble system instructions from all sources.
 
@@ -1460,6 +1604,8 @@ class ConversationManager:
         leave the memory tools out (none are offered). ``project_block`` is the project
         context of a conversation in a project (:meth:`_project_block`): it follows the
         global instructions and comes before the conversation's own (PC7, PC8).
+        ``click_note`` is SPARK's record of the button clicks since the last turn
+        (:mod:`spark.buttons.note`, TB13), after the files the turn carries.
         """
         parts: list[str] = []
 
@@ -1518,6 +1664,10 @@ class ConversationManager:
         # The files this turn carries, by id, and the call that reads them (never content)
         if attachments_line:
             parts.append(attachments_line)
+
+        # SPARK's own record of the button clicks since the last turn (TB13)
+        if click_note:
+            parts.append(click_note)
 
         # 4. Retrieved context from vector index and linked conversations
         if retrieved_context:
@@ -2370,6 +2520,10 @@ class ConversationManager:
             )
         if tool_name == "list_provider_models":
             return self._list_provider_models(self._conversation_model(conversation_id, uid))
+        from spark.buttons.tool import TOOL_NAME as ADD_BUTTONS
+
+        if tool_name == ADD_BUTTONS:
+            return self._add_buttons(tool_input, conversation_id, uid, permissions)
 
         # Personal memories are left out of a shared conversation (CS28), however the
         # call was asked for.

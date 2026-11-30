@@ -133,6 +133,13 @@ ADMIN_GROUPS: tuple[MenuGroup, ...] = (
                 "Built-in tools and the MCP servers offered to users.",
             ),
             MenuEntry(
+                "/buttons/tools",
+                "bi-ui-checks",
+                "Button tools",
+                SETTINGS_INSTANCE,
+                "Which tools buttons in replies may run: each tool's class and its switch.",
+            ),
+            MenuEntry(
                 "/admin/mail",
                 "bi-envelope",
                 "Mail",

@@ -122,6 +122,10 @@ __all__ = [
     "PROJECT_CREATED_BY_TOOL",
     "PROJECT_UPDATED_BY_TOOL",
     "ARTEFACT_RENAMED",
+    "BUTTONS_ADDED",
+    "BUTTON_CLICKED",
+    "BUTTON_REFUSED",
+    "BUTTON_REPLY_CHOSEN",
 ]
 
 logger = logging.getLogger(__name__)
@@ -169,6 +173,10 @@ PROJECT_CARD_DISMISSED: Final = "spark.project.card_dismissed"
 PROJECT_CREATED_BY_TOOL: Final = "spark.project.created_by_tool"
 PROJECT_UPDATED_BY_TOOL: Final = "spark.project.updated_by_tool"
 ARTEFACT_RENAMED: Final = "spark.artefact.renamed"
+BUTTONS_ADDED: Final = "spark.buttons.added"
+BUTTON_CLICKED: Final = "spark.buttons.clicked"
+BUTTON_REFUSED: Final = "spark.buttons.refused"
+BUTTON_REPLY_CHOSEN: Final = "spark.buttons.reply_chosen"
 
 
 @dataclass(frozen=True, slots=True)
@@ -278,6 +286,12 @@ ACTIONS: Final[Mapping[str, ActionDef]] = {
         Severity.INFO, "the project tool changed project {resource_id} for {actor}"
     ),
     ARTEFACT_RENAMED: ActionDef(Severity.INFO, "{actor} renamed artefact {resource_id}"),
+    BUTTONS_ADDED: ActionDef(Severity.INFO, "buttons {resource_id} were added for {actor}"),
+    BUTTON_CLICKED: ActionDef(Severity.INFO, "{actor} clicked button {resource_id}: {outcome}"),
+    BUTTON_REFUSED: ActionDef(Severity.NOTICE, "button {resource_id} refused for {actor}"),
+    BUTTON_REPLY_CHOSEN: ActionDef(
+        Severity.INFO, "{actor} chose a reply option in button set {resource_id}"
+    ),
 }
 
 
