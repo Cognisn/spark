@@ -94,7 +94,7 @@ class TestPendingInteractions:
         streamed: list[Any] = []
         stream = threading.Thread(
             target=lambda: streamed.append(
-                ada.get(f"/stream/chat?conversation_id={cid}&message=hello")
+                ada.post("/stream/chat", json={"conversation_id": cid, "message": "hello"})
             ),
             daemon=True,
         )

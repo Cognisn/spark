@@ -117,7 +117,7 @@ class TestChatStreamTrigger:
 
         conv_mgr.send_message.side_effect = record_send
         with client.stream(
-            "GET", f"/stream/chat?conversation_id={cid}&message=/pdf-filler go"
+            "POST", "/stream/chat", json={"conversation_id": cid, "message": "/pdf-filler go"}
         ) as r:
             for _ in r.iter_lines():
                 if captured:

@@ -137,7 +137,13 @@ def test_every_router_with_state_changes_is_enumerated() -> None:
 
 
 def test_streams_are_enumerated() -> None:
+    # GET /stream/chat stays registered (it tells a page from before the upgrade to reload).
     assert {"/stream/chat", "/stream/debate", "/stream/panel"} <= set(STREAMS)
+
+
+def test_the_chat_send_is_state_changing() -> None:
+    """The chat message is sent by POST, so the CSRF token is checked on it like any POST."""
+    assert ("streaming", "POST", "/stream/chat") in STATE_CHANGING
 
 
 @pytest.mark.parametrize(

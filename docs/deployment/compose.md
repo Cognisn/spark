@@ -244,7 +244,8 @@ sticky sessions for it:
   on it is viewing a conversation or running a turn, and closes it when none is.
   Allow for it in the database's connection limit (one per web replica);
 - the live view is `GET /stream/conversation` (Server-Sent Events). A proxy in front
-  must not buffer it, as for `/stream/chat`.
+  must not buffer it, nor the response to `POST /stream/chat` (the chat send, whose
+  message travels in the request body).
 
 ## pgvector
 

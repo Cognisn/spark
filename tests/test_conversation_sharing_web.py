@@ -267,7 +267,9 @@ class TestRoles:
         assert people["cora"].browser.post(url, json={"message": "from cora"}).status_code == 200
         assert people["vic"].browser.post(url, json={"message": "from vic"}).status_code == 403
         assert people["sam"].browser.post(url, json={"message": "from sam"}).status_code == 404
-        stream = people["vic"].browser.get(f"/stream/chat?message=hi&conversation_id={shared}")
+        stream = people["vic"].browser.post(
+            "/stream/chat", json={"message": "hi", "conversation_id": shared}
+        )
         assert stream.status_code == 403
         said = [
             m["content"] for m in _call(client, messages.get_messages, people["ada"].guid, shared)
@@ -457,7 +459,9 @@ class TestTurns:
         else:
             assert (
                 "event: complete"
-                in cora.browser.get(f"/stream/chat?message=m&conversation_id={shared}").text
+                in cora.browser.post(
+                    "/stream/chat", json={"message": "m", "conversation_id": shared}
+                ).text
             )
         assert seen["user_guid"] == cora.guid
         assert seen["roles"] == frozenset({USER})
@@ -499,7 +503,9 @@ class TestTurns:
         )
         refused = people["cora"].browser.post(f"/chat/{shared}/api/send", json={"message": "x"})
         assert refused.status_code == 403
-        stream = people["cora"].browser.get(f"/stream/chat?message=x&conversation_id={shared}")
+        stream = people["cora"].browser.post(
+            "/stream/chat", json={"message": "x", "conversation_id": shared}
+        )
         assert stream.status_code == 403
         reasons = [
             r.details["reason"] for r in events(client, spark_audit.CONVERSATION_SEND_REFUSED)
@@ -562,7 +568,9 @@ class TestTurns:
             == 500
         )
         wait_for(lambda: turn_row(client, shared) is None)
-        stream = people["cora"].browser.get(f"/stream/chat?message=x&conversation_id={shared}")
+        stream = people["cora"].browser.post(
+            "/stream/chat", json={"message": "x", "conversation_id": shared}
+        )
         assert "event: error" in stream.text
         wait_for(lambda: turn_row(client, shared) is None)
 

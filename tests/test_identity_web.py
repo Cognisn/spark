@@ -309,8 +309,10 @@ class TestRefresh:
         self, ada: TestClient
     ) -> None:
         _replace_access(ada, _expired_access_token(ada))
-        resp = ada.get(
-            "/stream/chat?conversation_id=1&message=x", headers={"Accept": "text/event-stream"}
+        resp = ada.post(
+            "/stream/chat",
+            json={"conversation_id": 1, "message": "x"},
+            headers={"Accept": "text/event-stream"},
         )
         assert resp.status_code == 401
         assert resp.headers[SESSION_HEADER] == "refresh"
@@ -424,26 +426,38 @@ class TestOrigin:
 
     @pytest.mark.parametrize("path", ["/stream/chat", "/stream/debate", "/stream/panel"])
     def test_a_stream_from_another_site_is_refused(self, ada: TestClient, path: str) -> None:
-        resp = ada.get(
-            f"{path}?conversation_id=1&message=x", headers={"Origin": "https://example.org"}
+        resp = ada.get(f"{path}?conversation_id=1", headers={"Origin": "https://example.org"})
+        assert resp.status_code == 403
+        assert resp.json()["detail"] == ORIGIN_REFUSED
+
+    def test_the_chat_send_from_another_site_is_refused(self, ada: TestClient) -> None:
+        resp = ada.post(
+            "/stream/chat",
+            json={"conversation_id": 1, "message": "x"},
+            headers={"Origin": "https://example.org"},
         )
         assert resp.status_code == 403
         assert resp.json()["detail"] == ORIGIN_REFUSED
 
     def test_a_stream_without_provenance_is_refused(self, ada: TestClient) -> None:
         del ada.headers["Origin"]
-        resp = ada.get("/stream/chat?conversation_id=1&message=x")
+        resp = ada.post("/stream/chat", json={"conversation_id": 1, "message": "x"})
         assert resp.status_code == 403
 
     def test_a_stream_from_the_public_origin_is_accepted(self, ada: TestClient) -> None:
-        resp = ada.get("/stream/chat?conversation_id=1&message=x")
+        resp = ada.post("/stream/chat", json={"conversation_id": 1, "message": "x"})
+        # Past the origin and CSRF checks: the stream itself answers.
         assert resp.status_code == 200
+        assert resp.headers["content-type"].startswith("text/event-stream")
 
     def test_host_spoofing_does_not_widen_the_pin(self, ada: TestClient) -> None:
         spoofed = {"Host": "evil.example.net", "Origin": "https://evil.example.net"}
         assert ada.post("/api/heartbeat", headers=spoofed).status_code == 403
         assert (
-            ada.get("/stream/chat?conversation_id=1&message=x", headers=spoofed).status_code == 403
+            ada.post(
+                "/stream/chat", json={"conversation_id": 1, "message": "x"}, headers=spoofed
+            ).status_code
+            == 403
         )
         # The right Origin under another Host is refused too.
         assert ada.post("/api/heartbeat", headers={"Host": "evil.example.net"}).status_code == 403

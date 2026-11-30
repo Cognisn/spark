@@ -168,7 +168,7 @@ Get message history for a conversation.
 
 ### POST /chat/{conversation_id}/api/send
 
-Send a message without streaming. Body: `{"message": "...", "attachments": [12, 13]}`; `attachments` is optional, follows the same rules as on `GET /stream/chat`, and may stand without a message. In a shared conversation a read-only member is answered `403`, a sender who may not use the conversation's model `403`, and a send while another participant's turn runs `409` with `{"error": "Waiting for <name>'s turn to finish", "holder": {...}}`; `GET /stream/chat` answers the same way before it streams. In personal mode a send while an earlier one in the same conversation is still being answered is refused with `409` too.
+Send a message without streaming. Body: `{"message": "...", "attachments": [12, 13]}`; `attachments` is optional, follows the same rules as on `POST /stream/chat`, and may stand without a message. In a shared conversation a read-only member is answered `403`, a sender who may not use the conversation's model `403`, and a send while another participant's turn runs `409` with `{"error": "Waiting for <name>'s turn to finish", "holder": {...}}`; `POST /stream/chat` answers the same way before it streams. In personal mode a send while an earlier one in the same conversation is still being answered is refused with `409` too.
 
 ### GET /chat/{conversation_id}/api/export
 
@@ -181,14 +181,17 @@ Export a conversation in various formats.
 
 ## Streaming
 
-### GET /stream/chat
+### POST /stream/chat
 
-SSE endpoint for streaming chat responses.
+Send a chat message and stream the turn as Server-Sent Events. The message travels in the JSON body:
 
-**Query params:**
+```json
+{"conversation_id": 12, "message": "...", "attachments": [12, 13]}
+```
+
+- `conversation_id` (integer) -- The conversation ID (a string of digits is accepted too)
 - `message` (string) -- The user message
-- `conversation_id` (integer) -- The conversation ID
-- `attachments` (string, optional) -- Comma-separated ids of the user's own files (uploaded first with `POST /files/api`), at most 20. Another user's id, or one that does not exist, answers 404 and nothing runs; ids that are not numbers answer 400. The message the model receives ends with a note naming each file by id and name (never its content):
+- `attachments` (list of integers, or a comma-separated string, optional) -- Ids of the user's own files (uploaded first with `POST /files/api`), at most 20. Another user's id, or one that does not exist, answers 404 and nothing runs; ids that are not numbers answer 400. The message the model receives ends with a note naming each file by id and name (never its content):
 
   ```
   [Attached files: call read_my_file with the file id to read each one]
@@ -197,19 +200,40 @@ SSE endpoint for streaming chat responses.
 
   Messages stored by 0.3.0rc43 and earlier open the note with `[Attached files: read them with the read_my_file tool]`; the chat page reads both into chips.
 
+**A prompt is never sent in a URL.** Proxies, load balancers and web application firewalls refuse long URLs (limits of 2 to 8 KB are common, and some managed rule sets refuse a query string over 2 KB), and every URL is written in full to their access logs, whether the request is allowed or refused. A prompt can carry personal or confidential material, so it travels in the request body, which those logs do not record.
+
+As every POST, the request needs the session's CSRF token in the `X-CSRF-Token` header (the chat page's fetch adds it), and it must come from the instance's own origin; a bearer API key needs no token. Before the stream starts it is refused with a JSON error:
+
+| Status | When |
+|--------|------|
+| `400` | The body is not a JSON object, `conversation_id` is missing or not a whole number, `message` is not text, or `attachments` is not a list of file ids. The error never repeats what was sent. |
+| `403` | The CSRF token or the origin is wrong (`{"detail": "..."}`), the member's role is read-only, or the sender may not use the conversation's model. Both refusals of a send are audited. |
+| `404` | The conversation, or an attached file, is not the caller's to use. |
+| `409` | Another participant's turn is running: `{"error": "Waiting for <name>'s turn to finish", "holder": {...}}`. In personal mode, an earlier message in the conversation is still being answered. |
+
 **SSE Events:**
 
 | Event | Data | Description |
 |-------|------|-------------|
-| `status` | `{"status": "processing"}` | Request received |
-| `text` | `{"text": "..."}` | Streamed text token |
-| `tool_call` | `{"tool_use_id": "...", "tool_name": "...", "params": {...}}` | Tool invocation |
-| `tool_result` | `{"tool_use_id": "...", "tool_name": "...", "result": "...", "status": "success"}` | Tool result |
+| `status` | `{"status": "processing", "stream_id": "..."}` | The turn started; `stream_id` names it for `/stream/cancel` and the prompt answers |
+| `response` | `{"content": "...", "final": false}` | Reply text so far; the last one has `"final": true` with `usage`, `tool_calls`, `iterations` and `budget` |
+| `reasoning` | `{"text": "..."}` | The model's reasoning, shown beside the reply |
+| `tool_start` | `{"tool_use_id": "...", "tool_name": "...", "params": {...}}` | Tool invocation |
+| `tool_complete` | `{"tool_use_id": "...", "tool_name": "...", "result": "...", "status": "success"}` | Tool result |
 | `permission_request` | `{"request_id": "...", "tool_name": "...", "params": {...}}` | Tool permission prompt |
-| `compaction_start` | `{"tokens": N, "threshold": N}` | Context compaction beginning |
-| `compaction_complete` | `{"original_tokens": N, "new_tokens": N, "messages_rolled_up": N}` | Compaction finished |
-| `complete` | `{"content": "...", "usage": {...}, "tool_calls": [...]}` | Response complete |
-| `error` | `{"message": "..."}` | Error occurred |
+| `compaction_status` | `{"status": "start"}` or `{"status": "complete", "original_tokens": N, "new_tokens": N, "messages_rolled_up": N}` | Context compaction |
+| `agent_start`, `agent_tool_call`, `agent_tool_result`, `agent_complete`, `agent_model_approval` | The agent's id, name and step | Sub-agent activity |
+| `budget_exceeded` | The budget standing and a message | Refused at 100% of the monthly budget; nothing was stored |
+| `cancelled` | `{"reason": "user"}` | The turn was stopped |
+| `removed` | `{}` | The sender was removed from the conversation |
+| `complete` | `{"status": "..."}` | The turn is over |
+| `error` | `{"message": "..."}` | The turn failed |
+
+The turn runs on when the page closes the stream (it is a background turn); a page that comes back follows it with `GET /stream/conversation`.
+
+### GET /stream/chat
+
+The chat stream as pages from 0.3.0rc82 and earlier opened it, with the message in the query string. It no longer starts a turn, in either mode: it answers with one event, `error` with `{"message": "Spark has been updated. Reload the page, then send your message again.", "reload": true}`, and closes. The query string is never read, logged or echoed, nothing is stored and no turn lock is taken. The path stays registered so that a page left open across an upgrade shows that message rather than failing.
 
 ### POST /chat/permission/respond
 

@@ -126,10 +126,10 @@ def _upload(client: TestClient, name: str, data: bytes, cid: int | None = None) 
 
 
 def _stream(client: TestClient, cid: int, message: str, ids: str | None) -> Any:
-    query = f"/stream/chat?conversation_id={cid}&message={message}"
+    body: dict[str, Any] = {"conversation_id": cid, "message": message}
     if ids is not None:
-        query += f"&attachments={ids}"
-    return client.get(query, headers={"Accept": "text/event-stream"})
+        body["attachments"] = ids
+    return client.post("/stream/chat", json=body, headers={"Accept": "text/event-stream"})
 
 
 # -- The note -------------------------------------------------------------------------------

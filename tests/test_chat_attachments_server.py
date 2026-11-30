@@ -155,9 +155,13 @@ class TestServerAttachments:
         assert theirs.status_code == 201, theirs.text
         cid = _conversation(grace)
 
-        resp = grace.client.get(
-            f"/stream/chat?conversation_id={cid}&message=x"
-            f"&attachments={theirs.json()['file']['id']}",
+        resp = grace.client.post(
+            "/stream/chat",
+            json={
+                "conversation_id": cid,
+                "message": "x",
+                "attachments": [theirs.json()["file"]["id"]],
+            },
             headers=STREAM,
         )
 
@@ -175,8 +179,9 @@ class TestServerAttachments:
         for name in ("read_my_file", "list_my_files"):
             sync_db.call(tool_permissions.set_global_tool_permission, ada.guid, name, "allowed")
 
-        resp = ada.client.get(
-            f"/stream/chat?conversation_id={cid}&message=Summarise&attachments={mine}",
+        resp = ada.client.post(
+            "/stream/chat",
+            json={"conversation_id": cid, "message": "Summarise", "attachments": [mine]},
             headers=STREAM,
         )
 
@@ -293,8 +298,9 @@ class TestReadByBareName:
         cid = _conversation(ada)
         fid = _upload_as(ada, name, build(secret), mime, cid)
 
-        resp = ada.client.get(
-            f"/stream/chat?conversation_id={cid}&message=Summarise&attachments={fid}",
+        resp = ada.client.post(
+            "/stream/chat",
+            json={"conversation_id": cid, "message": "Summarise", "attachments": [fid]},
             headers=STREAM,
         )
 
@@ -319,8 +325,9 @@ class TestReadByBareName:
             grace, INTERVIEW, pdf_bytes("Synthetic grace criteria"), "application/pdf", cid
         )
 
-        resp = grace.client.get(
-            f"/stream/chat?conversation_id={cid}&message=Summarise&attachments={mine}",
+        resp = grace.client.post(
+            "/stream/chat",
+            json={"conversation_id": cid, "message": "Summarise", "attachments": [mine]},
             headers=STREAM,
         )
 
@@ -338,8 +345,9 @@ class TestReadByBareName:
         cid = _conversation(ada)
         fid = _upload_as(ada, INTERVIEW, pdf_bytes("Synthetic by id"), "application/pdf", cid)
 
-        resp = ada.client.get(
-            f"/stream/chat?conversation_id={cid}&message=Summarise&attachments={fid}",
+        resp = ada.client.post(
+            "/stream/chat",
+            json={"conversation_id": cid, "message": "Summarise", "attachments": [fid]},
             headers=STREAM,
         )
 
@@ -349,13 +357,16 @@ class TestReadByBareName:
 
 
 class TestToolPresentation:
-    def _turn(self, user: Signed, cid: int, query: str = "") -> ReadsByName:
+    def _turn(
+        self, user: Signed, cid: int, typed: str = "", attachments: str | None = None
+    ) -> ReadsByName:
         stub = ReadsByName("read_pdf")
         _scripted(user.client, stub)
         _allow(user, "read_pdf", "read_my_file")
-        resp = user.client.get(
-            f"/stream/chat?conversation_id={cid}&message=Hello{query}", headers=STREAM
-        )
+        body: dict[str, Any] = {"conversation_id": cid, "message": f"Hello{typed}"}
+        if attachments is not None:
+            body["attachments"] = attachments
+        resp = user.client.post("/stream/chat", json=body, headers=STREAM)
         assert resp.status_code == 200, resp.text
         return stub
 
@@ -367,7 +378,7 @@ class TestToolPresentation:
         cid = _conversation(ada)
         fid = _upload_as(ada, INTERVIEW, pdf_bytes("Synthetic"), "application/pdf", cid)
 
-        stub = self._turn(ada, cid, f"&attachments={fid}")
+        stub = self._turn(ada, cid, attachments=str(fid))
 
         offered = stub._seen["tools"][0]
         assert offered[:2] == ["read_my_file", "list_my_files"]
@@ -400,11 +411,9 @@ class TestToolPresentation:
     def test_a_typed_note_naming_another_users_file_names_nothing(
         self, ada: Signed, grace: Signed
     ) -> None:
-        from urllib.parse import quote
-
         theirs = _upload_as(ada, "ada-private.txt", b"ada words", "text/plain")
         cid = _conversation(grace)
-        typed = quote(f"\n\n{OLD_NOTE}\n- file {theirs}: ada-private.txt")
+        typed = f"\n\n{OLD_NOTE}\n- file {theirs}: ada-private.txt"
 
         stub = self._turn(grace, cid, typed)
 

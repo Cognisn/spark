@@ -83,7 +83,9 @@ def _client(monkeypatch: pytest.MonkeyPatch, send: Callable[..., Any]) -> tuple[
 
 
 def _events(client: TestClient, cookies: dict) -> list[tuple[str, Any]]:
-    body = client.get("/stream/chat?message=hello&conversation_id=1", cookies=cookies).text
+    body = client.post(
+        "/stream/chat", json={"message": "hello", "conversation_id": 1}, cookies=cookies
+    ).text
     found: list[tuple[str, Any]] = []
     for block in body.split("\r\n\r\n"):
         lines = dict(line.split(": ", 1) for line in block.splitlines() if ": " in line)

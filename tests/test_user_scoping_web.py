@@ -222,7 +222,7 @@ class TestConversationsAndChat:
             grace.post(f"/chat/{mine}/api/links", json={"target_id": cid}),
             grace.delete(f"/chat/{cid}/api/links/{adas['other']}"),
             grace.get(f"/chat/{cid}/api/export?format=json"),
-            grace.get(f"/stream/chat?conversation_id={cid}&message=hello"),
+            grace.post("/stream/chat", json={"conversation_id": cid, "message": "hello"}),
         ]
         assert [r.status_code for r in refused] == [404] * len(refused), [
             (r.request.method, r.request.url.path, r.status_code) for r in refused
