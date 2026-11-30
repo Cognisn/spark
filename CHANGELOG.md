@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc83] - 2026-11-30
+
 ### Fixed
 
 - **A chat message travels in the request body, never in the URL.** The chat page used to open its stream with the whole message in the query string of `GET /stream/chat`. Behind a proxy, load balancer or web application firewall with a URL limit (2 to 8 KB is common, and some managed rule sets refuse a query string over 2 KB), a long pasted prompt was refused before it reached Spark and the page could only say "Connection lost.". Worse, every prompt was written in full to the URL logs of everything in front of Spark, allowed or refused. The page now posts the message as JSON to `POST /stream/chat`, through the same CSRF-wrapped fetch as every other request, and reads the event stream from the response itself; the turn runs exactly the same checks in the same order (access, model refusal, skill trigger, attachments, the one-turn lock, budget, background turns and Stop). A malformed body is a 400 that never repeats the message. When the send is refused before the stream starts, the page now says why: Spark's own error for 400, 403 and 409, "The request was refused before it reached Spark (HTTP <code>)." when something in front of Spark refused it, and "Connection lost." only when a stream that had started breaks. `GET /stream/chat` no longer starts a turn: it never reads its query string, and tells a page left open across the upgrade to reload.
