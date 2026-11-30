@@ -197,6 +197,15 @@ class TestToolResult:
             "tool": "kvasir_search",
         }
 
+    def test_by_id_takes_that_result_only(self, bridge: Any, talk: int) -> None:
+        store_result(bridge, talk, ADA, "toolu_01", "kvasir_search", json.dumps(DOCS))
+        newer = {"results": [{"id": "doc-9", "title": "Newest"}]}
+        store_result(bridge, talk, ADA, "toolu_02", "kvasir_search", json.dumps(newer))
+        snap = fill(bridge, ADA, talk, result_definition(tool_use_id="toolu_01", fields=FIELDS))
+        assert [r[4] for r in snap.rows] == ["doc-1", "doc-2", "doc-3"]
+        message = refusal(bridge, ADA, talk, result_definition(tool_use_id="toolu_03"))
+        assert "No earlier tool result toolu_03 in this conversation" in message
+
     def test_by_tool_name_takes_the_latest(self, bridge: Any, talk: int) -> None:
         store_result(bridge, talk, ADA, "toolu_01", "kvasir_search", json.dumps(DOCS))
         newer = {"results": [{"id": "doc-9", "title": "Newest"}]}
@@ -280,7 +289,8 @@ class TestToolResult:
                 "tool_result": {"tool_use_id": "toolu_big"},
             }
         )
-        assert "more than 5,000" in refusal(bridge, ADA, talk, spec)
+        message = refusal(bridge, ADA, talk, spec)
+        assert "more than 5,000 items" in message and "Ask the tool for fewer" in message
 
     def test_another_conversation_answers_not_found(self, bridge: Any, talk: int) -> None:
         other: int = bridge.call(conversations.create_conversation, "Other", "stub/model", ADA)

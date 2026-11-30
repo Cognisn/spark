@@ -47,8 +47,9 @@ __all__ = [
 ]
 
 Path: TypeAlias = tuple[str | int, ...]
-# A segment of a field path: no dots, wildcards, brackets, parentheses, quotes,
-# operators or white space at either end; at most LIMITS.path_segment characters.
+# A segment of a field path: at least one character; no dots, wildcards, brackets,
+# parentheses, quotes, operators or white space at either end; at most
+# LIMITS.path_segment characters.
 _SEGMENT: Final = re.compile(r"[^.*\[\](){}$?=<>!&|'\"`\\\s](?:[^.*\[\](){}$?=<>!&|'\"`\\]*)")
 _TOOL_ID: Final = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
 _TOOL_NAME: Final = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
@@ -151,12 +152,7 @@ def parse_path(value: Any, what: str) -> Path:
         raise TableRefused(f"{what} has at most {LIMITS.path_depth} parts. {PATH_RULE}")
     out: list[str | int] = []
     for part in parts:
-        if (
-            not part
-            or len(part) > LIMITS.path_segment
-            or not _SEGMENT.fullmatch(part)
-            or part != part.strip()
-        ):
+        if len(part) > LIMITS.path_segment or not _SEGMENT.fullmatch(part) or part != part.strip():
             raise TableRefused(f"{what} ({plain(value)}) is not a field path. {PATH_RULE}")
         out.append(int(part) if part.isdigit() else part)
     return tuple(out)

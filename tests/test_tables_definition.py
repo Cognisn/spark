@@ -237,6 +237,10 @@ class TestGood:
         ({"columns": COLUMNS, "tool_result": {"tool": 7}}, "tool is the name of a tool"),
         ({"columns": COLUMNS, "tool_result": {"tool": "a", "items": 3}}, "items is a field path"),
         (
+            {"columns": COLUMNS, "tool_result": {"tool": "a", "fields": ["title"]}},
+            "tool_result.fields is an object",
+        ),
+        (
             {"columns": COLUMNS, "tool_result": {"tool": "a", "items": "results.*"}},
             "No wildcards, filters or expressions",
         ),
@@ -246,6 +250,14 @@ class TestGood:
         ),
         (
             {"columns": COLUMNS, "tool_result": {"tool": "a", "items": "a[0]"}},
+            "No wildcards, filters or expressions",
+        ),
+        (
+            {"columns": COLUMNS, "tool_result": {"tool": "a", "items": "y" * 101}},
+            "No wildcards, filters or expressions",
+        ),
+        (
+            {"columns": COLUMNS, "tool_result": {"tool": "a", "items": "results.title "}},
             "No wildcards, filters or expressions",
         ),
         (
