@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Shared conversations name each message's sender instead of calling everyone "You".** In a conversation reached through its project (the project's owner, or a project member with access to all its conversations), the chat page learnt only the conversation's own members, which there are just its owner, so it took the conversation for unshared and labelled every message "You" on every page. `GET /chat/{id}/api/info` now also lists `participants`, everyone who can read the conversation including those who reach it through its project (`conversation_members.participants`), and the page names senders, colours them, groups turns and shows typing from it; `members` stays the Share dialog's list.
+- **The Markdown sanitiser's browser tests no longer fail on a loaded machine.** Their harness server kept the standard library's listen backlog of 5, so under the wave gate's load Chromium's burst of script requests overflowed it, `main.js` never loaded and every chat surface check failed with "renderMarkdown is not defined". The server now queues up to 128 connections, as the chat page harness does.
 
 ## [0.3.0rc84] - 2026-11-30
 
