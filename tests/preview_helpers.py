@@ -19,10 +19,11 @@ import threading
 import time
 import zlib
 from dataclasses import dataclass, field
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from typing import Any
 
 from spark.preview.guard import McpOrigin
+from tests.browser_server import BrowserTestServer
 
 __all__ = [
     "Fixture",
@@ -219,7 +220,7 @@ class LinkServer:
                 if not fixture.send_length:
                     self.close_connection = True
 
-        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._server = BrowserTestServer(("127.0.0.1", 0), Handler)
         self._server.daemon_threads = True
         self.port = int(self._server.server_address[1])
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)

@@ -18,7 +18,7 @@ import html
 import importlib.util
 import re
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -27,6 +27,7 @@ import pytest
 
 from spark.preview.service import Card, card_line
 from spark.web.endpoints.streaming import RunningTurn
+from tests.browser_server import BrowserTestServer
 from tests.test_preview_renderers import BROWSER, run_browser
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -241,7 +242,7 @@ def test_the_release_notes_render_sanitised_in_a_browser() -> None:
             self.end_headers()
             self.wfile.write(body)
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = BrowserTestServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         dom = run_browser(f"http://127.0.0.1:{server.server_address[1]}/", "--dump-dom")

@@ -26,7 +26,7 @@ import subprocess
 import tempfile
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -34,6 +34,7 @@ from urllib.parse import urlparse
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.browser_server import BrowserTestServer
 from tests.test_chat_page_browser import chat_client  # noqa: F401  (a module fixture)
 from tests.test_chat_page_browser import quiet_live_view
 from tests.test_preview_renderers import BROWSER, stop_browser
@@ -459,7 +460,7 @@ class Served:
                     body = text.encode("utf-8")
                 self._send(answer.status_code, body, kind_)
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = BrowserTestServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
         self.port = int(self.server.server_address[1])
         threading.Thread(target=self.server.serve_forever, daemon=True).start()

@@ -25,12 +25,13 @@ import json
 import subprocess
 import tempfile
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.browser_server import BrowserTestServer
 from tests.test_preview_renderers import BROWSER, stop_browser
 from tests.test_projects_personal import personal  # noqa: F401  (a fixture)
 
@@ -224,7 +225,7 @@ class Served:
                     body = text.encode("utf-8")
                 self._send(answer.status_code, body, kind)
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = BrowserTestServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
         self.port = int(self.server.server_address[1])
         threading.Thread(target=self.server.serve_forever, daemon=True).start()

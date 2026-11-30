@@ -28,13 +28,14 @@ import re
 import tempfile
 import threading
 from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
 
 import pytest
 from jinja2 import Environment
 
+from tests.browser_server import BrowserTestServer
 from tests.test_preview_renderers import chromium, stop_browser
 
 WEB = Path(__file__).resolve().parents[1] / "src" / "spark" / "web"
@@ -627,20 +628,6 @@ window.addEventListener('load', async () => {{
     return page.encode("utf-8")
 
 
-class _HarnessServer(ThreadingHTTPServer):
-    """The harness server, with room for a browser's burst of connections.
-
-    Each surface page loads a dozen scripts at once, each on a new connection. The
-    standard library's listen backlog is 5; on a loaded machine (the wave gate, with
-    other suites beside it) the accept thread falls behind, the surplus connections are
-    refused, a script such as ``main.js`` never loads, and the surface fails with
-    "renderMarkdown is not defined". A deep backlog queues them instead, as the chat page
-    harness does (tests/test_chat_page_browser.py).
-    """
-
-    request_queue_size = 128
-
-
 class Harness:
     def __init__(self) -> None:
         top = (
@@ -687,7 +674,7 @@ class Harness:
                 else:
                     self._send(404, b"", "text/plain")
 
-        self.server = _HarnessServer(("127.0.0.1", 0), Handler)
+        self.server = BrowserTestServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
         self.port = int(self.server.server_address[1])
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
