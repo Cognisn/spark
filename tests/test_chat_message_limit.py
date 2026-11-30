@@ -354,7 +354,7 @@ class TestServer:
         from spark.identity.db import warden_database
 
         admin = _admin(app_client)
-        assert _set(admin, CAP_KB + 7).status_code == 200
+        assert _set(admin, 7351).status_code == 200
         app: Any = app_client.app
 
         async def read() -> list[Any]:
@@ -369,4 +369,4 @@ class TestServer:
 
         rows = app_client.portal.call(read)  # type: ignore[attr-defined]
         assert KEY in {r.resource_id for r in rows}
-        assert str(CAP_KB + 7) not in repr([r.details for r in rows if r.resource_id == KEY])
+        assert "7351" not in repr([r.details for r in rows if r.resource_id == KEY])
