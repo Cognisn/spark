@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Every PostgreSQL test has a 600 s timeout, set in one place.** A `pytest_collection_modifyitems` hook in `tests/conftest.py` gives each collected test marked `postgres`, or parametrised onto `postgresql` (the `spark_db` and `sync_db` fixtures among them), a 600 s timeout (`POSTGRES_TEST_TIMEOUT_S`), unless the test already asks for longer. Every other test keeps the suite's 60 s default. Under load single PostgreSQL tests took up to about 196 s, and on Windows one pytest-timeout ends the whole session. The per-file 600 s marks added in rc91 are removed as redundant, and the SQLite cases of `test_scheduler_mcp_oauth.py` `TestServer` no longer carry one; the hook is covered by `tests/test_conftest_timeouts.py`.
+
 ## [0.3.0rc91] - 2026-12-01
 
 ### Fixed

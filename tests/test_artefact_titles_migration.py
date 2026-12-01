@@ -68,9 +68,7 @@ def test_upgrade_backfills_and_downgrade_drops_on_sqlite(tmp_path: Path) -> None
     assert {"title", "kind"} <= _sqlite_columns(path)
 
 
-# A migration chain run from base on a loaded machine can outlast the suite's 60 s: 600 s.
 @pytest.mark.postgres
-@pytest.mark.timeout(600)
 def test_upgrade_backfills_and_downgrade_drops_on_postgresql(pg_url: str) -> None:
     settings = DatabaseSettings(Dialect.POSTGRESQL, url=pg_url)
 

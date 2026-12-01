@@ -78,9 +78,7 @@ class TestSqlite:
             conn.close()
 
 
-# A migration chain run from base on a loaded machine can outlast the suite's 60 s: 600 s.
 @pytest.mark.postgres
-@pytest.mark.timeout(600)
 class TestPostgres:
     def test_upgrade_adds_the_table_and_downgrade_removes_it(self, pg_url: str) -> None:
         settings = DatabaseSettings(Dialect.POSTGRESQL, url=pg_url)

@@ -137,9 +137,7 @@ def _pg_insert(url: str, name: str, user: str) -> None:
     _pg_execute(url, INSERT.format(table="spark.autonomous_actions", name=name, user=user))
 
 
-# A migration chain run from base on a loaded machine can outlast the suite's 60 s: 600 s.
 @pytest.mark.postgres
-@pytest.mark.timeout(600)
 class TestPostgres:
     def test_names_are_unique_per_user_at_head(self, pg_url: str) -> None:
         import psycopg
