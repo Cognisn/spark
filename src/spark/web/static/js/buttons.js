@@ -11,8 +11,11 @@
  * while it is fetched. Reply buttons send the chosen label as the user's message through
  * the normal send path, then the set locks (for everyone viewing, live).
  *
- * For later waves: SparkButtons.draw(container, view) draws a set view in any container
- * (a table cell), and SparkButtons.refresh(ids) reads the states of the given toggles.
+ * For later waves: SparkButtons.draw(container, view, options) draws a set view in any
+ * container (a table cell), and SparkButtons.refresh(ids) reads the states of the given
+ * toggles. For a table, options.refresh false leaves the states to the caller, who shows
+ * them with SparkButtons.apply(states) ({button id: on, off or unknown}), and
+ * options.onDone(model, answer) is called once each click has its answer (or failed).
  * Every value from the server is set as text; nothing is parsed as markup.
  */
 const SparkButtons = (function () {
@@ -164,7 +167,7 @@ const SparkButtons = (function () {
         if (parsed) SparkPreview.open(parsed, { focus: true });
     }
 
-    async function runClick(model, node, row, confirmation) {
+    async function runClick(model, node, row, confirmation, onDone) {
         if (node.getAttribute('aria-disabled') === 'true' || node.dataset.busy === '1') return;
         node.dataset.busy = '1';
         let timer = null;
@@ -180,22 +183,24 @@ const SparkButtons = (function () {
             const answer = await post(clickUrl(model.id), body);
             const data = answer.data || {};
             if (data.status === 'confirm' && data.confirmation) {
-                askConfirm(model, node, row, data);
+                askConfirm(model, node, row, data, onDone);
                 return;
             }
             if (model.kind === 'toggle' && data.state) setPressed(node, data.state);
             if (data.status === 'done' && model.kind === 'open') openCard(data.card);
             const failed = data.status !== 'done';
             showNotice(row, model.kind === 'action' || failed ? outcomeText(data) : '', failed);
+            if (onDone) onDone(model, data);
         } catch (e) {
             showNotice(row, 'The button could not be reached.', true);
+            if (onDone) onDone(model, { status: 'failed', message: 'The button could not be reached.' });
         } finally {
             if (timer) clearInterval(timer);
             delete node.dataset.busy;
         }
     }
 
-    function askConfirm(model, node, row, data) {
+    function askConfirm(model, node, row, data, onDone) {
         const box = row.querySelector('.spark-button-confirm');
         if (!box) return;
         box.textContent = '';
@@ -205,14 +210,14 @@ const SparkButtons = (function () {
         yes.type = 'button';
         const no = el('button', 'btn btn-sm btn-app-ghost', 'Cancel');
         no.type = 'button';
-        yes.addEventListener('click', () => { box.hidden = true; runClick(model, node, row, data.confirmation.token); });
+        yes.addEventListener('click', () => { box.hidden = true; runClick(model, node, row, data.confirmation.token, onDone); });
         no.addEventListener('click', () => { box.hidden = true; box.textContent = ''; node.focus(); });
         box.appendChild(yes);
         box.appendChild(no);
         yes.focus();
     }
 
-    function drawAction(button, state) {
+    function drawAction(button, state, onDone) {
         const model = buttonModel(button, state);
         const row = el('span', 'spark-button-item');
         const node = el('button', `btn btn-sm spark-button spark-button-${model.kind}`, model.label);
@@ -236,7 +241,7 @@ const SparkButtons = (function () {
         const confirm = el('span', 'spark-button-confirm');
         confirm.hidden = true;
         row.appendChild(confirm);
-        node.addEventListener('click', () => runClick(model, node, row, null));
+        node.addEventListener('click', () => runClick(model, node, row, null, onDone));
         return row;
     }
 
@@ -293,21 +298,34 @@ const SparkButtons = (function () {
         if (answer.ok && data.message) sendReply(data.message);
     }
 
-    /** Draw a set view in any container (a message slot now, a table cell later). */
-    function draw(container, view) {
+    /**
+     * Draw a set view in any container (a message slot, a table cell). options: states
+     * (the toggles' states to start with), refresh (false: the caller reads the states)
+     * and onDone(model, answer) after each click.
+     */
+    function draw(container, view, options) {
         if (!container || !view) return null;
+        const opts = options || {};
+        const states = opts.states || {};
         container.textContent = '';
         const holder = el('div', 'spark-button-set');
         holder.dataset.setId = view.id;
         const actions = el('div', 'spark-button-actions');
-        (view.buttons || []).forEach(b => actions.appendChild(drawAction(b, null)));
+        (view.buttons || []).forEach(b => actions.appendChild(drawAction(b, states[b.id] || null, opts.onDone)));
         if ((view.buttons || []).length) holder.appendChild(actions);
         if (view.reply) holder.appendChild(drawReply(view, holder));
         container.appendChild(holder);
         drawn.set(view.id, { container, view });
         const toggles = (view.buttons || []).filter(b => b.kind === 'toggle').map(b => b.id);
-        if (toggles.length) refresh(toggles);
+        if (toggles.length && opts.refresh !== false) refresh(toggles);
         return holder;
+    }
+
+    /** Show toggle states the caller read ({button id: on, off or unknown}). */
+    function apply(states) {
+        Object.entries(states || {}).forEach(([id, state]) => {
+            (nodes.get(id) || new Set()).forEach(node => setPressed(node, state));
+        });
     }
 
     function redraw(holder, view) {
@@ -370,7 +388,7 @@ const SparkButtons = (function () {
 
     return {
         MARKER, KINDS, parse, setUrl, clickUrl, chooseUrl, stateUrl, detailText, buttonModel,
-        replyModel, outcomeText, draw, refresh, fill, live, isTool: (name) => name === 'add_buttons',
+        replyModel, outcomeText, draw, refresh, apply, fill, live, isTool: (name) => name === 'add_buttons',
     };
 })();
 

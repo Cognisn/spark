@@ -19,6 +19,18 @@
  * in the snapshot), and SparkTables.redraw(fileId) asks every view of a table for its
  * current page again.
  *
+ * Buttons (TB4 to TB12): a buttons cell holds the row's own buttons as the viewer may
+ * use them, drawn by buttons.js (SparkButtons.draw), and clicked through the buttons
+ * API by id. Once a page is drawn the toggle states of its rows, and only its rows, are
+ * read (GET /tables/api/<file id>/rows), and again for a row after each click, which
+ * also refreshes the tags column the buttons column names; a failed click shows its
+ * notice and the row's state as it is. The arrow keys move between the buttons of the
+ * grid (left and right along a row, up and down to the same button of the next row
+ * with buttons). A table with table-level buttons has a tick box on each row and a bar
+ * above the rows: the rows to act on (ticked rows, the current view or all rows, each
+ * with its count) and the buttons; a write over several rows asks once with the count,
+ * then confirms through the buttons API.
+ *
  * The logic part (no DOM) exports itself under Node for tests.
  */
 (function (root) {
@@ -189,8 +201,121 @@
         return `Rows ${n(first)} to ${n(last)} of ${n(body.matched)}${filtered}`;
     }
 
-    const logic = { HEIGHT, PAGE_SIZE, KINDS, fileName, isTable, newState, pageUrl, exportUrl,
-        nextSort, setFilter, formatCell, summary };
+    // -- Buttons (logic) ----------------------------------------------------------------
+
+    const SCOPES = ['selected', 'view', 'all'];
+    const SCOPE_NAMES = { selected: 'Ticked rows', view: 'Current view', all: 'All rows' };
+    const FRESH_ROWS = 10;
+    const MOST_ROWS = 200;
+
+    /** The states of these rows' toggles, read as the viewer (fresh: read again now). */
+    function rowsUrl(fileId, rows, fresh) {
+        const ids = (rows || []).filter(r => Number.isInteger(r) && r >= 0);
+        return `/tables/api/${encodeURIComponent(fileId)}/rows?rows=${ids.join(',')}&fresh=${fresh ? 1 : 0}`;
+    }
+
+    function bulkUrl(fileId) {
+        return `/tables/api/${encodeURIComponent(fileId)}/bulk`;
+    }
+
+    /** Rows in groups a request may ask for: at most 10 when read again now. */
+    function rowGroups(rows, fresh) {
+        const size = fresh ? FRESH_ROWS : MOST_ROWS;
+        const out = [];
+        for (let i = 0; i < rows.length; i += size) out.push(rows.slice(i, i + size));
+        return out;
+    }
+
+    /** What a table button sends: its index, the scope, and the ticked rows or the view. */
+    function bulkBody(index, scope, selected, state) {
+        const body = { button: index, scope };
+        if (scope === 'selected') body.rows = [...(selected || [])].sort((a, b) => a - b);
+        if (scope === 'view') {
+            const query = {};
+            if (state && state.sort) {
+                query.sort = state.sort;
+                query.dir = state.dir === 'desc' ? 'desc' : 'asc';
+            }
+            if (state && state.filters && Object.keys(state.filters).length) query.filters = state.filters;
+            body.query = query;
+        }
+        return body;
+    }
+
+    /** How many rows each scope covers now. */
+    function scopeCounts(selectedCount, body) {
+        return {
+            selected: Number(selectedCount || 0),
+            view: body ? Number(body.matched || 0) : 0,
+            all: body ? Number(body.total || 0) : 0,
+        };
+    }
+
+    function scopeLabel(scope, count) {
+        return `${SCOPE_NAMES[scope] || scope} (${Number(count || 0).toLocaleString('en-AU')})`;
+    }
+
+    /** The scopes the table's buttons offer, in their usual order. */
+    function tableScopes(buttons) {
+        const offered = new Set();
+        (buttons || []).forEach(b => (b.scopes || []).forEach(scope => offered.add(scope)));
+        return SCOPES.filter(scope => offered.has(scope));
+    }
+
+    /** Whether a table button can act on a scope now, and why not. */
+    function bulkState(button, scope, counts) {
+        if (!button || !button.enabled) {
+            return { enabled: false, reason: (button && button.reason) || 'You cannot use this button.' };
+        }
+        if (!(button.scopes || []).includes(scope)) {
+            return { enabled: false, reason: `This button does not act on ${(SCOPE_NAMES[scope] || scope).toLowerCase()}.` };
+        }
+        if (!counts || !counts[scope]) {
+            return { enabled: false, reason: scope === 'selected' ? 'Tick the rows to act on first.' : 'There are no rows to act on.' };
+        }
+        return { enabled: true, reason: '' };
+    }
+
+    /** A buttons cell as a set view for SparkButtons.draw: one per table, row and column. */
+    function cellView(fileId, row, key, buttons) {
+        return { id: `table-${fileId}-${row}-${key}`, buttons: Array.isArray(buttons) ? buttons : [], reply: null };
+    }
+
+    /** The positions of the buttons columns among the drawn columns. */
+    function buttonPlaces(columns) {
+        return (columns || []).map((c, i) => (c.type === 'buttons' ? i : -1)).filter(i => i >= 0);
+    }
+
+    /**
+     * Where focus goes from the button at {row, index} (index along the row's buttons)
+     * for a key, given how many buttons each drawn row has; null when it stays.
+     */
+    function gridMove(key, position, counts) {
+        let { row, index } = position;
+        if (key === 'ArrowRight') index += 1;
+        else if (key === 'ArrowLeft') index -= 1;
+        else if (key === 'Home') index = 0;
+        else if (key === 'End') index = (counts[row] || 1) - 1;
+        else if (key === 'ArrowDown' || key === 'ArrowUp') {
+            const step = key === 'ArrowDown' ? 1 : -1;
+            let next = row + step;
+            while (next >= 0 && next < counts.length && !counts[next]) next += step;
+            if (next < 0 || next >= counts.length) return null;
+            return { row: next, index: Math.min(index, counts[next] - 1) };
+        } else return null;
+        if (index < 0 || index >= (counts[row] || 0)) return null;
+        return { row, index };
+    }
+
+    function confirmText(count) {
+        const n = Number(count || 0).toLocaleString('en-AU');
+        return `This changes ${n} item${count === 1 ? '' : 's'}. Confirm to go ahead.`;
+    }
+
+    const logic = { HEIGHT, PAGE_SIZE, KINDS, SCOPES, FRESH_ROWS, fileName, isTable, newState,
+        pageUrl, exportUrl, nextSort, setFilter, formatCell, summary, rowsUrl, bulkUrl, rowGroups,
+        bulkBody, scopeCounts, scopeLabel, tableScopes, bulkState, cellView, buttonPlaces,
+        gridMove, confirmText };
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = logic;
         return;
@@ -334,6 +459,8 @@
             });
         } else if (column.type === 'tags') {
             add('includes', 'search', 'Has tag', i => { i.placeholder = 'Tag'; });
+        } else if (column.type === 'buttons') {
+            // Buttons are neither sorted nor filtered.
         } else {
             add('contains', 'search', 'Contains', i => { i.placeholder = 'Filter'; });
         }
@@ -341,9 +468,11 @@
     }
 
     function drawHead(view, columns) {
-        const signature = JSON.stringify(columns.map(c => [c.key, c.name, c.type]));
+        const selectable = !!view.selectable;
+        const signature = JSON.stringify([selectable, columns.map(c => [c.key, c.name, c.type])]);
         if (view.headSignature === signature) {
             updateSortMarks(view);
+            updateTickAll(view);
             return;
         }
         view.headSignature = signature;
@@ -351,10 +480,32 @@
         const head = view.thead;
         head.textContent = '';
         const names = element('tr', 'table-head-row');
+        if (selectable) {
+            const th = element('th', 'table-head table-select');
+            th.scope = 'col';
+            const all = element('input', 'form-check-input table-tick-all');
+            all.type = 'checkbox';
+            all.setAttribute('aria-label', 'Tick every row on this page');
+            all.addEventListener('change', () => {
+                (view.body ? view.body.rows : []).forEach(r => {
+                    if (all.checked) view.selected.add(r.row); else view.selected.delete(r.row);
+                });
+                view.tbody.querySelectorAll('.table-tick').forEach(box => { box.checked = all.checked; });
+                updateBulk(view);
+            });
+            th.appendChild(all);
+            names.appendChild(th);
+            view.tickAll = all;
+        }
         columns.forEach(column => {
             const th = element('th', `table-head table-type-${column.type}`);
             th.scope = 'col';
             th.dataset.key = column.key;
+            if (column.type === 'buttons') {
+                th.appendChild(element('span', 'table-sort-name table-buttons-name', column.name));
+                names.appendChild(th);
+                return;
+            }
             const button = element('button', 'table-sort');
             button.type = 'button';
             button.dataset.key = column.key;
@@ -369,14 +520,24 @@
             names.appendChild(th);
         });
         const filters = element('tr', 'table-filter-row');
+        if (selectable) filters.appendChild(element('th', 'table-filter-cell table-select'));
         columns.forEach(column => filters.appendChild(filterControl(view, column)));
         head.appendChild(names);
         head.appendChild(filters);
         updateSortMarks(view);
+        updateTickAll(view);
+    }
+
+    function updateTickAll(view) {
+        if (!view.tickAll || !view.body) return;
+        const rows = view.body.rows.map(r => r.row);
+        const ticked = rows.filter(r => view.selected.has(r)).length;
+        view.tickAll.checked = rows.length > 0 && ticked === rows.length;
+        view.tickAll.indeterminate = ticked > 0 && ticked < rows.length;
     }
 
     function updateSortMarks(view) {
-        view.thead.querySelectorAll('th.table-head').forEach(th => {
+        view.thead.querySelectorAll('th.table-head:not(.table-select):not(.table-type-buttons)').forEach(th => {
             const on = view.state.sort === th.dataset.key;
             const direction = on ? (view.state.dir === 'desc' ? 'descending' : 'ascending') : 'none';
             th.setAttribute('aria-sort', direction);
@@ -398,9 +559,30 @@
         body.rows.forEach(row => {
             const tr = element('tr', 'table-row');
             tr.dataset.row = String(row.row);
+            if (view.selectable) {
+                const td = element('td', 'table-cell table-select');
+                const box = element('input', 'form-check-input table-tick');
+                box.type = 'checkbox';
+                box.checked = view.selected.has(row.row);
+                const first = body.columns.findIndex(c => c.type !== 'buttons');
+                const name = first >= 0 ? formatCell(body.columns[first], row.cells[first], {}) : '';
+                box.setAttribute('aria-label', `Tick row ${Array.isArray(name) ? name.join(', ') : name}`.trim());
+                box.addEventListener('change', () => {
+                    if (box.checked) view.selected.add(row.row); else view.selected.delete(row.row);
+                    updateTickAll(view);
+                    updateBulk(view);
+                });
+                td.appendChild(box);
+                tr.appendChild(td);
+            }
             body.columns.forEach((column, index) => {
                 const td = element('td', `table-cell table-type-${column.type}`);
                 td.dataset.key = column.key;
+                if (column.type === 'buttons') {
+                    drawButtons(view, td, row.row, column.key, row.cells[index]);
+                    tr.appendChild(td);
+                    return;
+                }
                 const shown = formatCell(column, row.cells[index], { locale, timeZone });
                 if (column.type === 'tags') {
                     shown.forEach(tag => td.appendChild(element('span', 'table-tag', tag)));
@@ -417,10 +599,202 @@
         if (!body.rows.length) {
             const tr = element('tr', 'table-empty-row');
             const td = element('td', 'table-empty', summary(body));
-            td.colSpan = Math.max(1, body.columns.length);
+            td.colSpan = Math.max(1, body.columns.length + (view.selectable ? 1 : 0));
             tr.appendChild(td);
             tbody.appendChild(tr);
         }
+    }
+
+    function drawButtons(view, td, row, key, buttons) {
+        const set = cellView(view.card.file_id, row, key, buttons);
+        if (!set.buttons.length || !root.SparkButtons) return;
+        root.SparkButtons.draw(td, set, {
+            refresh: false,
+            onDone: (model, answer) => afterClick(view, row, model, answer),
+        });
+    }
+
+    function setTags(td, tags) {
+        td.textContent = '';
+        (tags || []).forEach(tag => td.appendChild(element('span', 'table-tag', String(tag))));
+    }
+
+    /** Show the states and tags the rows endpoint answered, in the rows they belong to. */
+    function applyRows(view, answer) {
+        const states = {};
+        (answer.rows || []).forEach(update => {
+            Object.assign(states, update.states || {});
+            const tr = view.tbody.querySelector(`tr[data-row="${Number(update.row)}"]`);
+            if (!tr) return;
+            Object.entries(update.tags || {}).forEach(([key, tags]) => {
+                const td = tr.querySelector(`td[data-key="${String(key).replace(/[^A-Za-z0-9_-]/g, '')}"]`);
+                if (td && td.classList.contains('table-type-tags')) setTags(td, tags);
+            });
+        });
+        if (root.SparkButtons) root.SparkButtons.apply(states);
+    }
+
+    /** Read the toggle states of these rows (the rows on screen), in groups. */
+    async function readRows(view, rows, fresh) {
+        const wanted = (rows || []).filter(r => Number.isInteger(r));
+        if (!wanted.length || !view.hasToggles) return;
+        const ticket = view.ticket;
+        for (const group of rowGroups(wanted, fresh)) {
+            try {
+                const resp = await fetch(rowsUrl(view.card.file_id, group, fresh), { credentials: 'same-origin' });
+                if (!resp.ok || ticket !== view.ticket) return;
+                applyRows(view, await resp.json());
+            } catch (err) {
+                return;
+            }
+        }
+    }
+
+    function afterClick(view, row, model, answer) {
+        if (model.kind === 'open') return;
+        // The row is read again in place: the new state, or the state as it is after a
+        // failed click, and the tags column the buttons refresh.
+        readRows(view, [row], true);
+    }
+
+    function drawBulk(view, body) {
+        const buttons = body.table_buttons || [];
+        view.selectable = buttons.length > 0;
+        view.bulk.hidden = !buttons.length;
+        if (!buttons.length) return;
+        const signature = JSON.stringify(buttons.map(b => [b.index, b.label, b.enabled, b.reason, b.scopes]));
+        if (view.bulkSignature !== signature) {
+            view.bulkSignature = signature;
+            view.bulkButtons.textContent = '';
+            view.bulkNodes = buttons.map(button => {
+                const node = element('button', 'btn btn-sm spark-button table-bulk-button', button.label);
+                node.type = 'button';
+                node.dataset.index = String(button.index);
+                if (button.class !== 'read') node.classList.add('spark-button-write');
+                node.addEventListener('click', () => runBulk(view, button, node));
+                view.bulkButtons.appendChild(node);
+                return { button, node };
+            });
+            const scopes = tableScopes(buttons);
+            const keep = view.scope.value;
+            view.scope.textContent = '';
+            scopes.forEach(scope => {
+                const option = element('option', null, scope);
+                option.value = scope;
+                view.scope.appendChild(option);
+            });
+            view.scope.value = scopes.includes(keep) ? keep : scopes[0];
+        }
+        updateBulk(view);
+    }
+
+    function updateBulk(view) {
+        if (!view.bulkNodes || !view.body) return;
+        const counts = scopeCounts(view.selected.size, view.body);
+        [...view.scope.options].forEach(option => { option.textContent = scopeLabel(option.value, counts[option.value]); });
+        const scope = view.scope.value;
+        view.bulkNodes.forEach(({ button, node }) => {
+            const state = bulkState(button, scope, counts);
+            const detail = root.SparkButtons ? root.SparkButtons.detailText(button) : '';
+            node.setAttribute('aria-disabled', state.enabled ? 'false' : 'true');
+            node.classList.toggle('disabled', !state.enabled);
+            node.title = [detail, state.reason].filter(Boolean).join('. ');
+            node.setAttribute('aria-label', `${button.label}: ${scopeLabel(scope, counts[scope])}${state.reason ? `. ${state.reason}` : ''}`);
+        });
+    }
+
+    function bulkNotice(view, text, failed) {
+        view.bulkStatus.textContent = text || '';
+        view.bulkStatus.classList.toggle('failed', !!failed);
+    }
+
+    async function postJson(url, body) {
+        const resp = await fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body || {}),
+        });
+        let data = {};
+        try { data = await resp.json(); } catch (err) { data = {}; }
+        return { ok: resp.ok, status: resp.status, data };
+    }
+
+    async function finishBulk(view, data) {
+        const failed = data.status !== 'done';
+        const text = root.SparkButtons ? root.SparkButtons.outcomeText(data) : (data.message || '');
+        bulkNotice(view, failed ? text : (text || 'Done.'), failed);
+        if (!failed && view.body) await readRows(view, view.body.rows.map(r => r.row), true);
+    }
+
+    async function runBulk(view, button, node) {
+        if (node.getAttribute('aria-disabled') === 'true' || node.dataset.busy === '1') return;
+        node.dataset.busy = '1';
+        view.confirm.hidden = true;
+        bulkNotice(view, 'Working…');
+        try {
+            const scope = view.scope.value;
+            const answer = await postJson(bulkUrl(view.card.file_id), bulkBody(button.index, scope, view.selected, view.state));
+            const data = answer.data || {};
+            if (data.status === 'confirm' && data.confirmation && data.button) {
+                askBulk(view, node, data);
+                return;
+            }
+            await finishBulk(view, data.error ? { status: 'failed', message: data.error } : data);
+        } catch (err) {
+            bulkNotice(view, 'The button could not be reached.', true);
+        } finally {
+            delete node.dataset.busy;
+        }
+    }
+
+    function askBulk(view, node, data) {
+        const box = view.confirm;
+        box.textContent = '';
+        box.hidden = false;
+        bulkNotice(view, '');
+        const count = data.confirmation.count;
+        box.appendChild(element('span', 'table-bulk-confirm-text', confirmText(count)));
+        const yes = element('button', 'btn btn-sm btn-app-primary', `Confirm (${Number(count).toLocaleString('en-AU')})`);
+        yes.type = 'button';
+        const no = element('button', 'btn btn-sm btn-app-ghost', 'Cancel');
+        no.type = 'button';
+        yes.addEventListener('click', async () => {
+            box.hidden = true;
+            bulkNotice(view, 'Working…');
+            const url = root.SparkButtons ? root.SparkButtons.clickUrl(data.button) : `/buttons/api/${encodeURIComponent(data.button)}/click`;
+            try {
+                const answer = await postJson(url, { confirmation: data.confirmation.token });
+                await finishBulk(view, answer.data || {});
+            } catch (err) {
+                bulkNotice(view, 'The button could not be reached.', true);
+            }
+            node.focus();
+        });
+        no.addEventListener('click', () => {
+            box.hidden = true;
+            box.textContent = '';
+            bulkNotice(view, '');
+            node.focus();
+        });
+        box.appendChild(yes);
+        box.appendChild(no);
+        yes.focus();
+    }
+
+    /** The arrow keys move between the grid's buttons. */
+    function gridKeys(view, event) {
+        const target = event.target;
+        if (!target || !target.classList || !target.classList.contains('spark-button')) return;
+        const trs = [...view.tbody.querySelectorAll('tr.table-row')];
+        const lists = trs.map(tr => [...tr.querySelectorAll('td.table-type-buttons .spark-button')]);
+        const row = trs.indexOf(target.closest('tr'));
+        if (row < 0) return;
+        const index = lists[row].indexOf(target);
+        const next = gridMove(event.key, { row, index }, lists.map(l => l.length));
+        if (!next) return;
+        event.preventDefault();
+        lists[next.row][next.index].focus();
     }
 
     function drawPager(view, body) {
@@ -453,9 +827,13 @@
                 view.caption.hidden = !body.caption;
             }
             view.hiddenLabel.hidden = !body.hidden_columns;
+            drawBulk(view, body);
+            view.hasToggles = body.rows.some(r => buttonPlaces(body.columns).some(
+                place => (r.cells[place] || []).some(b => b && b.kind === 'toggle')));
             drawHead(view, body.columns);
             drawRows(view, body);
             drawPager(view, body);
+            readRows(view, body.rows.map(r => r.row), false);
             updateDownloads(view);
             view.scroller.scrollTop = 0;
             view.element.dataset.drawn = 'table';
@@ -482,7 +860,8 @@
         const figure = element('figure', `table-card${inPane ? ' table-card-pane' : ''}`);
         figure.dataset.fileId = String(card.file_id);
         figure.dataset.kind = 'table';
-        const view = { card, element: figure, state: newState(), ticket: 0, inPane, body: null };
+        const view = { card, element: figure, state: newState(), ticket: 0, inPane, body: null,
+            selected: new Set(), selectable: false, hasToggles: false };
         if (!inPane) {
             const header = element('div', 'table-card-header');
             header.appendChild(icon('bi-table table-card-icon'));
@@ -490,6 +869,24 @@
             figure.appendChild(header);
         }
         figure.appendChild(toolbar(view, inPane));
+        const bulk = element('div', 'table-bulk');
+        bulk.hidden = true;
+        bulk.setAttribute('role', 'group');
+        bulk.setAttribute('aria-label', `Act on rows of ${card.title}`);
+        const scope = element('select', 'form-select form-select-sm table-bulk-scope');
+        scope.setAttribute('aria-label', 'Rows to act on');
+        scope.addEventListener('change', () => updateBulk(view));
+        const bulkButtons = element('span', 'table-bulk-buttons');
+        const confirm = element('span', 'table-bulk-confirm');
+        confirm.hidden = true;
+        const bulkStatus = element('span', 'table-bulk-status');
+        bulkStatus.setAttribute('role', 'status');
+        bulk.appendChild(scope);
+        bulk.appendChild(bulkButtons);
+        bulk.appendChild(confirm);
+        bulk.appendChild(bulkStatus);
+        figure.appendChild(bulk);
+        Object.assign(view, { bulk, scope, bulkButtons, confirm, bulkStatus });
         const scroller = element('div', 'table-scroll');
         scroller.tabIndex = 0;
         scroller.setAttribute('role', 'region');
@@ -500,6 +897,7 @@
         const tbody = element('tbody');
         table.appendChild(thead);
         table.appendChild(tbody);
+        tbody.addEventListener('keydown', event => gridKeys(view, event));
         scroller.appendChild(table);
         figure.appendChild(scroller);
         const pager = element('div', 'table-pager');
