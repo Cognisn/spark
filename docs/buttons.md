@@ -28,6 +28,16 @@ items it acts on and the change. This comes from the saved call, not from the
 assistant's words. Buttons are ordinary page buttons: **Tab** moves between them, and
 **Enter** or **Space** presses one. A button you cannot use stays focusable and says why.
 
+## Buttons in tables
+
+A table can give each row its own buttons, from the same definitions, with values taken
+from the row: for example **Open PDF** and a toggle per tag for every document listed,
+so you can open each document and code it from the table. Spark saves one button per
+row when the table is made, so a click still sends only the button's id. A table can
+also have buttons that act on the rows you tick, the current view or all rows; a write
+over several rows asks once with the count. Toggle states are read for the rows on
+screen only. See [Tables](tables.md#buttons-in-rows) for the whole coding flow.
+
 ## What a click does
 
 The page holds only each button's id. When the assistant adds buttons, Spark checks
@@ -89,8 +99,12 @@ Every click and state check runs as the person viewing.
   (`spark.buttons.definition.INPUT_SCHEMA`).
 - `GET /buttons/api/sets/{set_id}`: the set as the viewer sees it.
 - `GET /buttons/api/state?ids=a,b`: toggle states, at most 50 ids.
-- `POST /buttons/api/{button_id}/click`: body `{}`, `{"confirmation": token}` or
-  (buttons in tables) `{"row": id}`; any other field is refused.
+- `POST /buttons/api/{button_id}/click`: body `{}` or `{"confirmation": token}`; any
+  other field is refused. A button in a table is saved for its own row, so its click is
+  the same; a `row` in the body is refused (400).
+- `SparkButtons.draw(container, view, {states, refresh, onDone})` draws a set in any
+  container; a table passes `refresh: false`, reads the states itself and shows them
+  with `SparkButtons.apply(states)`, and `onDone(model, answer)` runs after each click.
 - `POST /buttons/api/{set_id}/choose`: body `{"options": [ids]}`.
 - Audit actions: `spark.buttons.added`, `spark.buttons.clicked`, `spark.buttons.refused`
   and `spark.buttons.reply_chosen`.

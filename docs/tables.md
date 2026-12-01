@@ -24,8 +24,9 @@ The rows are read once, when the table is made, and kept with it: the table does
 | Date and time | A moment, shown in your own time zone |
 | Yes or no | Yes or No |
 | Tags | Short labels shown as chips |
+| Buttons | The row's own buttons (see [Buttons in rows](#buttons-in-rows)) |
 
-There are no link cells: nothing in a table is clickable, and a web address in a cell shows as plain text. Columns can be hidden, for ids that later versions use: a hidden column is never shown and never sent to your browser, and it is left out of downloads unless you choose to include it.
+There are no link cells: no text in a table is clickable, and a web address in a cell shows as plain text. Columns can be hidden, for ids such as a document's id: a hidden column is never shown as a column and never sent to your browser as one, and it is left out of downloads unless you choose to include it. A button that acts on a row names the item it acts on when you hover over it, so a hidden id a button uses can appear there.
 
 A value that cannot be read as its column's type (a word in a number column, for example) is left empty, and the assistant is told how many in each column.
 
@@ -51,6 +52,32 @@ Everything is reachable by keyboard: Tab moves to each heading, filter and butto
 
 Downloads are named from the table's title. Headings carry the unit (`Score (%)`), and date and time columns are in UTC (`Seen (UTC)`). No cell is ever a spreadsheet formula: in CSV a text cell starting with `=`, `+`, `-` or `@` is written after an apostrophe, and in Excel every text cell is written as text. In server mode each download is recorded in the audit log.
 
+## Buttons in rows
+
+A table can give each row its own buttons, so you can work through the rows without typing further prompts. The common case is coding documents: ask the assistant to "list the supplier documents so I can code them as relevant or privileged", and each row gets **Open PDF** (or **Open**, for the native file) and one toggle per tag.
+
+- **Open** fetches the row's document and opens it in the preview pane, where it is kept under Generated or retrieved.
+- **A toggle** shows whether the row's document carries the tag and turns it on or off. When the table names a tags column for the toggles, that column shows the document's tags as they are now, and changes with each click.
+- **An action** runs one call for that row.
+
+These are the same buttons the assistant can put under a reply ([Buttons in replies](buttons.md)): each is checked when the table is made and kept on the server, a click sends only the button's id, and the server runs the saved call as the person who clicked. The buttons stay with their own row when you sort, filter or move between pages. A buttons column cannot be sorted or filtered.
+
+Toggle states are read for the rows on screen only: when a page is drawn, after a sort, filter or page change, and for a row again after each click on it. A reading is kept for 15 seconds. When a click fails, the button says why and the row shows the state as it is.
+
+The arrow keys move between the buttons of the table: left and right along a row, up and down to the same button of the row above or below. Tab, Enter and Space work as for any button, and hovering over a button, or moving to it with the keyboard, shows what it does: the tool, the item and the change.
+
+### Acting on several rows
+
+A table can also have buttons that act on several rows at once, such as **Tag as reviewed**. Tick the rows in the first column (the box in the heading ticks every row on the page), or choose the current view (the filters and sort, every page) or all rows, then press the button. The choice shows how many rows each covers. A button that changes more than one item asks once, with the count ("This changes 12 items"), before anything changes. A button acts on at most 500 rows at once.
+
+### Who can use the buttons
+
+Each person clicks as themselves, with their own tools and permissions, and buttons never lock. The conversation's owner and Contributors can use every button; Read-only members can use read buttons (such as Open) and see the toggles' states, and the other buttons show as disabled with the reason. Anyone who cannot read the conversation cannot see the table or use its buttons, and a member removed from the conversation is refused at once.
+
+### Downloads
+
+Downloads leave a buttons column out. When the table asks for it, the column is written instead as the labels of its toggles that are on for the person downloading (for example `Relevant; Privileged`).
+
 ## Limits
 
 | Limit | Value |
@@ -64,6 +91,10 @@ Downloads are named from the table's title. Headings carry the unit (`Score (%)`
 | Stored table | 8 MB |
 | A data file | 20 MB |
 | Rows a page | 50 (the page may ask for up to 200) |
+| Rows in a table with buttons | 500 |
+| Buttons in a cell | 12 |
+| Buttons in a table | 3,000 |
+| Buttons acting on several rows | 6 a table, at most 500 rows at once |
 
 Past the row or column limit the table is refused rather than cut short, and the assistant is told to filter or summarise first.
 
@@ -75,5 +106,11 @@ A table is a file of its conversation in its creator's file area (kind `table`) 
 
 - The tool is `create_table` (`spark.tools.tables`), in the documents category. Its definition's vocabulary and limits are data: `spark.tables.schema.describe()`.
 - `GET /tables/api/<file id>/page?page&size&sort&dir&filters` answers `{file_id, title, caption, columns: [{key, name, type, format}], hidden_columns, total, matched, page, size, pages, sort, filters, rows: [{row, cells}]}`, where `row` is the row's index in the stored snapshot and `filters` is a JSON object of a column key to its filter (`contains`, `min` and `max`, `from` and `to`, `is`, `includes`).
-- `GET /tables/api/<file id>/export?format=csv|xlsx&view=current|all&hidden=0|1` takes the same query for the current view.
+- `GET /tables/api/<file id>/export?format=csv|xlsx&view=current|all&hidden=0|1` takes the same query for the current view. A buttons column is left out, or written as the labels of its toggles that are on when its `export` is `state`.
+- A buttons column (`type: buttons`) holds `buttons`, a list of `add_buttons` definitions whose arguments take the row's values with `{"$column": "<name>"}` (hidden columns included), with an optional `export` (`omit` or `state`) and `tags_column` (a shown tags column the toggles refresh). `table_buttons` are action buttons over several rows: the argument named by `targets` is `{"$column": "<name>"}` and is filled with that column's values from the rows chosen, and `scopes` lists any of `selected`, `view` and `all`. `create_table` checks them through the buttons validator with the sender's tools (`spark.tables.buttons.plan`, reached through the tool configuration key `spark.tables.buttons.TOOLS_KEY`), and keeps one button set in the conversation with one saved button per row and button (`spark.buttons.store.create_set`). The stored table keeps the set's id and each row's button ids, never a call.
+- In a page, a buttons cell is the row's buttons as the viewer sees them (`id`, `kind`, `label`, `class`, `count`, `enabled`, `reason`, `detail`), and `table_buttons` lists the table-level buttons (`index`, `label`, `class`, `scopes`, `enabled`, `reason`, `detail`, `counts`).
+- `GET /tables/api/<file id>/rows?rows=3,7&fresh=0|1` answers the toggle states of those rows' buttons for the viewer, and the tags column each buttons column refreshes: `{file_id, rows: [{row, states: {button id: on|off|unknown}, tags: {column key: [tags]}}]}`. A row id is the row's position in the table's snapshot; one outside it answers 400. At most 200 rows, or 10 with `fresh=1`. Toggles whose state read is the same call share one read.
+- `POST /tables/api/<file id>/bulk` with `{button, scope: selected|view|all, rows, query}` runs a table-level button over the rows chosen, checked again for the person clicking. A write over more than one item answers `{status: confirm, confirmation: {token, count}, count, button}`; confirm with `POST /buttons/api/<button>/click` and `{"confirmation": token}`.
+- Clicks on a row's buttons go to `POST /buttons/api/<button id>/click` with `{}`, exactly as buttons in replies.
+- `SparkTables.mount` draws buttons cells with `SparkButtons.draw(cell, view, {refresh: false, onDone})`, reads the states of the rows on screen and shows them with `SparkButtons.apply(states)`.
 - The page draws tables with `static/js/tables.js` (`SparkTables`): `appendCard(card)` draws a card in the message, `mount(card, {inPane})` gives a view of a table, `onRows(fn)` is called after each page is drawn, and `redraw(fileId)` asks every view of a table for its current page again.
