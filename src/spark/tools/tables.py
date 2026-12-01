@@ -9,6 +9,13 @@ and its file id, says which columns lost values, then carries its card on a line
 own (the document preview's card line, kind ``table``), which the chat page draws as
 the table itself with server-side paging, sort, filter and export.
 
+A buttons column (TB4, TB6) puts buttons in each row, from SPARK's button definition
+with ``{"$column": "<name>"}`` for the row's values; ``table_buttons`` act on several
+rows (TB8). They are checked through the buttons validator with the tools the sender has
+in the conversation (the callable under :data:`spark.tables.buttons.TOOLS_KEY` in the
+tool configuration), then saved as one button set of the conversation with one button
+per row (:mod:`spark.tables.buttons`).
+
 A definition SPARK cannot draw is refused with a message that says what to change.
 The tool belongs to the documents category.
 """
@@ -17,12 +24,17 @@ from __future__ import annotations
 
 from typing import Any, Final
 
+from spark.buttons import classes, store
+from spark.buttons.definition import ButtonSetSpec
 from spark.database import files as files_db
+from spark.database.scope import NotOwned
 from spark.files.store import UploadTooLarge
 from spark.files.titles import TitleRefused, require_title
+from spark.identity import audit
 from spark.preview.service import Card, card_line
 from spark.tables.artefact import TABLE_MIME, new_table, table_document
-from spark.tables.schema import CELL_TYPES, DATE_STYLES, LIMITS, PATH_RULE
+from spark.tables.buttons import TOOLS_KEY, Plan, has_buttons, plan, row_cells
+from spark.tables.schema import BUTTON_EXPORTS, CELL_TYPES, DATE_STYLES, LIMITS, PATH_RULE, SCOPES
 from spark.tables.snapshot import fill
 from spark.tables.validate import TableRefused, validate
 from spark.tools.charts import TITLE_DESCRIPTION, store_artefact, turn_context
@@ -30,8 +42,10 @@ from spark.tools.charts import TITLE_DESCRIPTION, store_artefact, turn_context
 __all__ = ["TOOL_NAME", "execute", "get_tools", "result_text"]
 
 TOOL_NAME: Final = "create_table"
-# The cell types the model may use now; "buttons" is reserved (spark.tables.schema).
-_OFFERED_TYPES: Final = [t for t in CELL_TYPES if t != "buttons"]
+_OFFERED_TYPES: Final = list(CELL_TYPES)
+# A saved button's id is this long (spark.buttons.store), so a table's size can be
+# checked before its buttons are kept.
+_ID_LENGTH: Final = 32
 
 _TOOL: Final[dict[str, Any]] = {
     "name": TOOL_NAME,
@@ -44,8 +58,12 @@ _TOOL: Final[dict[str, Any]] = {
         "in one of: rows (inline), file (a CSV or Excel file in this conversation by "
         "file_id), or tool_result (an earlier tool result of this conversation, named by "
         "tool_use_id or tool, with field paths per column; SPARK reads the values itself, "
-        "so never retype a result's rows). Every member of the conversation sees it. Use "
-        "get_tool_documentation('create_table') for every field, format and limit."
+        "so never retype a result's rows). A buttons column gives each row buttons "
+        "(add_buttons definitions whose arguments take the row's values with "
+        '{"$column": "<name>"}, hidden columns included), such as Open and a toggle per '
+        "tag; table_buttons act on the rows the user chooses. Every member of the "
+        "conversation sees it. Use get_tool_documentation('create_table') for every field, "
+        "format and limit."
     ),
     "inputSchema": {
         "type": "object",
@@ -81,6 +99,33 @@ _TOOL: Final[dict[str, Any]] = {
                                         "(for ids)."
                                     ),
                                 },
+                                "buttons": {
+                                    "type": "array",
+                                    "description": (
+                                        "buttons columns: up to "
+                                        f"{LIMITS.buttons_per_cell} button definitions as "
+                                        "add_buttons takes them (action, toggle, open); an "
+                                        'argument {"$column": "<name>"} takes the value of '
+                                        "that column in the row."
+                                    ),
+                                    "items": {"type": "object"},
+                                },
+                                "export": {
+                                    "type": "string",
+                                    "enum": list(BUTTON_EXPORTS),
+                                    "description": (
+                                        "buttons columns: omit (default) leaves the column "
+                                        "out of downloads; state writes the labels of its "
+                                        "toggles that are on."
+                                    ),
+                                },
+                                "tags_column": {
+                                    "type": "string",
+                                    "description": (
+                                        "buttons columns: a shown tags column that shows the "
+                                        "list the toggles read, refreshed after each click."
+                                    ),
+                                },
                             },
                             "required": ["name", "type"],
                         },
@@ -108,6 +153,18 @@ _TOOL: Final[dict[str, Any]] = {
                             + PATH_RULE
                         ),
                     },
+                    "table_buttons": {
+                        "type": "array",
+                        "description": (
+                            f"Up to {LIMITS.table_buttons} action buttons over several rows: "
+                            "{kind: action, label, call: {tool, arguments}, targets, scopes}. "
+                            'The targets argument is {"$column": "<name>"}, filled with that '
+                            "column's values from the rows chosen; scopes (any of "
+                            f"{', '.join(SCOPES)}) say which rows the user may choose. A "
+                            "write over several rows asks the user to confirm the count."
+                        ),
+                        "items": {"type": "object"},
+                    },
                 },
                 "required": ["columns"],
             },
@@ -126,7 +183,14 @@ def get_tools() -> list[dict[str, Any]]:
     return [dict(_TOOL)]
 
 
-def result_text(card: Card, rows: int, columns: int, notes: list[str], cut: bool) -> str:
+def result_text(
+    card: Card,
+    rows: int,
+    columns: int,
+    notes: list[str],
+    cut: bool,
+    buttons: Plan | None = None,
+) -> str:
     """The sentences for the model, then the card line for the page (in a conversation)."""
     sentence = (
         f'Table "{card.title}" is drawn in the conversation as file {card.file_id} with '
@@ -134,6 +198,19 @@ def result_text(card: Card, rows: int, columns: int, notes: list[str], cut: bool
         "filter, open it full size and download it."
     )
     lines = [sentence]
+    if buttons is not None and (buttons.buttons or buttons.table_buttons):
+        parts = []
+        if buttons.buttons:
+            parts.append(f"Each row has its own buttons ({len(buttons.buttons):,} in all)")
+        if buttons.table_buttons:
+            count = len(buttons.table_buttons)
+            labels = ", ".join(str(b["label"]) for b in buttons.table_buttons)
+            parts.append(f"{count} table button{'s' if count > 1 else ''} ({labels})")
+        lines.append(
+            "; ".join(parts) + ". Each person clicks as themselves; you are told about clicks "
+            "on the next turn."
+        )
+        notes = [*notes, *buttons.notes]
     lines.extend(f"Note: {n}." for n in notes)
     if cut:
         lines.append(
@@ -162,12 +239,42 @@ def execute(tool_input: dict[str, Any], config: dict[str, Any]) -> tuple[str, bo
     and :class:`~spark.files.area.FileAreaNotConfigured` without storage.
     """
     user, db, conversation_id = turn_context(config, TOOL_NAME)
+    buttons = Plan()
     try:
         title = require_title(tool_input.get("title"))
         spec = validate(tool_input.get("definition"))
         snapshot = fill(db, user, conversation_id, spec)
+        rows = snapshot.rows
+        set_id: str | None = None
+        if has_buttons(spec):
+            buttons = _plan_buttons(config, conversation_id, spec, rows)
+            # The size is checked with ids of the saved length before anything is kept.
+            dummy = row_cells(
+                rows, spec.columns, buttons.places, ["x" * _ID_LENGTH] * len(buttons.buttons)
+            )
+            table_document(
+                new_table(
+                    title,
+                    tool_input.get("caption"),
+                    spec.columns,
+                    dummy,
+                    snapshot.source,
+                    buttons_set="x" * _ID_LENGTH,
+                    table_buttons=buttons.table_buttons,
+                )
+            )
+            if buttons.buttons:
+                assert conversation_id is not None
+                set_id, ids = _keep_buttons(db, user, conversation_id, buttons)
+                rows = row_cells(rows, spec.columns, buttons.places, ids)
         table = new_table(
-            title, tool_input.get("caption"), spec.columns, snapshot.rows, snapshot.source
+            title,
+            tool_input.get("caption"),
+            spec.columns,
+            rows,
+            snapshot.source,
+            buttons_set=set_id,
+            table_buttons=buttons.table_buttons,
         )
         raw = table_document(table)
         card = store_artefact(
@@ -190,4 +297,41 @@ def execute(tool_input: dict[str, Any], config: dict[str, Any]) -> tuple[str, bo
         verb = "value was" if count == 1 else "values were"
         left = "is" if count == 1 else "are"
         notes.append(f"{name}: {count} {verb} {_lost_note(kinds[name])} and {left} left empty")
-    return result_text(card, len(snapshot.rows), len(spec.columns), notes, snapshot.cut), False
+    return (
+        result_text(card, len(snapshot.rows), len(spec.columns), notes, snapshot.cut, buttons),
+        False,
+    )
+
+
+def _plan_buttons(
+    config: dict[str, Any], conversation_id: int | None, spec: Any, rows: Any
+) -> Plan:
+    """The table's buttons, checked with the sender's tools; raises TableRefused."""
+    if conversation_id is None:
+        raise TableRefused("Buttons in a table work only in a conversation; leave them out.")
+    source = config.get(TOOLS_KEY)
+    if not callable(source):
+        raise TableRefused("buttons are not available here; leave the buttons out.")
+    return plan(spec, rows, source(), classes.policy())
+
+
+def _keep_buttons(db: Any, user: str, conversation_id: int, buttons: Plan) -> tuple[str, list[str]]:
+    """Keep the rows' buttons as one set of the conversation: (set id, button ids)."""
+    try:
+        made = db.call(store.create_set, user, conversation_id, ButtonSetSpec(buttons.buttons))
+    except NotOwned as exc:
+        raise TableRefused("you cannot send in this conversation, so it has no buttons.") from exc
+    audit.submit(
+        audit.BUTTONS_ADDED,
+        user_guid=user,
+        resource_type="button_set",
+        resource_id=made.id,
+        details={
+            "conversation_id": conversation_id,
+            "buttons": len(made.buttons),
+            "tools": sorted({b.spec.tool for b in made.buttons}),
+            "reply_options": 0,
+            "table": True,
+        },
+    )
+    return made.id, [b.id for b in made.buttons]

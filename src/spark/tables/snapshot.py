@@ -13,6 +13,9 @@ the table never reads its source again.
 * A tool result is read from the conversation's stored messages
   (:mod:`spark.tables.results`); a column takes the path named in ``fields``, or the
   key of its own name.
+
+A buttons column is never read from the source: its cells start empty, and SPARK puts
+the row's saved button ids in them when the table is made (:mod:`spark.tables.buttons`).
 """
 
 from __future__ import annotations
@@ -74,15 +77,17 @@ def _file_rows(
         table = load_file_table(db, user, conversation_id, FileData(source.file_id, source.sheet))
     except ChartRefused as exc:
         raise TableRefused(str(exc).replace("to chart", "to show")) from exc
-    headings = [source.fields.get(c.name, c.name) for c in spec.columns]
-    absent = [h for h in headings if h not in table.columns]
+    headings = [
+        None if c.type == "buttons" else source.fields.get(c.name, c.name) for c in spec.columns
+    ]
+    absent = [h for h in headings if h is not None and h not in table.columns]
     if absent:
         raise TableRefused(
             f"The file has no column {', '.join(plain(h) for h in absent)}. Its columns are: "
             f"{', '.join(table.columns)}. Map a column to a heading in file.fields."
         )
-    keep = [table.columns.index(h) for h in headings]
-    return [tuple(r[i] for i in keep) for r in table.rows]
+    keep = [None if h is None else table.columns.index(h) for h in headings]
+    return [tuple(None if i is None else r[i] for i in keep) for r in table.rows]
 
 
 def _first_fields(items: list[Any]) -> str:
@@ -98,10 +103,14 @@ def _result_rows(
     found = load_items(db, user, conversation_id, source)
     paths: list[Path] = [source.fields.get(c.name, (c.name,)) for c in spec.columns]
     rows: list[tuple[Any, ...]] = []
-    matched = [False] * len(paths)
+    # A buttons column is never read from the result.
+    matched = [c.type == "buttons" for c in spec.columns]
     for item in found.items:
         cells: list[Any] = []
         for index, path in enumerate(paths):
+            if spec.columns[index].type == "buttons":
+                cells.append(None)
+                continue
             value = follow(item, path)
             if missing(value):
                 value = None

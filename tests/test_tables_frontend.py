@@ -211,7 +211,10 @@ class TestTextOnly:
 
     def test_fetches_only_the_table_api(self) -> None:
         text = TABLES_JS.read_text(encoding="utf-8")
-        assert re.findall(r"fetch\((\w+)", text) == ["pageUrl"]
+        # The page, the rows' button states, and posts (the bulk route and the buttons
+        # click route, through postJson; tests/test_tables_buttons_frontend.py checks
+        # every URL tables.js names is the table or buttons API).
+        assert re.findall(r"fetch\((\w+)", text) == ["rowsUrl", "url", "pageUrl"]
 
     def test_no_external_host(self) -> None:
         for path in (TABLES_JS, TABLES_CSS):

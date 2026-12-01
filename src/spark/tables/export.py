@@ -1,7 +1,9 @@
 """A table's rows as CSV or Excel, for Download CSV and Download Excel (TB2, TB5).
 
 Either the current view (filtered and sorted, every page) or all rows in the snapshot's
-order; hidden columns only when the person chooses them. Each column's heading is its
+order; hidden columns only when the person chooses them. A buttons column is left out,
+unless its ``export`` is ``state``: then its cell is the text the caller read for that
+row (``states``: row index, then column key, to text), never a button id. Each column's heading is its
 name, with its unit (``Score (%)``) or ``(UTC)`` for a date and time.
 
 No cell can run as a formula:
@@ -17,7 +19,7 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import io
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any, Final
 
 from spark.preview.service import safe_name
@@ -38,8 +40,23 @@ def export_name(title: str, extension: str) -> str:
     return f"{base}.{extension}"
 
 
+States = Mapping[int, Mapping[str, str]]
+
+
 def _columns(table: StoredTable, include_hidden: bool) -> list[tuple[int, Column]]:
-    return [(n, c) for n, c in enumerate(table.columns) if include_hidden or not c.hidden]
+    return [
+        (n, c)
+        for n, c in enumerate(table.columns)
+        if (include_hidden or not c.hidden) and (c.type != "buttons" or c.export == "state")
+    ]
+
+
+def _cell(column: Column, index: int, value: Any, states: States | None) -> Any:
+    """The value a download writes for a cell: a buttons cell's state text, else the
+    value itself."""
+    if column.type == "buttons":
+        return ((states or {}).get(index) or {}).get(column.key) or None
+    return value
 
 
 def heading(column: Column) -> str:
@@ -72,7 +89,13 @@ def _guard(value: Any) -> Any:
     return value
 
 
-def csv_bytes(table: StoredTable, indices: Sequence[int], *, include_hidden: bool) -> bytes:
+def csv_bytes(
+    table: StoredTable,
+    indices: Sequence[int],
+    *,
+    include_hidden: bool,
+    states: States | None = None,
+) -> bytes:
     """The rows at ``indices`` as CSV (UTF-8 with a byte order mark, for Excel)."""
     columns = _columns(table, include_hidden)
     out = io.StringIO(newline="")
@@ -80,7 +103,7 @@ def csv_bytes(table: StoredTable, indices: Sequence[int], *, include_hidden: boo
     writer.writerow([_guard(h) for h in headings(table, include_hidden)])
     for index in indices:
         row = table.rows[index]
-        writer.writerow([_guard(_text(c, row[n])) for n, c in columns])
+        writer.writerow([_guard(_text(c, _cell(c, index, row[n], states))) for n, c in columns])
     return out.getvalue().encode("utf-8-sig")
 
 
@@ -111,7 +134,13 @@ def _excel_value(column: Column, value: Any) -> Any:
     return str(_text(column, value))
 
 
-def xlsx_bytes(table: StoredTable, indices: Sequence[int], *, include_hidden: bool) -> bytes:
+def xlsx_bytes(
+    table: StoredTable,
+    indices: Sequence[int],
+    *,
+    include_hidden: bool,
+    states: States | None = None,
+) -> bytes:
     """The rows at ``indices`` as an Excel workbook: values only, never formulas."""
     from openpyxl import Workbook
     from openpyxl.styles import Font
@@ -131,7 +160,7 @@ def xlsx_bytes(table: StoredTable, indices: Sequence[int], *, include_hidden: bo
     for line, index in enumerate(indices, 2):
         row = table.rows[index]
         for place, ((n, column), fmt) in enumerate(zip(columns, formats, strict=True), 1):
-            value = _excel_value(column, row[n])
+            value = _excel_value(column, _cell(column, index, row[n], states))
             if value is None:
                 continue
             cell = sheet.cell(row=line, column=place)

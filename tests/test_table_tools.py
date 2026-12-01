@@ -126,6 +126,7 @@ class TestCreateTable:
             "datetime",
             "boolean",
             "tags",
+            "buttons",
         ]
 
     def test_stored_with_title_kind_snapshot_and_card(self, bridge: Any, conversation: int) -> None:

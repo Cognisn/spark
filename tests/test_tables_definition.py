@@ -1,8 +1,8 @@
 """The table definition (spark.tables.schema and spark.tables.validate), with no database.
 
 * The schema is data: every cell type with its format keys, the three source forms, the
-  path rule, the reserved buttons shape and the limits (the coverage test in the tables
-  skill reads it).
+  path rule, the buttons shape and the limits (the coverage test in the tables skill
+  reads it).
 * A good definition of every source form is accepted and normalised: column keys by
   position, formats kept, field paths split into keys and list positions.
 * Every rule refuses with a message the model can act on, naming what is allowed.
@@ -69,10 +69,11 @@ class TestSchema:
             "unit_before",
             "thousands",
         ]
-        assert described["fields"] == ["columns", "rows", "file", "tool_result"]
+        assert described["fields"] == ["columns", "rows", "file", "tool_result", "table_buttons"]
         assert described["sources"]["tool_result"] == ["tool_use_id", "tool", "items", "fields"]
-        assert described["buttons"]["available"] is False
-        assert described["buttons"]["column_field"] == "buttons"
+        assert described["buttons"]["available"] is True
+        assert described["buttons"]["column_fields"] == ["buttons", "export", "tags_column"]
+        assert described["buttons"]["table_buttons"]["scopes"] == ["selected", "view", "all"]
         assert described["limits"]["rows"] == 5000
         assert described["limits"]["page_size_max"] == 200
 
@@ -150,7 +151,7 @@ class TestGood:
         (good(columns=[{"name": "A"}]), "type is one of: text, number, date, datetime"),
         (good(columns=[{"name": "A", "type": "link"}]), "type is one of: text, number"),
         (good(columns=[{"name": "A", "type": "html"}]), "there are no link or HTML cells"),
-        (good(columns=[{"name": "A", "type": "buttons"}]), "buttons cells are reserved"),
+        (good(columns=[{"name": "A", "type": "buttons"}]), "a buttons column needs buttons"),
         (
             good(columns=[{"name": "A", "type": "text", "buttons": []}]),
             "buttons belongs to a buttons column only",

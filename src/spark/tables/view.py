@@ -18,8 +18,9 @@ The page asks for one page at a time (``GET /tables/api/<file id>/page``) with:
   ========== ======================================================================
 
 A filtered column leaves out its empty cells. Empty cells sort last in either direction
-and ties keep the snapshot's order. Hidden columns can be neither sorted nor filtered,
-and their values never reach the page. A query outside these rules is refused with a
+and ties keep the snapshot's order. Hidden columns and buttons columns can be neither
+sorted nor filtered, and hidden values never reach the page. A buttons cell reaches
+:func:`page_payload` as the row's button ids; the endpoint draws them as buttons. A query outside these rules is refused with a
 :class:`ViewRefused` naming what is allowed.
 """
 
@@ -85,6 +86,10 @@ def _shown(table: StoredTable, key: Any, what: str) -> Column:
     if column is None or column.hidden:
         keys = ", ".join(c.key for c in table.visible)
         raise ViewRefused(f"{what}; the columns shown are: {keys}.")
+    if column.type == "buttons":
+        raise ViewRefused(
+            f"{column.key} is a buttons column; a buttons column cannot be sorted " "or filtered."
+        )
     return column
 
 

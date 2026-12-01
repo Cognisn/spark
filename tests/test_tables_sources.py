@@ -319,3 +319,33 @@ class TestToolResult:
         assert "only in a conversation" in refusal(
             bridge, ADA, None, result_definition(tool_use_id="toolu_s")
         )
+
+
+class TestButtonsColumns:
+    """A buttons column is never filled from a source: its cells start empty and SPARK
+    puts the row's saved buttons in them when the table is made."""
+
+    BUTTONS = {
+        "name": "Code",
+        "type": "buttons",
+        "buttons": [{"kind": "action", "label": "Go", "call": {"tool": "t", "arguments": {}}}],
+    }
+
+    def test_a_tool_result_leaves_the_buttons_cells_empty(self, bridge: Any, talk: int) -> None:
+        store_result(bridge, talk, ADA, "toolu_07", "kvasir_search", json.dumps(DOCS))
+        spec = validate(
+            {
+                "columns": [*COLUMNS, self.BUTTONS],
+                "tool_result": {"tool_use_id": "toolu_07", "items": "results", "fields": FIELDS},
+            }
+        )
+        snap = fill(bridge, ADA, talk, spec)
+        assert [row[-1] for row in snap.rows] == [[], [], []]
+        assert snap.rows[0][:5] == ("Alpha report", 0.91, "2026-11-01", ["a", "b"], "doc-1")
+
+    def test_a_file_needs_no_heading_for_a_buttons_column(self, bridge: Any, talk: int) -> None:
+        fid = TestFile().upload(bridge, ADA, talk, b"Name\nAda\nCora\n", "n.csv")
+        spec = validate(
+            {"columns": [{"name": "Name", "type": "text"}, self.BUTTONS], "file": {"file_id": fid}}
+        )
+        assert fill(bridge, ADA, talk, spec).rows == (("Ada", []), ("Cora", []))

@@ -196,3 +196,46 @@ th[aria-sort="descending"] .table-sort-icon { color: var(--app-accent); }
     .table-card { width: 100%; }
     .spark-table td { max-width: 16rem; }
 }
+
+/* Buttons in tables (TB4 to TB12): each row's buttons, the tick boxes and the bar of
+   table-level buttons. The buttons themselves are styled by buttons.css. */
+.spark-table td.table-type-buttons { max-width: none; min-width: 9rem; padding: 0.25rem 0.4rem; }
+.spark-table td.table-type-buttons .spark-button-set { margin: 0; }
+.spark-table td.table-type-buttons .spark-button-actions { flex-wrap: nowrap; gap: 0.25rem; }
+.spark-table td.table-type-buttons .spark-button-item { position: relative; }
+.spark-table td.table-type-buttons .spark-button { white-space: nowrap; }
+.spark-table td.table-type-buttons .spark-button-notice:empty { display: none; }
+.spark-table th.table-type-buttons { padding: 0.35rem 0.5rem; text-align: left; }
+.spark-table .table-buttons-name { font-weight: 600; }
+.spark-table th.table-select,
+.spark-table td.table-select { width: 2rem; text-align: center; padding: 0.3rem; }
+.table-tick,
+.table-tick-all { margin: 0; }
+.table-tick:focus-visible,
+.table-tick-all:focus-visible,
+.table-bulk-scope:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+}
+
+.table-bulk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.5rem;
+    padding: 0.35rem 0.6rem;
+    border-bottom: 1px solid var(--app-border);
+}
+.table-bulk[hidden] { display: none; }
+.table-bulk-scope { width: auto; font-size: 0.8rem; padding-top: 0.15rem; padding-bottom: 0.15rem; }
+.table-bulk-buttons { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+.table-bulk-confirm { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; }
+.table-bulk-confirm[hidden] { display: none; }
+.table-bulk-status { font-size: 0.8rem; color: var(--app-text-muted); }
+.table-bulk-status.failed { color: var(--app-danger); }
+
+@media (max-width: 576px) {
+    .spark-table td.table-type-buttons { min-width: 0; }
+    .spark-table td.table-type-buttons .spark-button { padding: 0.15rem 0.45rem; }
+    .table-bulk { padding: 0.35rem; }
+}
