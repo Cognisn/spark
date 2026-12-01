@@ -26,6 +26,7 @@ Spark is a secure personal AI research kit -- a multi-provider LLM web interface
 - [Tools](tools.md) -- Built-in tools (filesystem, documents, archives, web, memory, datetime), permissions
 - [Charts and Diagrams](charts.md) -- Charts and Mermaid diagrams the assistant draws, their limits, and saving them
 - [Buttons in Replies](buttons.md) -- Action, toggle, open and reply buttons, tool classes, administrator overrides and who can click
+- [Tables](tables.md) -- Tables the assistant shows: where the rows come from, sort, filter, pages, downloads and limits
 - [MCP Integration](mcp-integration.md) -- Setting up MCP servers, tool management, per-conversation control
 - [Memory](memory.md) -- Persistent memory system, categories, semantic search, import/export
 - [Autonomous Actions](autonomous-actions.md) -- Scheduled AI tasks, cron/one-off, daemon/tray

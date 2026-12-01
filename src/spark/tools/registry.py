@@ -83,6 +83,7 @@ TOOL_CATEGORIES: Mapping[str, tuple[str, ...]] = {
         "show_document",
         "create_chart",
         "create_diagram",
+        "create_table",
     ),
     "archives": ("list_archive", "extract_archive", "create_zip"),
     "web": ("web_search", "web_fetch"),
@@ -467,6 +468,11 @@ def get_builtin_tools(config: dict[str, Any]) -> list[dict[str, Any]]:
         tools.extend(chart_tools())
         tools.extend(diagram_tools())
 
+        # Tables, filled and drawn by SPARK and kept as artefacts (TB2)
+        from spark.tools.tables import get_tools as table_tools
+
+        tools.extend(table_tools())
+
     # Archives — the user's file area (server) or filesystem allowed_paths
     arc_config = embedded.get("archives", {})
     if arc_config.get("enabled", True) and _file_tools_available(fs_config):
@@ -597,6 +603,11 @@ def execute_builtin_tool(
             from spark.tools.diagrams import execute as diagram_execute
 
             return diagram_execute(tool_input, config)
+        # A table, kept in the sender's area as an artefact (TB2)
+        if tool_name == "create_table":
+            from spark.tools.tables import execute as table_execute
+
+            return table_execute(tool_input, config)
 
         # Projects: created on the user's request, otherwise cards the user confirms
         if tool_name in TOOL_CATEGORIES["projects"]:

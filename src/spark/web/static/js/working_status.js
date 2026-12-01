@@ -43,6 +43,7 @@
         create_powerpoint: 'Creating a presentation',
         create_chart: 'Creating a chart',
         create_diagram: 'Creating a diagram',
+        create_table: 'Creating a table',
         show_document: 'Opening a document',
         run_command: 'Running a command',
         draft_email: 'Drafting an email',
