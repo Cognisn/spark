@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc90] - 2026-12-01
+
 ### Added
 
 - **Tables the AI makes, filled and drawn by SPARK.** A new `create_table` tool (documents category) takes a title, a SPARK table definition and an optional caption: columns (name, cell type, format, hidden) and the rows in exactly one of three forms: inline, a CSV or Excel file of the conversation (read through the charts reader, with the same scoping), or an earlier tool result of the same conversation named by its tool use id or tool name, with a closed field path per column (keys and list positions, no wildcards or expressions). SPARK reads the stored result itself, so ids reach the table exactly as the tool returned them, and only results the sender can read in this conversation are found; an error, a withheld result, a result cut at the tool result limit and content that is not JSON are refused with what to do instead. Cell types are text, number (decimals, unit, thousands), date, date and time (shown in the viewer's time zone), yes or no, and tags; `buttons` is reserved for a later version; hidden columns carry ids. There are no link or HTML cells. A value that cannot be read as its column's type is left empty and counted in the result. The definition's vocabulary and limits are data (`spark.tables.schema.describe()`): at most 5,000 rows, 30 columns, 1,000 characters a text cell, 20 tags a cell, 8 MB stored. Each table is kept as a file of the conversation (kind `table`, type `application/vnd.spark.table+json`) under the creator's quota, and its result carries the card line the chat page draws.
