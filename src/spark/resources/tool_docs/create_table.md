@@ -20,9 +20,10 @@ The table is drawn in the message at a fixed height, a page of rows at a time. E
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| columns | Yes | The columns, in order: each `{"name", "type", "format", "hidden"}` |
+| columns | Yes | The columns, in order: each `{"name", "type", "format", "hidden"}`, and for a buttons column `{"buttons", "export", "tags_column"}` |
 | rows | One of these three | Inline rows: a list of rows, each a list of cells in column order |
 | file | | A CSV or Excel file of this conversation: `{"file_id": 12, "sheet": "Data", "fields": {"Score": "Mark"}}` |
+| table_buttons | No | Up to 6 action buttons over several rows: `{"kind": "action", "label", "call", "targets", "scopes"}`; `targets` names the argument whose value is `{"$column": "<name>"}`, filled with that column's values from the rows chosen; `scopes` is any of `selected`, `view`, `all` |
 | tool_result | | An earlier tool result of this conversation: `{"tool_use_id": "toolu_...", "items": "results", "fields": {"Title": "title"}}` |
 
 ### Columns
@@ -30,8 +31,11 @@ The table is drawn in the message at a fixed height, a page of rows at a time. E
 | Field | Required | Description |
 |-------|----------|-------------|
 | name | Yes | The heading, plain text, at most 80 characters, different from every other column's |
-| type | Yes | `text`, `number`, `date`, `datetime`, `boolean` or `tags` (below) |
+| type | Yes | `text`, `number`, `date`, `datetime`, `boolean`, `tags` or `buttons` (below) |
 | format | No | The format keys the type takes (below) |
+| buttons | buttons columns | Button definitions as `add_buttons` takes them (`action`, `toggle`, `open`), at most 12 a cell; an argument `{"$column": "<name>"}` takes the value of that column in the row, hidden columns included |
+| export | No | buttons columns: `omit` (default) leaves the column out of downloads; `state` writes the labels of its toggles that are on |
+| tags_column | No | buttons columns: a shown `tags` column that shows the list the toggles read, refreshed after each click |
 | hidden | No | `true` keeps the column out of sight (for ids): never shown, left out of downloads unless the person chooses to include it. At least one column must be shown |
 
 ### Cell types
@@ -45,7 +49,11 @@ The table is drawn in the message at a fixed height, a page of rows at a time. E
 | boolean | Yes or no: `true`, `false`, `"yes"`, `"no"`, `1`, `0` | none |
 | tags | A list of short labels, shown as chips and filtered by tag: `["urgent", "legal"]`, or text separated by commas or semicolons. At most 20 a cell, 60 characters each | none |
 
-There are no link cells and no HTML cells: nothing in a table is clickable, and a web address in a cell shows as plain text. A value that cannot be read as its column's type is left empty, and the result tells you how many in each column. `buttons` is reserved for a later version and is refused for now.
+There are no link cells and no HTML cells: nothing in a table is clickable, and a web address in a cell shows as plain text. A value that cannot be read as its column's type is left empty, and the result tells you how many in each column. A `buttons` column gives each row its own buttons (see Buttons below); nothing else in a table is clickable.
+
+### Buttons
+
+A buttons column puts buttons in every row, and `table_buttons` act on the rows the user chooses. Buttons run read and write tools only, never destructive ones, and each is checked when the table is made and again at every click. A table with buttons holds at most 500 rows, and a write over more than one row asks the user to confirm the count. The `tags` column named by `tags_column` shows a document's tags as they are now. See the `tables-and-buttons` skill for toggles, the list toggle, open buttons and a worked review and coding table.
 
 ### Rows inline
 
