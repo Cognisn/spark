@@ -476,10 +476,19 @@ async def _state_text(
 @router.get("/api/{file_id}/export")
 async def table_export(request: Request, file_id: int) -> Response:
     """The current view or all rows, as CSV or Excel."""
-    opened = await _open(request, file_id)
-    if isinstance(opened, Response):
-        return opened
-    row, table, access = opened
+    found = await _readable(request, file_id)
+    if isinstance(found, Response):
+        return found
+    access: ConversationAccess | None = None
+    if found["conversation_id"] is not None:
+        decided = await conversation_access(request, int(found["conversation_id"]), Capability.READ)
+        if not isinstance(decided, ConversationAccess):
+            return decided
+        access = decided
+    loaded = await _load(found)
+    if isinstance(loaded, Response):
+        return loaded
+    row, table = loaded
     params = dict(request.query_params)
     fmt = params.get("format") or "csv"
     view = params.get("view") or "all"
