@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "src/spark/core/conversation_manager.py": {
-    "mtime": 1795932180.3745914,
-    "seen": 1795940370.516623,
-    "ast_hash": "884e9b105d150ec816234db116a67f19",
+    "mtime": 1796082156.2930164,
+    "seen": 1796108577.2855427,
+    "ast_hash": "351387dd629dbce7f14128fd0e97c6a1",
     "semantic_hash": ""
   },
   "src/spark/core/debate/__init__.py": {
@@ -552,9 +552,9 @@
     "semantic_hash": "50533c67d4cae32e64d4142b720c97e9"
   },
   "src/spark/identity/audit.py": {
-    "mtime": 1795761874.026306,
-    "seen": 1795787870.4640226,
-    "ast_hash": "eab4ac29bcd3975bbc7daa43f52bb9a1",
+    "mtime": 1796082156.2941725,
+    "seen": 1796108577.2855427,
+    "ast_hash": "664d6bae2591a18dd72f8eeb6d05b03a",
     "semantic_hash": ""
   },
   "src/spark/identity/bootstrap.py": {
@@ -672,9 +672,9 @@
     "semantic_hash": "16027128012163ac8b09a25e7dd24193"
   },
   "src/spark/instance_settings/registry.py": {
-    "mtime": 1796052077.2786841,
-    "seen": 1796066770.041853,
-    "ast_hash": "3ab90d4de139212545318b70f9769041",
+    "mtime": 1796082156.2950723,
+    "seen": 1796108577.2855427,
+    "ast_hash": "6212dae7f0f01eba45cef110f41db26c",
     "semantic_hash": ""
   },
   "src/spark/instance_settings/repository.py": {
@@ -1032,9 +1032,9 @@
     "semantic_hash": ""
   },
   "src/spark/tools/registry.py": {
-    "mtime": 1795936490.881012,
-    "seen": 1795940370.5171819,
-    "ast_hash": "7ebfe845173bb2474b589f245fb29f34",
+    "mtime": 1796084183.5603633,
+    "seen": 1796108577.2855427,
+    "ast_hash": "dfe23b7a23118209964c1eb0e2b91d09",
     "semantic_hash": ""
   },
   "src/spark/tools/system_command.py": {
@@ -1128,9 +1128,9 @@
     "semantic_hash": "690bada52947000e214059f620d61912"
   },
   "src/spark/web/endpoints/__init__.py": {
-    "mtime": 1795676404.6307182,
-    "seen": 1795695979.6207209,
-    "ast_hash": "bab7e6ebe61f591142c2e80ef4eb47b8",
+    "mtime": 1796084183.5623925,
+    "seen": 1796108577.2855427,
+    "ast_hash": "e93ac7c221537dcfa9e11ac09d87c219",
     "semantic_hash": ""
   },
   "src/spark/web/endpoints/account.py": {
@@ -1284,9 +1284,9 @@
     "semantic_hash": ""
   },
   "src/spark/web/menu.py": {
-    "mtime": 1795587566.1904707,
-    "seen": 1795605802.0385897,
-    "ast_hash": "efa3138f25afe6db125b5d02cae3931e",
+    "mtime": 1796082156.2998767,
+    "seen": 1796108577.285894,
+    "ast_hash": "e7b6ae95cdf8e55691635d0928f35639",
     "semantic_hash": ""
   },
   "src/spark/web/models.py": {
@@ -1344,9 +1344,9 @@
     "semantic_hash": ""
   },
   "src/spark/web/static/js/chat.js": {
-    "mtime": 1796052112.0703738,
-    "seen": 1796066770.041853,
-    "ast_hash": "65678cbf04a19df1b0523e1394fc06eb",
+    "mtime": 1796084183.5664537,
+    "seen": 1796108577.285894,
+    "ast_hash": "a0d7101ce8dcefe6553841b97aeac1d2",
     "semantic_hash": ""
   },
   "src/spark/web/static/js/copy.js": {
@@ -1518,10 +1518,10 @@
     "semantic_hash": ""
   },
   "tests/test_action_names_migration.py": {
-    "mtime": 1793754898.5093539,
-    "seen": 1794786212.600967,
-    "ast_hash": "c97c07f731feec77df4e42f8674ba33e",
-    "semantic_hash": "c97c07f731feec77df4e42f8674ba33e"
+    "mtime": 1796098584.0420053,
+    "seen": 1796108577.285894,
+    "ast_hash": "0630c1274e0bbd64449d68b96d8070cf",
+    "semantic_hash": ""
   },
   "tests/test_action_owners_db.py": {
     "mtime": 1793658631.8477125,
@@ -1668,9 +1668,9 @@
     "semantic_hash": ""
   },
   "tests/test_connections_migration.py": {
-    "mtime": 1794821728.703223,
-    "seen": 1794993833.7491727,
-    "ast_hash": "53631d9fa74dd1b61a14c1a29c2815fc",
+    "mtime": 1796098584.045008,
+    "seen": 1796108577.285894,
+    "ast_hash": "4ff9d8473861cecff049938636c74397",
     "semantic_hash": ""
   },
   "tests/test_connections_repository.py": {
@@ -1722,9 +1722,9 @@
     "semantic_hash": "ea74e63c5738b7c8a6d7eaca523aee52"
   },
   "tests/test_csrf_routes.py": {
-    "mtime": 1796017321.4427707,
-    "seen": 1796035298.6696682,
-    "ast_hash": "41394ff81952082e7a01619001082fe2",
+    "mtime": 1796082156.3174543,
+    "seen": 1796108577.285894,
+    "ast_hash": "e284fe61a8260f8582c211dc580a61a1",
     "semantic_hash": ""
   },
   "tests/test_daemon.py": {
@@ -1872,10 +1872,10 @@
     "semantic_hash": ""
   },
   "tests/test_files_migration.py": {
-    "mtime": 1793317314.9945734,
-    "seen": 1794786212.600967,
-    "ast_hash": "c3229f029afd2eea11c280ae413a1c79",
-    "semantic_hash": "c3229f029afd2eea11c280ae413a1c79"
+    "mtime": 1796098584.0456786,
+    "seen": 1796108577.285894,
+    "ast_hash": "16bb694bdb2a48147b4390bb28450441",
+    "semantic_hash": ""
   },
   "tests/test_files_paths.py": {
     "mtime": 1793316947.394006,
@@ -2046,9 +2046,9 @@
     "semantic_hash": "5474ea5a93062ca9d1b0a97d9ec0c1bf"
   },
   "tests/test_instance_settings_registry.py": {
-    "mtime": 1795171877.1086338,
-    "seen": 1795174084.1153889,
-    "ast_hash": "bbc0f5b7866651f851906e523c1c698c",
+    "mtime": 1796082156.3191025,
+    "seen": 1796108577.285894,
+    "ast_hash": "f5604ad9f168024c3ebb0259612c1e80",
     "semantic_hash": ""
   },
   "tests/test_instance_settings_repository.py": {
@@ -2124,10 +2124,10 @@
     "semantic_hash": "8bebc6d0963004582a79c396ef229aaf"
   },
   "tests/test_kg_jobs_migration.py": {
-    "mtime": 1793754906.5326123,
-    "seen": 1794786212.600967,
-    "ast_hash": "02dd5024906e15ef10a1bd48c93d457a",
-    "semantic_hash": "02dd5024906e15ef10a1bd48c93d457a"
+    "mtime": 1796098584.047711,
+    "seen": 1796108577.285894,
+    "ast_hash": "32d7c9f6208ac31645c839aac2ed74b3",
+    "semantic_hash": ""
   },
   "tests/test_kg_jobs_web.py": {
     "mtime": 1794780409.2172277,
@@ -2256,10 +2256,10 @@
     "semantic_hash": "7888b9d8fa1a50e297b0526e8fb590af"
   },
   "tests/test_migration_vector_store.py": {
-    "mtime": 1793314914.2724915,
-    "seen": 1794786212.600967,
-    "ast_hash": "cec6e49d089cef5b66b70245f8ae9850",
-    "semantic_hash": "cec6e49d089cef5b66b70245f8ae9850"
+    "mtime": 1796098584.0494397,
+    "seen": 1796108577.285894,
+    "ast_hash": "ec8b7744315c20f577f87664a7796e25",
+    "semantic_hash": ""
   },
   "tests/test_mode.py": {
     "mtime": 1793244038.4511304,
@@ -2598,15 +2598,15 @@
     "semantic_hash": ""
   },
   "tests/test_usage_meter.py": {
-    "mtime": 1794780409.2401514,
-    "seen": 1794786212.600967,
-    "ast_hash": "3046c1fabef5ebe956e8fddd10ad54fc",
-    "semantic_hash": "3046c1fabef5ebe956e8fddd10ad54fc"
+    "mtime": 1796098584.0522695,
+    "seen": 1796108577.285894,
+    "ast_hash": "3dc44c0c4ed3a6cd57162ea707a7c2df",
+    "semantic_hash": ""
   },
   "tests/test_usage_migration.py": {
-    "mtime": 1794821728.7104864,
-    "seen": 1794993833.7491727,
-    "ast_hash": "1212ca0199cd1ba2659cd25a58a9533e",
+    "mtime": 1796098584.0537035,
+    "seen": 1796108577.285894,
+    "ast_hash": "5cd7f0fd933c1bc96b0bbb375025b2d5",
     "semantic_hash": ""
   },
   "tests/test_usage_stream_web.py": {
@@ -2634,10 +2634,10 @@
     "semantic_hash": "c2bd61466401dddb8da936a0aa5773d2"
   },
   "tests/test_user_identities_migration.py": {
-    "mtime": 1793658631.8899841,
-    "seen": 1794786212.600967,
-    "ast_hash": "67dc7fe8eb496996ebf8046aab8dfb16",
-    "semantic_hash": "67dc7fe8eb496996ebf8046aab8dfb16"
+    "mtime": 1796098584.0544975,
+    "seen": 1796108577.285894,
+    "ast_hash": "b1ef46974c017c86d5e32f2c83f20d56",
+    "semantic_hash": ""
   },
   "tests/test_user_scoping_db.py": {
     "mtime": 1793658631.8920507,
@@ -2772,9 +2772,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796063013.9206622,
-    "seen": 1796066770.042393,
-    "ast_hash": "cfe18fe5bec16f2c402b85813f10c4be",
+    "mtime": 1796098584.258336,
+    "seen": 1796108577.285894,
+    "ast_hash": "09bf2624aea2f7cce84ea927865e6ce5",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -2934,9 +2934,9 @@
     "semantic_hash": ""
   },
   "docs/index.md": {
-    "mtime": 1795651688.288069,
-    "seen": 1795659478.734032,
-    "ast_hash": "943723195e0a04dfd2975ffd24da055f",
+    "mtime": 1796084213.9698856,
+    "seen": 1796108577.285894,
+    "ast_hash": "1c4362f05f8993857d7b9e76882f0d6b",
     "semantic_hash": ""
   },
   "docs/mcp-integration.md": {
@@ -2964,9 +2964,9 @@
     "semantic_hash": ""
   },
   "docs/tools.md": {
-    "mtime": 1796045826.9445198,
-    "seen": 1796066770.042393,
-    "ast_hash": "68c3cfdfb5b8d88e706eb0e2eb517c50",
+    "mtime": 1796084183.5482843,
+    "seen": 1796108577.285894,
+    "ast_hash": "f6458687bb29b159e3d3e27b5ce663c0",
     "semantic_hash": ""
   },
   "docs/voice.md": {
@@ -2988,9 +2988,9 @@
     "semantic_hash": "4de009412d83575c16d793c2c8b20b19"
   },
   "src/spark/_version.txt": {
-    "mtime": 1796063013.9206622,
-    "seen": 1796066770.042393,
-    "ast_hash": "2750d0921ac4ed4ae252a756b8dbba5f",
+    "mtime": 1796098584.25801,
+    "seen": 1796108577.285894,
+    "ast_hash": "611525ca45b3698335bd4eefa3dc6e8b",
     "semantic_hash": ""
   },
   "src/spark/resources/skills/skill-creator/SKILL.md": {
@@ -3000,9 +3000,9 @@
     "semantic_hash": "8cd19844c2b026e6db568d0942af0e6b"
   },
   "src/spark/resources/tool_docs/_index.md": {
-    "mtime": 1795936490.879735,
-    "seen": 1795940370.5171819,
-    "ast_hash": "6e0e602c4588dc075df80f92517def7b",
+    "mtime": 1796084183.5514982,
+    "seen": 1796108577.2863305,
+    "ast_hash": "adf268b6893bb36ad201e0eeaea0799c",
     "semantic_hash": ""
   },
   "src/spark/resources/tool_docs/_template.md": {
@@ -3342,9 +3342,9 @@
     "semantic_hash": ""
   },
   "src/spark/web/templates/chat.html": {
-    "mtime": 1796052112.0725138,
-    "seen": 1796066770.042393,
-    "ast_hash": "930bade729083d4dcbd7a8ac0f1cde3a",
+    "mtime": 1796084213.9708364,
+    "seen": 1796108577.2863305,
+    "ast_hash": "3e57037ada1d8bb3ca6efb63d9a4f888",
     "semantic_hash": ""
   },
   "src/spark/web/templates/conversations.html": {
@@ -3408,9 +3408,9 @@
     "semantic_hash": ""
   },
   "src/spark/web/templates/settings.html": {
-    "mtime": 1795761874.032225,
-    "seen": 1795787870.4646025,
-    "ast_hash": "c4307b1b6d249ed016dd75516735bad3",
+    "mtime": 1796082156.3059762,
+    "seen": 1796108577.2863305,
+    "ast_hash": "eb84134e1e58af72bba46a01c1c28339",
     "semantic_hash": ""
   },
   "src/spark/web/templates/skills.html": {
@@ -3546,9 +3546,9 @@
     "semantic_hash": ""
   },
   "tests/test_credit_metering_migration.py": {
-    "mtime": 1794821728.7063046,
-    "seen": 1794993833.7491727,
-    "ast_hash": "543561780f23b22d286c15d98b9e2e14",
+    "mtime": 1796098584.0456786,
+    "seen": 1796108577.285894,
+    "ast_hash": "63decdcaf9bf5e0a35a4fac1ca01a379",
     "semantic_hash": ""
   },
   "tests/test_identity_passwords.py": {
@@ -3792,9 +3792,9 @@
     "semantic_hash": ""
   },
   "tests/test_bootstrap_migration.py": {
-    "mtime": 1795053541.2263768,
-    "seen": 1795058750.3832536,
-    "ast_hash": "5bcd8a73ba0fbc0110bdcf0e461759a9",
+    "mtime": 1796098584.0435984,
+    "seen": 1796108577.285894,
+    "ast_hash": "40aa62de318aedbf42ab3dd84fad80ba",
     "semantic_hash": ""
   },
   "tests/test_bootstrap_settings.py": {
@@ -3816,9 +3816,9 @@
     "semantic_hash": ""
   },
   "tests/test_overlay_scope_migration.py": {
-    "mtime": 1795045124.4116051,
-    "seen": 1795058750.3832536,
-    "ast_hash": "31fbc8c273d5f1de590ca151a0f4481d",
+    "mtime": 1796098584.0498228,
+    "seen": 1796108577.285894,
+    "ast_hash": "bd2cc6f1b54e4bc078df0cafa252f8bf",
     "semantic_hash": ""
   },
   "tests/test_stream_drain.py": {
@@ -3978,9 +3978,9 @@
     "semantic_hash": ""
   },
   "tests/test_message_reasoning_migration.py": {
-    "mtime": 1795259143.763403,
-    "seen": 1795296686.9627738,
-    "ast_hash": "7acd4170777da491efa26c24ba1cb118",
+    "mtime": 1796098584.047711,
+    "seen": 1796108577.285894,
+    "ast_hash": "5214edc59fa83e2d238dad17628c6c67",
     "semantic_hash": ""
   },
   "tests/test_reasoning_display.py": {
@@ -4014,15 +4014,15 @@
     "semantic_hash": ""
   },
   "tests/test_navigation.py": {
-    "mtime": 1795587566.2024467,
-    "seen": 1795605802.0390573,
-    "ast_hash": "91bbe61438b10247144245c14466fd5e",
+    "mtime": 1796082156.3194835,
+    "seen": 1796108577.285894,
+    "ast_hash": "315c5b56aa71fd78e9713abb1bc867bd",
     "semantic_hash": ""
   },
   "tests/test_scheduler_mcp_oauth.py": {
-    "mtime": 1795302946.1104062,
-    "seen": 1795317807.7031348,
-    "ast_hash": "cc3fd7b7dd56c4dcb343e961eef5c917",
+    "mtime": 1796098584.0522695,
+    "seen": 1796108577.285894,
+    "ast_hash": "4b804c8aec8fffdd72da254f1fcb8026",
     "semantic_hash": ""
   },
   "src/spark/web/templates/_account_tabs.html": {
@@ -4260,9 +4260,9 @@
     "semantic_hash": ""
   },
   "src/spark/web/static/js/share.js": {
-    "mtime": 1796052112.0725138,
-    "seen": 1796066770.041853,
-    "ast_hash": "0146a01c1df48c230b041e3802881842",
+    "mtime": 1796082156.3032012,
+    "seen": 1796108577.285894,
+    "ast_hash": "0cb46e6195379634ac24ea2faa041ba0",
     "semantic_hash": ""
   },
   "src/spark/web/static/js/webauthn.js": {
@@ -4296,9 +4296,9 @@
     "semantic_hash": ""
   },
   "tests/test_conversation_sharing_migration.py": {
-    "mtime": 1795528742.8356292,
-    "seen": 1795569972.8526113,
-    "ast_hash": "02a0dce85c4a115d23d032cafde21afa",
+    "mtime": 1796098584.0456786,
+    "seen": 1796108577.285894,
+    "ast_hash": "a4f0ee808fd628a81b5a3eba714caf92",
     "semantic_hash": ""
   },
   "tests/test_conversation_sharing_personal.py": {
@@ -4428,9 +4428,9 @@
     "semantic_hash": ""
   },
   "src/spark/preview/kinds.py": {
-    "mtime": 1795651352.840233,
-    "seen": 1795659478.7336612,
-    "ast_hash": "1896415caa799957f59ef32008ed57c3",
+    "mtime": 1796084183.5503118,
+    "seen": 1796108577.2855427,
+    "ast_hash": "fe07601372a8108db8a5ad910b42da36",
     "semantic_hash": ""
   },
   "src/spark/preview/service.py": {
@@ -4482,9 +4482,9 @@
     "semantic_hash": ""
   },
   "src/spark/web/static/js/preview.js": {
-    "mtime": 1795651352.8560386,
-    "seen": 1795659478.7336612,
-    "ast_hash": "fa81fd52e3dba5721d3e39c3002b7090",
+    "mtime": 1796084183.567839,
+    "seen": 1796108577.285894,
+    "ast_hash": "5ac52e74d342e8618446052217c1ce0a",
     "semantic_hash": ""
   },
   "src/spark/web/static/js/preview_frame.js": {
@@ -4770,9 +4770,9 @@
     "semantic_hash": ""
   },
   "src/spark/files/titles.py": {
-    "mtime": 1795936490.8777049,
-    "seen": 1795940370.516623,
-    "ast_hash": "6b6b69b8584c263ff0b3b02e5710a96d",
+    "mtime": 1796084183.5494697,
+    "seen": 1796108577.2855427,
+    "ast_hash": "c0c522020276dd95bb99b0762b87f080",
     "semantic_hash": ""
   },
   "src/spark/migrations/versions/artefact_titles.py": {
@@ -4872,9 +4872,9 @@
     "semantic_hash": ""
   },
   "tests/test_artefact_titles_migration.py": {
-    "mtime": 1795651352.8838148,
-    "seen": 1795659478.7336612,
-    "ast_hash": "ffdd24b23408f52cdc314d9f4b189504",
+    "mtime": 1796098584.0423515,
+    "seen": 1796108577.285894,
+    "ast_hash": "dfdd7bbd1911c363479999c2dd5d12ac",
     "semantic_hash": ""
   },
   "tests/test_chart_tools.py": {
@@ -4944,9 +4944,9 @@
     "semantic_hash": ""
   },
   "tests/test_projects_migration.py": {
-    "mtime": 1795651709.048853,
-    "seen": 1795659478.734032,
-    "ast_hash": "e946dc98bb7b229a8c22fae08913fb5f",
+    "mtime": 1796098584.051472,
+    "seen": 1796108577.285894,
+    "ast_hash": "6b4443da3d1051b0ea200a7542ce917b",
     "semantic_hash": ""
   },
   "tests/test_projects_personal.py": {
@@ -5058,9 +5058,9 @@
     "semantic_hash": ""
   },
   "src/spark/web/static/js/sidecar.js": {
-    "mtime": 1795676404.6365778,
-    "seen": 1795695979.6207209,
-    "ast_hash": "6e64721f2f47121496849452b8c9d6cb",
+    "mtime": 1796084183.5684967,
+    "seen": 1796108577.285894,
+    "ast_hash": "b2a404d8765bea2df36596cd5f166ce9",
     "semantic_hash": ""
   },
   "tests/test_artefact_origins_db.py": {
@@ -5100,9 +5100,9 @@
     "semantic_hash": ""
   },
   "tests/test_project_cards_migration.py": {
-    "mtime": 1795666811.189995,
-    "seen": 1795695979.6207209,
-    "ast_hash": "15ce82efa1c643c131747ba2c424e6f2",
+    "mtime": 1796098584.0503018,
+    "seen": 1796108577.285894,
+    "ast_hash": "3b877a083df2838cca591e18fb4a520a",
     "semantic_hash": ""
   },
   "tests/test_project_cards_web.py": {
@@ -5448,9 +5448,9 @@
     "semantic_hash": ""
   },
   "src/spark/web/static/js/working_status.js": {
-    "mtime": 1795820386.716251,
-    "seen": 1795825385.1901538,
-    "ast_hash": "9b7b3fedc83abbdcfa7c0f768b6a0771",
+    "mtime": 1796084183.5701957,
+    "seen": 1796108577.285894,
+    "ast_hash": "e995b6979b7881aab03f3f542f3c144d",
     "semantic_hash": ""
   },
   "tests/test_chat_text_size_browser.py": {
@@ -5655,6 +5655,282 @@
     "mtime": 1796045826.9471166,
     "seen": 1796066770.042393,
     "ast_hash": "1e748e49549c4fff9c3573cd82d97553",
+    "semantic_hash": ""
+  },
+  "src/spark/buttons/__init__.py": {
+    "mtime": 1796082156.284861,
+    "seen": 1796108577.2855427,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "src/spark/buttons/classes.py": {
+    "mtime": 1796082156.2859855,
+    "seen": 1796108577.2855427,
+    "ast_hash": "1ad096601685e5c948652265ef1a5a65",
+    "semantic_hash": ""
+  },
+  "src/spark/buttons/clicks.py": {
+    "mtime": 1796082156.2869055,
+    "seen": 1796108577.2855427,
+    "ast_hash": "19d1a2e52ba2d1a4eb4cef45d099f806",
+    "semantic_hash": ""
+  },
+  "src/spark/buttons/definition.py": {
+    "mtime": 1796082156.2872233,
+    "seen": 1796108577.2855427,
+    "ast_hash": "38179dd791152a8d795cbd71ebf61cf5",
+    "semantic_hash": ""
+  },
+  "src/spark/buttons/note.py": {
+    "mtime": 1796082156.2880862,
+    "seen": 1796108577.2855427,
+    "ast_hash": "d16935acac09982693c8fed96118d598",
+    "semantic_hash": ""
+  },
+  "src/spark/buttons/runner.py": {
+    "mtime": 1796082156.2891665,
+    "seen": 1796108577.2855427,
+    "ast_hash": "d7e9ed43a9bbbb6eea60c311ce619891",
+    "semantic_hash": ""
+  },
+  "src/spark/buttons/store.py": {
+    "mtime": 1796082156.2909896,
+    "seen": 1796108577.2855427,
+    "ast_hash": "3fe26b4b246d28678b8cd9e44fc139fe",
+    "semantic_hash": ""
+  },
+  "src/spark/buttons/tool.py": {
+    "mtime": 1796082156.2921436,
+    "seen": 1796108577.2855427,
+    "ast_hash": "69316552499d2fdfa5e5572d58de14ad",
+    "semantic_hash": ""
+  },
+  "src/spark/migrations/versions/action_buttons.py": {
+    "mtime": 1796082156.2958474,
+    "seen": 1796108577.2855427,
+    "ast_hash": "dcece85c5082838b803e5538608eaa38",
+    "semantic_hash": ""
+  },
+  "src/spark/tables/__init__.py": {
+    "mtime": 1796084183.5535257,
+    "seen": 1796108577.2855427,
+    "ast_hash": "b39916e8ef0275565db196cb4864b1ba",
+    "semantic_hash": ""
+  },
+  "src/spark/tables/artefact.py": {
+    "mtime": 1796084183.5548656,
+    "seen": 1796108577.2855427,
+    "ast_hash": "f0692ccd168c49973ddffd6925fc53a1",
+    "semantic_hash": ""
+  },
+  "src/spark/tables/cells.py": {
+    "mtime": 1796084183.5548656,
+    "seen": 1796108577.2855427,
+    "ast_hash": "ddd231b11363d6d56e23f467fda3591f",
+    "semantic_hash": ""
+  },
+  "src/spark/tables/export.py": {
+    "mtime": 1796084183.555554,
+    "seen": 1796108577.2855427,
+    "ast_hash": "00a5ef317073a676b1803703e74080ed",
+    "semantic_hash": ""
+  },
+  "src/spark/tables/results.py": {
+    "mtime": 1796084183.5568957,
+    "seen": 1796108577.2855427,
+    "ast_hash": "ecfb98c0b41b87f10b2692450f655f08",
+    "semantic_hash": ""
+  },
+  "src/spark/tables/schema.py": {
+    "mtime": 1796084183.5575845,
+    "seen": 1796108577.2855427,
+    "ast_hash": "a570d1e2c644d1b4d024dc343e21969f",
+    "semantic_hash": ""
+  },
+  "src/spark/tables/snapshot.py": {
+    "mtime": 1796084183.558569,
+    "seen": 1796108577.2855427,
+    "ast_hash": "74f3fa8ee5e8746be81ca3ec98e5c2b5",
+    "semantic_hash": ""
+  },
+  "src/spark/tables/validate.py": {
+    "mtime": 1796084183.5596085,
+    "seen": 1796108577.2855427,
+    "ast_hash": "9d6e627ec0bc6ab97bc313250669bbdd",
+    "semantic_hash": ""
+  },
+  "src/spark/tables/view.py": {
+    "mtime": 1796084183.5603633,
+    "seen": 1796108577.2855427,
+    "ast_hash": "40b0fbc51314067ca3a4400d754c26d1",
+    "semantic_hash": ""
+  },
+  "src/spark/tools/tables.py": {
+    "mtime": 1796084183.5619822,
+    "seen": 1796108577.2855427,
+    "ast_hash": "b6220ad4b533004bd45ce9cf6ee0e4c9",
+    "semantic_hash": ""
+  },
+  "src/spark/web/endpoints/buttons.py": {
+    "mtime": 1796082156.2995567,
+    "seen": 1796108577.2855427,
+    "ast_hash": "5fc1156a4d1e11126f8176376df9de55",
+    "semantic_hash": ""
+  },
+  "src/spark/web/endpoints/tables.py": {
+    "mtime": 1796084183.564423,
+    "seen": 1796108577.285894,
+    "ast_hash": "638c6d28f50f76c367f03b56e5c1d494",
+    "semantic_hash": ""
+  },
+  "src/spark/web/static/js/buttons.js": {
+    "mtime": 1796082156.3015966,
+    "seen": 1796108577.285894,
+    "ast_hash": "36efe93e548ad5cf7061cbeb1ec60d81",
+    "semantic_hash": ""
+  },
+  "src/spark/web/static/js/tables.js": {
+    "mtime": 1796084183.5684967,
+    "seen": 1796108577.285894,
+    "ast_hash": "3772c8ed41d6ef843d288a2c86100af6",
+    "semantic_hash": ""
+  },
+  "tests/button_helpers.py": {
+    "mtime": 1796082156.3063402,
+    "seen": 1796108577.285894,
+    "ast_hash": "a01d1c8fa083f51f29e882b80e2e5ebf",
+    "semantic_hash": ""
+  },
+  "tests/test_button_classes.py": {
+    "mtime": 1796082156.3084726,
+    "seen": 1796108577.285894,
+    "ast_hash": "704499edd2926e773dc443ac6c04b189",
+    "semantic_hash": ""
+  },
+  "tests/test_button_clicks.py": {
+    "mtime": 1796082156.3101723,
+    "seen": 1796108577.285894,
+    "ast_hash": "dbefcd792f64f912812cf3209897bc88",
+    "semantic_hash": ""
+  },
+  "tests/test_button_definition.py": {
+    "mtime": 1796082156.3122032,
+    "seen": 1796108577.285894,
+    "ast_hash": "681187b47a3903d0f7de7ba443f4afb8",
+    "semantic_hash": ""
+  },
+  "tests/test_button_note.py": {
+    "mtime": 1796082156.3132346,
+    "seen": 1796108577.285894,
+    "ast_hash": "1f9f3d1f1e066bbf7d62641974c1f031",
+    "semantic_hash": ""
+  },
+  "tests/test_button_store.py": {
+    "mtime": 1796082156.3154235,
+    "seen": 1796108577.285894,
+    "ast_hash": "5b3b8c948bba73af57d727578ffe0db2",
+    "semantic_hash": ""
+  },
+  "tests/test_buttons_frontend.py": {
+    "mtime": 1796082156.3154235,
+    "seen": 1796108577.285894,
+    "ast_hash": "1fa10a3034a453c7a79c475ce8817988",
+    "semantic_hash": ""
+  },
+  "tests/test_buttons_migration.py": {
+    "mtime": 1796098584.0444195,
+    "seen": 1796108577.285894,
+    "ast_hash": "dea30b4e8b1178842ebdae86b16a5270",
+    "semantic_hash": ""
+  },
+  "tests/test_buttons_server.py": {
+    "mtime": 1796082156.3174543,
+    "seen": 1796108577.285894,
+    "ast_hash": "a4b75c375cf61f43d12b69205a3e26f6",
+    "semantic_hash": ""
+  },
+  "tests/test_buttons_web.py": {
+    "mtime": 1796082156.3174543,
+    "seen": 1796108577.285894,
+    "ast_hash": "46890d94ff02be02df1775b8382868ba",
+    "semantic_hash": ""
+  },
+  "tests/test_table_tools.py": {
+    "mtime": 1796084183.6559312,
+    "seen": 1796108577.285894,
+    "ast_hash": "08557ec1147195dbd3042b3179560df9",
+    "semantic_hash": ""
+  },
+  "tests/test_tables_browser.py": {
+    "mtime": 1796084183.6559312,
+    "seen": 1796108577.285894,
+    "ast_hash": "f94c4313171c415a7a02d1adbd0ce61d",
+    "semantic_hash": ""
+  },
+  "tests/test_tables_cells.py": {
+    "mtime": 1796084183.6576312,
+    "seen": 1796108577.285894,
+    "ast_hash": "12249ed5da66ef3992e54095c1b213b8",
+    "semantic_hash": ""
+  },
+  "tests/test_tables_definition.py": {
+    "mtime": 1796084183.6579726,
+    "seen": 1796108577.285894,
+    "ast_hash": "ddcc82eae4c125e49969fa62a3adfd2c",
+    "semantic_hash": ""
+  },
+  "tests/test_tables_frontend.py": {
+    "mtime": 1796084183.6587481,
+    "seen": 1796108577.285894,
+    "ast_hash": "6c5af80c6ae67e83fceffe4d7653f797",
+    "semantic_hash": ""
+  },
+  "tests/test_tables_sources.py": {
+    "mtime": 1796084183.6587481,
+    "seen": 1796108577.285894,
+    "ast_hash": "951d0866b16de19edd523b5f060b7394",
+    "semantic_hash": ""
+  },
+  "tests/test_tables_view.py": {
+    "mtime": 1796084183.6600065,
+    "seen": 1796108577.285894,
+    "ast_hash": "34a7c90921816da30bf46a9a2e1aec72",
+    "semantic_hash": ""
+  },
+  "tests/test_tables_web.py": {
+    "mtime": 1796084183.6600065,
+    "seen": 1796108577.285894,
+    "ast_hash": "f474e0b7c5d025241659530ba47937b5",
+    "semantic_hash": ""
+  },
+  "docs/buttons.md": {
+    "mtime": 1796082156.2839415,
+    "seen": 1796108577.285894,
+    "ast_hash": "1a0e07d5200be4cc1f87a67755c9144f",
+    "semantic_hash": ""
+  },
+  "docs/tables.md": {
+    "mtime": 1796084183.5466523,
+    "seen": 1796108577.285894,
+    "ast_hash": "5c374790ac916d9a7d57ba3c9f4ef8ed",
+    "semantic_hash": ""
+  },
+  "src/spark/resources/tool_docs/add_buttons.md": {
+    "mtime": 1796082156.2970977,
+    "seen": 1796108577.2863305,
+    "ast_hash": "fa3b4b13b9e3c5c6a4be2ae38fe9d8cd",
+    "semantic_hash": ""
+  },
+  "src/spark/resources/tool_docs/create_table.md": {
+    "mtime": 1796084183.552834,
+    "seen": 1796108577.2863305,
+    "ast_hash": "8392e63ae4ea7792fae9ce228a560bf6",
+    "semantic_hash": ""
+  },
+  "src/spark/web/templates/button_tools.html": {
+    "mtime": 1796082156.3039453,
+    "seen": 1796108577.2863305,
+    "ast_hash": "146cf542a230f60dcc4cb935a46bb69c",
     "semantic_hash": ""
   }
 }
