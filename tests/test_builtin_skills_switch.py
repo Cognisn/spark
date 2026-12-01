@@ -34,7 +34,7 @@ from tests.web_helpers import sign_in
 
 KEY = "skills.disabled_builtin"
 BUNDLED = Path(spark.__file__).parent / "resources" / "skills"
-NAMES = {"charts", "mermaid-diagrams", "projects"}
+NAMES = {"charts", "mermaid-diagrams", "projects", "tables-and-buttons"}
 
 
 class Source:

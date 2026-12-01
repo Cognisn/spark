@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A built-in tables-and-buttons skill (TB14).** Spark now carries a fourth built-in skill, `tables-and-buttons`, bundled read-only beside `charts`, `mermaid-diagrams` and `projects`, available in both modes to every user and following the administrator's switch for built-in skills. It teaches the table definition with an example for every cell type, filling rows from a tool result (with the field mapping), a file or inline, both kinds of button (in a table row and under a reply), which tools buttons may run (read and write, never destructive) and what a refusal means, toggles and the list toggle for KVASIR tags, open buttons, bulk buttons and their confirmation, when to offer reply buttons rather than asking in text and multi-select sets, a worked document review and coding table, the limits, and titles (short and specific, no file extension, never "Untitled"). The coverage test now fails on any table definition field, cell type, format key, source field, button definition field or `create_table` and `add_buttons` parameter the skill does not name, every example is checked by the validators Spark uses, and the `charts` skill points to the new skill for tabular data.
+
 ## [0.3.0rc93] - 2026-12-01
 
 ### Added
