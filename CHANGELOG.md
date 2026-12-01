@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc93] - 2026-12-01
+
 ### Added
 
 - **Buttons in tables.** `create_table` now takes the `buttons` cell type: a buttons column holds one or more button definitions as `add_buttons` takes them (action, toggle and open buttons), whose arguments take values from other columns of the row with `{"$column": "<name>"}`, hidden columns included, with an optional `export` (`omit`, or `state` to download the labels of its toggles that are on) and `tags_column` (a shown tags column the toggles refresh). `table_buttons` are action buttons over several rows: the argument named by `targets` is filled with a column's values from the rows chosen, and `scopes` says whether the user may tick rows, take the current view or take all rows. The buttons are checked through the buttons validator with the tools the sender has in the conversation and the button policy, then every row gets its own saved buttons with that row's values, checked again against each tool's schema, in one button set of the conversation; a row with no value for a column a button uses has no such button, and the model is told. A table with buttons has at most 500 rows, 12 buttons a cell and 3,000 buttons in all; a buttons column cannot be sorted or filtered, and is never filled from a source. The stored table keeps the set's id and each row's button ids, never a call. The tool reaches the sender's tools through the tool configuration key `spark.tables.buttons.TOOLS_KEY`; without it a buttons column is refused with a reason.
