@@ -1,4 +1,4 @@
-"""The built-in skills: charts, mermaid-diagrams and projects (PC21, PC5).
+"""The built-in skills: charts, mermaid-diagrams, projects and tables-and-buttons (PC21, TB14).
 
 They ship read-only in the package, are available in both modes to every user, and
 teach the chosen model how to use the chart, diagram, document and project tools.
@@ -9,8 +9,12 @@ teach the chosen model how to use the chart, diagram, document and project tools
   entry from the skill's text and the checker must report it.
 * Every JSON example in the chart skill is a whole ``create_chart`` input that SPARK
   accepts, so an example can never drift from the definition.
-* The trigger tests check that the skills load for prompts that ask for a chart, a diagram
-  or a project, through the same listing, ``use_skill`` and ``/skill`` trigger the chat uses.
+* The tables-and-buttons skill is read against the table schema
+  (:func:`spark.tables.schema.describe`), the button definition
+  (:data:`spark.buttons.definition.INPUT_SCHEMA`) and the parameters of ``create_table`` and
+  ``add_buttons``; every table or button example is checked by the validators SPARK uses.
+* The trigger tests check that the skills load for prompts that ask for a chart, a diagram,
+  a project, a table or buttons, through the same listing, ``use_skill`` and ``/skill`` trigger the chat uses.
 """
 
 from __future__ import annotations
@@ -24,6 +28,10 @@ from typing import Any
 import pytest
 
 import spark
+from spark.buttons import classes as button_classes
+from spark.buttons import tool as buttons_tool
+from spark.buttons.definition import INPUT_SCHEMA as BUTTON_INPUT
+from spark.buttons.definition import validate as validate_buttons
 from spark.charts import schema
 from spark.charts.artefact import diagram_source
 from spark.charts.validate import FileData, prepare, validate
@@ -32,13 +40,20 @@ from spark.skills.manager import SkillsManager
 from spark.skills.session import TurnSkills
 from spark.skills.source import SparkSkillSource
 from spark.skills.trigger import apply_skill_trigger
+from spark.tables import schema as table_schema
+from spark.tables.buttons import plan as plan_table_buttons
+from spark.tables.snapshot import coerce_rows
+from spark.tables.validate import InlineRows
+from spark.tables.validate import validate as validate_table
 from spark.tools import charts as charts_tool
 from spark.tools import diagrams as diagrams_tool
 from spark.tools import document_creation
 from spark.tools import projects as projects_tool
+from spark.tools import tables as tables_tool
+from tests.test_tables_buttons import POLICY, TOOLS
 
 BUNDLED = Path(spark.__file__).parent / "resources" / "skills"
-NAMES = ("charts", "mermaid-diagrams", "projects")
+NAMES = ("charts", "mermaid-diagrams", "projects", "tables-and-buttons")
 DOCUMENT_TOOLS = ("create_word", "create_excel", "create_powerpoint", "create_pdf")
 
 
@@ -72,6 +87,20 @@ def properties(schema_: dict[str, Any]) -> set[str]:
         found.add(key)
         if isinstance(sub, dict):
             found |= properties(sub)
+    return found
+
+
+def schema_names(schema_: dict[str, Any]) -> set[str]:
+    """Every property name in an input schema, following the properties of list items too
+    (``buttons`` and ``columns`` hold their fields under ``items``)."""
+    found: set[str] = set()
+    for key, sub in (schema_.get("properties") or {}).items():
+        found.add(key)
+        if isinstance(sub, dict):
+            found |= schema_names(sub)
+    items = schema_.get("items")
+    if isinstance(items, dict):
+        found |= schema_names(items)
     return found
 
 
@@ -111,6 +140,35 @@ def project_entries() -> set[str]:
     return entries
 
 
+def table_entries() -> set[str]:
+    """Every table definition field, cell type, format key, source field and button shape
+    the skill must name, read from :func:`spark.tables.schema.describe`."""
+    described = table_schema.describe()
+    entries = set(described["fields"]) | set(described["column_fields"])
+    entries |= set(described["cell_types"]) | set(described["date_styles"])
+    for kind in described["cell_types"].values():
+        entries |= set(kind["format"])
+    entries |= set(described["sources"]["file"]) | set(described["sources"]["tool_result"])
+    buttons = described["buttons"]
+    entries |= set(buttons["kinds"]) | set(buttons["export"])
+    entries |= set(buttons["table_buttons"]["fields"]) | set(buttons["table_buttons"]["scopes"])
+    return entries
+
+
+def create_table_entries() -> set[str]:
+    tool = tool_by_name(tables_tool.get_tools(), "create_table")
+    return {"create_table"} | schema_names(tool["inputSchema"])
+
+
+def button_entries() -> set[str]:
+    """Every field of the button definition and of ``add_buttons``, and the reply set."""
+    return {buttons_tool.TOOL_NAME, "reply"} | schema_names(BUTTON_INPUT)
+
+
+def table_corpus() -> str:
+    return corpus("tables-and-buttons")
+
+
 MERMAID_TYPES = (
     "flowchart",
     "sequenceDiagram",
@@ -136,7 +194,7 @@ def manager(tmp_path: Path) -> SkillsManager:
 
 
 class TestShipped:
-    def test_the_three_skills_are_bundled_and_valid(self, manager: SkillsManager) -> None:
+    def test_the_skills_are_bundled_and_valid(self, manager: SkillsManager) -> None:
         listed = {s["name"]: s for s in manager.list_skills()}
         for name in NAMES:
             assert name in listed, name
@@ -220,6 +278,29 @@ class TestCoverage:
     def test_every_project_tool_and_parameter_is_named(self) -> None:
         assert missing(corpus("projects"), project_entries()) == []
 
+    def test_every_table_field_cell_type_format_and_source_is_named(self) -> None:
+        assert missing(table_corpus(), table_entries()) == []
+
+    def test_every_create_table_parameter_is_named(self) -> None:
+        assert missing(table_corpus(), create_table_entries()) == []
+
+    def test_every_button_definition_field_and_add_buttons_parameter_is_named(self) -> None:
+        assert missing(table_corpus(), button_entries()) == []
+
+    def test_every_cell_type_has_its_own_section_in_the_cell_type_reference(self) -> None:
+        text = skill_text("tables-and-buttons")["references/cell-types.md"]
+        for kind in table_schema.CELL_TYPES:
+            assert f"### `{kind}`" in text, kind
+
+    def test_the_table_limits_are_stated(self) -> None:
+        text = skill_text("tables-and-buttons")["references/limits.md"]
+        absent = [
+            f"{k}={v}"
+            for k, v in table_schema.describe()["limits"].items()
+            if f"{v:,}" not in text and str(v) not in text
+        ]
+        assert absent == []
+
     def test_every_limit_is_stated(self) -> None:
         text = skill_text("charts")["references/definition.md"]
         absent = [
@@ -263,6 +344,25 @@ class TestCoverage:
         ):
             assert phrase in text, phrase
 
+    def test_the_tables_skill_teaches_titles_replies_and_refusals(self) -> None:
+        text = table_corpus()
+        assert "no file extension" in text and "Untitled" in text
+        for phrase in (
+            "read and write",
+            "never destructive",
+            "multi_select",
+            "rather than asking",
+            "This changes",
+            "$column",
+            "KVASIR",
+            "refused",
+        ):
+            assert phrase in text, phrase
+
+    def test_the_charts_skill_points_to_the_tables_skill_for_tabular_data(self) -> None:
+        text = skill_text("charts")["SKILL.md"]
+        assert "tables-and-buttons" in text and "create_table" in text
+
     def test_the_mermaid_skill_states_the_diagram_rules(self) -> None:
         text = corpus("mermaid-diagrams")
         for phrase in ("%%{", "20,000", "strict", "Mermaid rather than a chart"):
@@ -284,12 +384,42 @@ class TestCoverage:
         text = skill_text("charts")["references/documents.md"].replace("`page_size`", "size")
         assert missing(text, document_entries()) == ["page_size"]
 
+    def test_mutation_the_check_reports_a_removed_table_field(self) -> None:
+        text = table_corpus().replace("`tags_column`", "tags column")
+        assert missing(text, table_entries() | create_table_entries()) == ["tags_column"]
+
+    def test_mutation_the_check_reports_a_removed_cell_type(self) -> None:
+        text = table_corpus().replace("`datetime`", "datetime")
+        assert "datetime" in missing(text, table_entries())
+
+    def test_mutation_the_check_reports_a_removed_button_field(self) -> None:
+        text = table_corpus().replace("`list_argument`", "list argument")
+        assert missing(text, button_entries()) == ["list_argument"]
+
+    def test_mutation_the_check_reports_a_removed_scope(self) -> None:
+        text = table_corpus().replace("`view`", "view")
+        assert "view" in missing(text, table_entries())
+
     def test_mutation_the_check_reports_a_removed_diagram_parameter(self) -> None:
         text = corpus("mermaid-diagrams").replace("`caption`", "caption")
         assert missing(text, diagram_entries()) == ["caption"]
 
 
 # -- The examples are accepted by SPARK -------------------------------------------------
+
+
+def synthetic_row(spec: Any) -> list[Any]:
+    """One row of invented values for a definition whose rows come from elsewhere."""
+    values = {
+        "text": "doc-1",
+        "number": 1,
+        "date": "2026-01-01",
+        "datetime": "2026-01-01T00:00:00Z",
+        "boolean": True,
+        "tags": ["draft"],
+        "buttons": None,
+    }
+    return [values[c.type] for c in spec.columns]
 
 
 def json_blocks(text: str) -> Iterator[dict[str, Any]]:
@@ -320,6 +450,57 @@ class TestExamples:
                 if not isinstance(spec.data, FileData):
                     prepare(spec, spec.data)
                 require_title(block["title"])
+
+    def test_every_table_example_is_accepted_and_its_buttons_plan(self) -> None:
+        checked = 0
+        for text in skill_text("tables-and-buttons").values():
+            for block in json_blocks(text):
+                if "definition" not in block:
+                    continue
+                require_title(block["title"])
+                assert not block["title"].lower().startswith("untitled")
+                spec = validate_table(block["definition"])
+                rows = (
+                    [list(r) for r in spec.source.rows]
+                    if isinstance(spec.source, InlineRows)
+                    else [synthetic_row(spec)]
+                )
+                coerced, _, _ = coerce_rows(spec.columns, rows)
+                plan_table_buttons(spec, coerced, TOOLS, POLICY)
+                checked += 1
+        assert checked >= 8
+
+    def test_every_table_cell_type_appears_in_an_accepted_example(self) -> None:
+        seen: set[str] = set()
+        for text in skill_text("tables-and-buttons").values():
+            for block in json_blocks(text):
+                if "definition" in block:
+                    seen |= {c.type for c in validate_table(block["definition"]).columns}
+        assert seen == set(table_schema.CELL_TYPES)
+
+    def test_every_add_buttons_example_is_accepted(self) -> None:
+        checked = 0
+        kinds: set[str] = set()
+        for text in skill_text("tables-and-buttons").values():
+            for block in json_blocks(text):
+                if "definition" in block or not ({"buttons", "reply"} & set(block)):
+                    continue
+                if "refused" in json.dumps(block).lower():
+                    continue
+                spec = validate_buttons(block, TOOLS, POLICY)
+                kinds |= {b.kind for b in spec.buttons}
+                kinds |= {"reply"} if spec.reply is not None else set()
+                checked += 1
+        assert checked >= 4
+        assert kinds == {"action", "toggle", "open", "reply"}
+
+    def test_the_destructive_example_is_marked_refused_and_is_refused(self) -> None:
+        text = skill_text("tables-and-buttons")["references/buttons.md"]
+        blocks = [b for b in json_blocks(text) if "refused" in json.dumps(b).lower()]
+        assert blocks
+        for block in blocks:
+            with pytest.raises(Exception, match="destructive|class"):
+                validate_buttons(block, TOOLS, button_classes.policy({}, []))
 
     def test_the_diagram_examples_are_accepted_as_source(self) -> None:
         blocks = re.findall(r"```mermaid\n(.*?)```", corpus("mermaid-diagrams"), flags=re.DOTALL)
@@ -360,6 +541,12 @@ PROMPTS = {
     "charts": ("draw a chart of monthly sales", "plot these figures as a bar chart"),
     "mermaid-diagrams": ("draw a flowchart of the sign-in steps", "make a Mermaid diagram"),
     "projects": ("should this be a project?", "set up a project for my thesis"),
+    "tables-and-buttons": (
+        "show these documents in a table",
+        "give me a list with buttons to choose from",
+        "let me review and tag these documents",
+        "offer me options to choose",
+    ),
 }
 
 
@@ -374,9 +561,7 @@ class TestTriggers:
                 words = {w for w in re.findall(r"[a-z]+", prompt) if len(w) > 4}
                 assert words & set(re.findall(r"[a-z]+", description)), (name, prompt)
 
-    def test_the_listing_offers_the_three_skills_to_the_model(
-        self, source: SparkSkillSource
-    ) -> None:
+    def test_the_listing_offers_every_skill_to_the_model(self, source: SparkSkillSource) -> None:
         turn = TurnSkills(source)
         try:
             listed = turn.listed()
@@ -398,6 +583,7 @@ class TestTriggers:
             system = turn.system("You are SPARK.")
             assert '<skill name="charts"' in system and "create_chart" in system
             assert "create_diagram" in system and "suggest_project" in system
+            assert "create_table" in system and "add_buttons" in system
         finally:
             turn.close()
 

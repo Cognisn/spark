@@ -343,15 +343,16 @@ user is offered only the skills they have turned on, globally and for the conver
 
 ### Built-in skills
 
-Spark carries three skills of its own, so the model you have chosen knows how to use the chart, diagram and project tools. They are bundled in the package, read-only and updated with each release. They are available in personal and server mode, to every user.
+Spark carries four skills of its own, so the model you have chosen knows how to use the chart, diagram, project, table and button tools. They are bundled in the package, read-only and updated with each release. They are available in personal and server mode, to every user.
 
 | Skill | What it teaches the model |
 |---|---|
 | `charts` | When a chart helps, how to choose among the twelve types, the whole chart definition with a worked example for every type, reading data from a CSV or Excel file of the conversation, limits, and titles and captions. It also holds the title guidance for the document tools (`create_word`, `create_excel`, `create_powerpoint`, `create_pdf`). |
 | `mermaid-diagrams` | The Mermaid diagram types, the mistakes that most often break a diagram, when to draw a diagram rather than a chart, and `create_diagram`. |
 | `projects` | When to suggest a project (instructions you keep repeating, the same files across conversations, one subject over several chats), how to draft its name, description and instructions, when to create one directly and when to suggest, how update and move cards work, and never pressing a suggestion after you dismiss it. |
+| `tables-and-buttons` | How to make a table with `create_table` (a column per cell type, rows filled from a tool result, a file or inline), how to put buttons in its rows or under a reply with `add_buttons` (action, toggle, open, bulk and reply buttons), which tools buttons may run (read and write, never destructive), the list toggle for KVASIR tags, when to offer reply buttons rather than asking in text, a worked document review and coding table, and titles. |
 
-The model sees each skill's one-line description in every conversation and loads the full skill when your request matches it, for example when you ask for a chart, a diagram or a project. You can also load one yourself by starting a message with `/charts`, `/mermaid-diagrams` or `/projects`.
+The model sees each skill's one-line description in every conversation and loads the full skill when your request matches it, for example when you ask for a chart, a diagram, a project, a table or buttons. You can also load one yourself by starting a message with `/charts`, `/mermaid-diagrams`, `/projects` or `/tables-and-buttons`.
 
 Built-in skills cannot be edited or deleted, and a skill you import or create with the name of a built-in skill is refused (a built-in skill always wins its name). Like any skill, each user can turn a built-in skill off for themselves, globally or for a conversation, on the skills page.
 

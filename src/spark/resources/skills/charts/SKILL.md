@@ -12,6 +12,7 @@ SPARK draws charts for you. You never write ECharts options, JavaScript or HTML:
 
 - Use a chart when the user asks for one, or when a pattern is easier to see than to read: change over time, a comparison across categories, parts of a whole, a relationship between two numbers, a flow, a network.
 - Do not chart one or two numbers, or data with no pattern to show. A sentence or a table is better.
+- For rows the user will look up, sort, filter or download (lists of results or documents, a spreadsheet's rows), use a table instead: see the `tables-and-buttons` skill and `create_table`.
 - For steps, structure, or time as a plan (not numbers), use a diagram instead: see the `mermaid-diagrams` skill and `create_diagram`.
 - Ask only when you cannot tell which numbers to chart. Otherwise choose sensibly and say what you chose.
 

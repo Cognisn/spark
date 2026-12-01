@@ -1,7 +1,7 @@
 """The built-in skills and the administrator's switch on the live stack (wave 32, kick-off
 scope 4; PC21).
 
-The three built-in skills (charts, mermaid-diagrams, projects) are offered to every
+The four built-in skills (charts, mermaid-diagrams, projects, tables-and-buttons) are offered to every
 user's model and load with ``use_skill``. An administrator switches one off for the
 instance on web; it is then listed as off and offered to nobody, on either replica,
 and ``use_skill`` cannot load it; switched on again it is offered once more. A user
@@ -30,7 +30,7 @@ from tests.live.live_helpers import (
 
 pytestmark = [pytest.mark.integration, pytest.mark.timeout(900)]
 
-BUILT_IN = ("charts", "mermaid-diagrams", "projects")
+BUILT_IN = ("charts", "mermaid-diagrams", "projects", "tables-and-buttons")
 SETTING = "skills.disabled_builtin"
 
 
@@ -60,7 +60,7 @@ def _offered(stack: Stack, person: Person, conv: int) -> str:
 def test_the_built_in_skills_are_offered_and_load(
     stack: Stack, user: Person, model_id: str
 ) -> None:
-    """PC21: every user sees the three built-in skills, read-only, and their model is
+    """PC21: every user sees the four built-in skills, read-only, and their model is
     offered each; use_skill loads the charts skill's instructions."""
     listed = {s["name"]: s for s in _listed(user)["skills"]}
     for name in BUILT_IN:
