@@ -42,7 +42,7 @@ sequenceDiagram
     CM->>CM: Store user message
     CM->>CM: Index in vector store
     CM->>CM: Retrieve RAG context
-    CM->>CM: Build system instructions
+    CM->>CM: Build system instructions and turn context
     CM->>LLM: invoke_model()
     LLM-->>SSE: Stream text tokens
 
@@ -71,6 +71,19 @@ When the model requests tool use, Spark enters a tool execution loop:
 5. The model either requests more tools or returns a text response
 
 The loop is bounded by `max_tool_iterations` (default: 25) to prevent runaway tool use.
+
+### What each model call sends, and prompt caching
+
+Each call of a turn sends, in this order:
+
+1. **The tools** offered to the turn.
+2. **The system prompt**: identity and capabilities, the untrusted-content and turn context instructions, global, project and conversation instructions, tool notes, then the skills listing and any loaded skills. It holds nothing that changes from turn to turn, so it is the same on every call while the conversation's instructions, project, skills and settings are.
+3. **The history**: the stored messages, tool calls and tool results.
+4. **The turn context**: a `<spark-turn-context id="...">` block that ends the latest user message. SPARK adds it on every call of a turn and never stores it. It holds the current date and time, the files the turn carries (by id), the button clicks since the last turn, the context retrieved from this and linked or project conversations (passages from other people wrapped as untrusted content, as before) and the knowledge graph block. It opens by saying SPARK added it and it is not the user's message, and the system prompt tells the model the same; the id is the turn's, and delimiter syntax inside it is neutralised so it cannot end the block early.
+
+With prompt caching on (see [Configuration](configuration.md#prompt-caching)), cache breakpoints follow the tools, the system prompt and the history, and a second history breakpoint marks where the previous call's history ended (four at most, the limit of Bedrock and Anthropic; three on Amazon Nova, which takes none after its tools). Everything before the turn context is then a prefix that the next call of the tool loop, and the next turn, send again unchanged: each call reads it from the cache and pays full price only for the newest tool results and the turn context. This works the same without the provider looking back from the last breakpoint. The prefix is written again, once, when it changes: a skill loaded during a turn, a project move, a change to the instructions, tools or settings, a compaction, or a pause longer than the provider's cache lifetime (five minutes by default). A conversation with **Max history messages** set sends a sliding window of its history, whose start moves every turn, so its history is not read back from the cache.
+
+With prompt caching off, or on a model the catalogue lists without it, no breakpoints are sent; the order above is the same.
 
 ## Context Compaction
 
@@ -124,7 +137,7 @@ Each conversation maintains a vector index of all messages, tool calls, and tool
 1. Encodes the message using the embedding model (all-MiniLM-L6-v2)
 2. Searches the current conversation's vector index (and linked conversations)
 3. Retrieves the top-k most relevant context items above the similarity threshold
-4. Injects the retrieved context into the system prompt
+4. Adds the retrieved context to the turn context, after the cached prompt (see [What each model call sends](#what-each-model-call-sends-and-prompt-caching))
 
 ### Per-Conversation RAG Settings
 

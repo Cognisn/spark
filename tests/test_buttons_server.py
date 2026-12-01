@@ -28,7 +28,14 @@ from spark.buttons import classes, clicks, note, store
 from spark.buttons.tool import parse_line
 from spark.identity import audit as spark_audit
 from spark.mode import Mode
-from tests.button_helpers import KVASIR_CLASSES, Kvasir, Script, kvasir_manager, system_text
+from tests.button_helpers import (
+    KVASIR_CLASSES,
+    Kvasir,
+    Script,
+    kvasir_manager,
+    system_text,
+    turn_context_text,
+)
 from tests.test_user_scoping_web import client, host, server_db  # noqa: F401
 
 pytestmark = pytest.mark.postgres
@@ -312,7 +319,8 @@ def test_reply_choices_and_the_note(team: dict[str, Any]) -> None:
     assert seen["locked"] and seen["chosen"] == ["no"] and not seen["chosen_by_me"]
     assert events(team, spark_audit.BUTTON_REPLY_CHOSEN)
     send(team, "cora", "No")
-    system = system_text(team["script"].requests[-1])
+    system = turn_context_text(team["script"].requests[-1])
+    assert note.HEADING not in system_text(team["script"].requests[-1])
     assert note.HEADING in system
     assert '- The user turned "Relevant" on (update_document_tags) on doc-1: done.' in system
     assert '- The user chose the reply option "No" (id no).' in system
@@ -322,7 +330,8 @@ def test_another_members_click_is_named_as_such(team: dict[str, Any]) -> None:
     view = add(team, buttons=[READ_TAGS])
     assert click(team, "vic", ids(view)[0]).json()["status"] == "done"
     send(team, "ada", "What did they look at?")
-    system = system_text(team["script"].requests[-1])
+    system = turn_context_text(team["script"].requests[-1])
+    assert note.HEADING not in system_text(team["script"].requests[-1])
     assert '- Another member clicked "Show tags" (get_document_tags) on doc-2: done.' in system
 
 

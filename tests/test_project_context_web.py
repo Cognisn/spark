@@ -22,6 +22,7 @@ from conduit import ModelRequest
 from conduit.providers.stub import StubTurn
 from fastapi.testclient import TestClient
 
+from tests.button_helpers import turn_context_text
 from tests.test_conversation_sharing_web import FETCH, Person, Script, install_runtime
 from tests.test_projects_web import (  # noqa: F401
     add_member,
@@ -39,14 +40,16 @@ SAID = "The tide tables for the survey say high water is at noon on Tuesday."
 
 
 class Recording(Script):
-    """The stub's answers, recording each request's system prompt."""
+    """The stub's answers, recording each request's system prompt and turn context."""
 
     def __init__(self) -> None:
         super().__init__()
         self.systems: list[str] = []
+        self.contexts: list[str] = []
 
     def __call__(self, request: ModelRequest, index: int) -> StubTurn:
         self.systems.append(str(request.system or ""))
+        self.contexts.append(turn_context_text(request))
         return super().__call__(request, index)
 
 
@@ -70,8 +73,9 @@ def send(who: Person, cid: int, text: str) -> None:
 
 
 def heard(script: Recording) -> str:
-    assert script.systems
-    return script.systems[-1]
+    """The retrieved context of the latest call: its turn context."""
+    assert script.contexts
+    return script.contexts[-1]
 
 
 def test_a_sibling_passage_reaches_only_those_who_may_read_it(
@@ -86,6 +90,7 @@ def test_a_sibling_passage_reaches_only_those_who_may_read_it(
     assert 'from the project conversation "Tide planning"' in system
     assert "high water is at noon" in system
     assert system.index("<untrusted-content") < system.index("high water is at noon on Tuesday")
+    assert "high water is at noon" not in script.systems[-1]
 
     # Pat (project only) reads none of the others' conversations.
     pats = with_retrieval(people["pat"], plan["plan"], "Pat's notes")

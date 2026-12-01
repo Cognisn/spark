@@ -22,7 +22,15 @@ from conduit.providers.stub import StubToolCall, StubTurn
 
 from spark.mcp_integration.manager import MCPManager, MCPServerConfig
 
-__all__ = ["KVASIR_CLASSES", "Kvasir", "KvasirClient", "Script", "kvasir_manager", "system_text"]
+__all__ = [
+    "KVASIR_CLASSES",
+    "Kvasir",
+    "KvasirClient",
+    "Script",
+    "kvasir_manager",
+    "system_text",
+    "turn_context_text",
+]
 
 #: The classes an administrator gives KVASIR's tools for buttons.
 KVASIR_CLASSES = {
@@ -131,6 +139,14 @@ def kvasir_manager(kvasir: Kvasir, url: str = "https://kvasir.example.com/mcp") 
 
 def system_text(request: ModelRequest) -> str:
     return "\n".join(str(getattr(block, "text", block)) for block in request.system)
+
+
+def turn_context_text(request: ModelRequest) -> str:
+    """The turn context the request's last user message ends with ("" when none)."""
+    from spark.core.conversation_manager import TURN_CONTEXT_TAG
+
+    text = str(getattr(request.messages[-1].content[-1], "text", ""))
+    return text if text.startswith(f"<{TURN_CONTEXT_TAG}") else ""
 
 
 class Script:

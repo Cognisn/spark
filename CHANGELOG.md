@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Prompt caching covers the conversation's history, and the system prompt stays the same from turn to turn.** With prompt caching on, every model call now places cache breakpoints after its history as well as after the tools and the system prompt: one at the end of the history and one where the previous call's history ended, four at most (three on Amazon Nova). Each call of a tool loop, and each later turn, reads what the call before it sent from the cache instead of sending the whole history, tool results included, as uncached input. What changed every turn inside the system prompt (the date and time, the retrieved context, the knowledge graph block, the attached files line and the button click note) moves to a turn context block that ends the latest user message, after the cached part: framed as added by SPARK and not the user's words, with the same content and untrusted-content marking as before, never stored. The order is the same with caching off or on a model without it, which then gets no breakpoints. Chat turns, scheduled actions, sub-agents, debates and panels all cache this way; compaction and knowledge extraction calls are unchanged. On a synthetic two-turn investigation of six tool calls, simulated through conduit's Bedrock mapping, uncached input falls from 97,412 to 1,184 tokens.
+
 ## [0.3.0rc94] - 2026-12-01
 
 ### Added

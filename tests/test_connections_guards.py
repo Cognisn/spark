@@ -12,7 +12,11 @@ from conduit import ResidencyPolicy, ResidencyScope
 
 from spark import mode
 from spark.connections import Connection, ConnectionRuntime
-from spark.core.conversation_manager import ConnectionNotAssigned, ConversationManager
+from spark.core.conversation_manager import (
+    TURN_CONTEXT_TAG,
+    ConnectionNotAssigned,
+    ConversationManager,
+)
 from spark.database import conversations
 from spark.database.connections import Assignment
 from spark.identity.permissions import ADMIN_CONNECTIONS, SETTINGS_INSTANCE
@@ -45,6 +49,11 @@ def _turn(sync_db: Any, runtime: ConnectionRuntime, **kwargs: Any) -> dict[str, 
     cid = sync_db.call(conversations.create_conversation, "Ada's", MODEL, ADA)
     sync_db.call(conversations.update_conversation, cid, ADA, memory_enabled=0, rag_enabled=0)
     result: dict[str, Any] = mgr.send_message(cid, "hello", ADA, tools=[], **kwargs)
+    # The echo stub repeats every text of the last user message: the message, then the
+    # turn context SPARK adds after it. The echoed message is the turn's answer here.
+    echoed, marker, _ = str(result["content"]).partition(f"<{TURN_CONTEXT_TAG}")
+    if marker:
+        result["content"] = echoed
     return result
 
 

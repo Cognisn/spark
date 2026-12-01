@@ -82,5 +82,6 @@ def test_build_query_and_link_pooling(db) -> None:
     llm = FakeModels(stub)
     mgr = ConversationManager(db, llm, max_tool_iterations=5)
     mgr.send_message(other, "what do we know about spark?", "u1")
-    assert "## Knowledge Graph Context" in stub.last_system
-    assert "Cognisn" in stub.last_system
+    assert "## Knowledge Graph Context" in stub.last_turn_context
+    assert "## Knowledge Graph Context" not in str(stub.last_system)
+    assert "Cognisn" in stub.last_turn_context
