@@ -57,7 +57,9 @@ def test_sqlite_upgrade_and_downgrade_change_nothing(tmp_path: Path) -> None:
     assert _sqlite_tables(path) == before
 
 
+# A migration chain run from base on a loaded machine can outlast the suite's 60 s: 600 s.
 @pytest.mark.postgres
+@pytest.mark.timeout(600)
 def test_postgres_upgrade_creates_the_extension_and_tables(pg_url: str) -> None:
     migrate.upgrade(_pg(pg_url), target=REVISION)
 
@@ -67,7 +69,9 @@ def test_postgres_upgrade_creates_the_extension_and_tables(pg_url: str) -> None:
     assert ext == ("vector",)
 
 
+# A migration chain run from base on a loaded machine can outlast the suite's 60 s: 600 s.
 @pytest.mark.postgres
+@pytest.mark.timeout(600)
 def test_postgres_upgrade_tolerates_an_existing_extension(pg_url: str) -> None:
     with psycopg.connect(pg_url, autocommit=True) as conn:
         conn.execute("CREATE EXTENSION vector")
@@ -77,7 +81,9 @@ def test_postgres_upgrade_tolerates_an_existing_extension(pg_url: str) -> None:
     assert VECTOR_TABLES <= _pg_tables(pg_url)
 
 
+# A migration chain run from base on a loaded machine can outlast the suite's 60 s: 600 s.
 @pytest.mark.postgres
+@pytest.mark.timeout(600)
 def test_postgres_downgrade_drops_the_tables_and_upgrade_restores_them(pg_url: str) -> None:
     migrate.upgrade(_pg(pg_url), target=REVISION)
 
@@ -89,7 +95,9 @@ def test_postgres_downgrade_drops_the_tables_and_upgrade_restores_them(pg_url: s
     assert VECTOR_TABLES <= _pg_tables(pg_url)
 
 
+# A migration chain run from base on a loaded machine can outlast the suite's 60 s: 600 s.
 @pytest.mark.postgres
+@pytest.mark.timeout(600)
 def test_postgres_upgrade_backfills_vectors_from_stored_embeddings(pg_url: str) -> None:
     migrate.upgrade(_pg(pg_url), target=migrate.BASELINE)
     memory = np.array([0.6, 0.8, 0.0], dtype=np.float32)

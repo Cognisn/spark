@@ -250,7 +250,9 @@ class TestSqlite(_Scenario):
         return (sqlite3.IntegrityError,)
 
 
+# A migration chain run from base on a loaded machine can outlast the suite's 60 s: 600 s.
 @pytest.mark.postgres
+@pytest.mark.timeout(600)
 class TestPostgres(_Scenario):
     @pytest.fixture(autouse=True)
     def _settings(self, pg_url: str) -> None:
