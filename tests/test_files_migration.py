@@ -58,9 +58,7 @@ class TestSqlite:
         assert TABLES <= _sqlite_tables(path)
 
 
-# A migration chain run from base on a loaded machine can outlast the suite's 60 s: 600 s.
 @pytest.mark.postgres
-@pytest.mark.timeout(600)
 class TestPostgres:
     def test_upgrade_adds_the_tables_and_downgrade_removes_them(self, pg_url: str) -> None:
         settings = DatabaseSettings(Dialect.POSTGRESQL, url=pg_url)

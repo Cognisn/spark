@@ -23,6 +23,12 @@ import pytest
 
 PG_IMAGE = "pgvector/pgvector:pg16"
 
+# The per-test timeout, in seconds, of every PostgreSQL test. The suite's default is 60 s
+# (``--timeout=60``), enough for a quiet machine (the slowest PostgreSQL test takes 9 s
+# alone) but not for the wave gate under load, where single tests took up to about 196 s;
+# on Windows one pytest-timeout ends the whole session.
+POSTGRES_TEST_TIMEOUT_S = 600
+
 
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "postgres: needs a real PostgreSQL (testcontainers)")
@@ -30,6 +36,33 @@ def pytest_configure(config: pytest.Config) -> None:
         "markers",
         "integration: needs a live external service (run by hand; CI deselects it)",
     )
+
+
+def _explicit_timeout(item: pytest.Item) -> float | None:
+    """The timeout in seconds a test's own ``timeout`` mark asks for, or None without one."""
+    mark = item.get_closest_marker("timeout")
+    if mark is None:
+        return None
+    value = mark.args[0] if mark.args else mark.kwargs.get("timeout")
+    return float(value) if value is not None else None
+
+
+def _uses_postgres(item: pytest.Item) -> bool:
+    """True for a test marked ``postgres`` or parametrised onto the ``postgresql`` dialect."""
+    if item.get_closest_marker("postgres") is not None:
+        return True
+    callspec = getattr(item, "callspec", None)
+    return callspec is not None and "postgresql" in callspec.params.values()
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Give every PostgreSQL test ``POSTGRES_TEST_TIMEOUT_S``, unless it asks for longer."""
+    for item in items:
+        if not _uses_postgres(item):
+            continue
+        explicit = _explicit_timeout(item)
+        if explicit is None or explicit < POSTGRES_TEST_TIMEOUT_S:
+            item.add_marker(pytest.mark.timeout(POSTGRES_TEST_TIMEOUT_S), append=False)
 
 
 def _can_load_embeddings(items: list[pytest.Item]) -> bool:

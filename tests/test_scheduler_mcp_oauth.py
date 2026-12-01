@@ -387,9 +387,6 @@ def server_db(spark_db_settings: Any) -> Iterator[Any]:
         handle.close()
 
 
-# The [postgresql] cases migrate a fresh server database from base; on a loaded machine that
-# can outlast the suite's 60 s (measured worst whole test 190 s under load): 600 s.
-@pytest.mark.timeout(600)
 class TestServer:
     def test_the_servers_come_from_the_instance_settings(
         self,
