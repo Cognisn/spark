@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Buttons in tables now work in conversations.** `create_table` checked a buttons column against the sender's tools, but the conversation manager never gave it them, so every buttons column was refused with "buttons are not available here". A turn now passes the sender's tools for the conversation (as their buttons would be bound and run), only inside a conversation with a known sender; outside one a buttons column is still refused.
+
 ## [0.3.0rc95] - 2026-12-01
 
 ### Fixed
