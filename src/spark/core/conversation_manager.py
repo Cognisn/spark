@@ -2585,6 +2585,13 @@ class ConversationManager:
             config["_kg_conversation_id"] = conversation_id
             config["_kg_user_guid"] = uid
             config[PERMISSIONS_KEY] = permissions
+            if conversation_id is not None and uid:
+                # Buttons in a table are checked with the sender's tools in this
+                # conversation, asked for only when a table has buttons.
+                from spark.tables.buttons import TOOLS_KEY
+
+                cid, sender = conversation_id, uid
+                config[TOOLS_KEY] = lambda: self.button_tools(permissions, cid, sender)
             if skills is not None:
                 from spark.skills.tools import SESSION_KEY
 
