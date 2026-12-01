@@ -60,8 +60,9 @@ class TestAutoContext:
         mgr, stub = _make_manager(db)
         cid = mgr.create_conversation("t", "stub-model", "u1")
         mgr.send_message(cid, "tell me about spark", "u1")
-        assert "## Knowledge Graph Context" in stub.last_system
-        assert "Cognisn" in stub.last_system
+        assert "## Knowledge Graph Context" in stub.last_turn_context
+        assert "## Knowledge Graph Context" not in str(stub.last_system)
+        assert "Cognisn" in stub.last_turn_context
 
     def test_no_block_when_global_disabled(self, db) -> None:
         self._seed_global(db)
@@ -69,7 +70,7 @@ class TestAutoContext:
         cid = mgr.create_conversation("t", "stub-model", "u1")
         db.execute("UPDATE conversations SET kg_use_global = 0 WHERE id = ?", (cid,))
         mgr.send_message(cid, "tell me about spark", "u1")
-        assert "## Knowledge Graph Context" not in stub.last_system
+        assert "## Knowledge Graph Context" not in str(stub.last_turn_context)
 
     def test_no_block_when_auto_context_off(self, db) -> None:
         self._seed_global(db)
@@ -77,11 +78,11 @@ class TestAutoContext:
         cid = mgr.create_conversation("t", "stub-model", "u1")
         db.execute("UPDATE conversations SET kg_auto_context = 0 WHERE id = ?", (cid,))
         mgr.send_message(cid, "tell me about spark", "u1")
-        assert "## Knowledge Graph Context" not in stub.last_system
+        assert "## Knowledge Graph Context" not in str(stub.last_turn_context)
 
     def test_no_block_on_no_match(self, db) -> None:
         self._seed_global(db)
         mgr, stub = _make_manager(db)
         cid = mgr.create_conversation("t", "stub-model", "u1")
         mgr.send_message(cid, "talk about coffee", "u1")
-        assert "## Knowledge Graph Context" not in stub.last_system
+        assert "## Knowledge Graph Context" not in str(stub.last_turn_context)

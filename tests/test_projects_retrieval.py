@@ -180,8 +180,9 @@ def test_the_turn_hears_the_sibling_passage(
     _use(manager, _Index(passages(ids)))
     manager.send_message(ids["a"], "When is high water?", ADA, tools=[])
     system = str(stub_llm.last_system)
-    assert "High water at noon" in system
-    assert "from the project conversation" in system
+    context = str(stub_llm.last_turn_context)
+    assert "High water at noon" in context and "High water at noon" not in system
+    assert "from the project conversation" in context
     assert "other conversations of its project" in system
 
 

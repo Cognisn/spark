@@ -29,7 +29,14 @@ from spark.buttons import classes, clicks, note
 from spark.buttons.tool import parse_line
 from spark.database import conversations
 from spark.mode import Mode
-from tests.button_helpers import KVASIR_CLASSES, Kvasir, Script, kvasir_manager, system_text
+from tests.button_helpers import (
+    KVASIR_CLASSES,
+    Kvasir,
+    Script,
+    kvasir_manager,
+    system_text,
+    turn_context_text,
+)
 from tests.preview_helpers import Fixture, LinkServer, pdf_bytes
 
 MODEL = "stub/model-a"
@@ -312,13 +319,14 @@ class TestReply:
         assert again.status_code == 409 and again.json()["set"]["reply"]["chosen"] == ["stop"]
         # The page sends the label through the normal send path; the turn carries the note.
         send(stack, "Stop here")
-        system = system_text(stack["script"].requests[-1])
+        system = turn_context_text(stack["script"].requests[-1])
+        assert note.HEADING not in system_text(stack["script"].requests[-1])
         assert note.HEADING in system
         assert '"Relevant" on (update_document_tags) on doc-1: done.' in system
         assert 'chose the reply option "Stop here" (id stop)' in system
         # Noted once: the next turn has no note.
         send(stack, "Thanks")
-        assert note.HEADING not in system_text(stack["script"].requests[-1])
+        assert note.HEADING not in turn_context_text(stack["script"].requests[-1])
         # Action buttons never lock.
         assert click(stack, toggle).json()["state"] == "off"
 

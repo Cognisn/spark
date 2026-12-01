@@ -185,8 +185,13 @@ saved for it. The models view shows them. The 0.2 `context_limits` section of
 `config.yaml` is no longer read.
 
 With prompt caching on (`conversation.prompt_caching`, default on, which a conversation
-can override in its settings), Spark puts a cache breakpoint after the system prompt,
-which includes any skills loaded in the conversation, and asks for the tool
-definitions to be cached too. conduit applies them where the catalogue says the model
-supports prompt caching, and cached tokens are recorded apart as cache reads and
-writes (see [Metering](metering.md)).
+can override in its settings), Spark asks for the tool definitions to be cached and puts
+cache breakpoints after the system prompt, which includes any skills loaded in the
+conversation, at the end of the history and where the previous call's history ended:
+four at most, the limit of Bedrock and the Anthropic API (Amazon Nova takes none after
+its tools). The turn's own context follows the last breakpoint (see
+[Conversations](conversations.md#what-each-model-call-sends-and-prompt-caching)). conduit
+applies them where the catalogue says the model supports prompt caching, and cached
+tokens are recorded apart as cache reads and writes (see [Metering](metering.md)).
+OpenAI-compatible, Gemini and Ollama connections ignore the breakpoints; where the
+service caches prompt prefixes by itself, the same stable order helps it too.

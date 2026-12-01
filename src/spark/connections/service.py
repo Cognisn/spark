@@ -267,6 +267,45 @@ def to_messages(messages: Sequence[Mapping[str, Any]], names: _Names) -> tuple[M
     return tuple(converted)
 
 
+def _with_history_point(
+    messages: tuple[Message, ...], *, cache: bool, turn_context: str | None
+) -> tuple[Message, ...]:
+    """``messages`` with cache breakpoints in the history (when ``cache``) and the turn's
+    own context after them, as the last text of the last user message.
+
+    One breakpoint ends the history: the next call of the tool loop, and the next turn,
+    send it again unchanged and read it from the cache. When the history ends with an
+    assistant message and the user's reply to it (a tool call and its results, or an
+    answer and the next question), a second breakpoint ends the history as the call
+    before this one sent it, so this call reads that call's entry even where the
+    provider does not look back from the last breakpoint. With the tools and system
+    breakpoints that makes four at most, the limit of Bedrock and Anthropic.
+
+    The turn context (date and time, retrieved context) changes from turn to turn and so
+    stays after the breakpoints, outside the cached prefix. It is added only to the
+    request, never to the caller's messages. Without ``cache`` no breakpoint is placed;
+    the context still comes last.
+    """
+    if not messages:
+        return messages
+    if cache and len(messages) >= 3 and [m.role for m in messages[-2:]] == ["assistant", "user"]:
+        before = messages[-3]
+        messages = (
+            *messages[:-3],
+            Message(role=before.role, content=(*before.content, CacheBreakpoint())),
+            *messages[-2:],
+        )
+    tail: tuple[Any, ...] = (CacheBreakpoint(),) if cache else ()
+    context: tuple[Any, ...] = (TextBlock(text=turn_context),) if turn_context else ()
+    last = messages[-1]
+    if last.role == "user":
+        return (*messages[:-1], Message(role="user", content=(*last.content, *tail, *context)))
+    ended = (*messages[:-1], Message(role=last.role, content=(*last.content, *tail)))
+    if context:
+        return (*ended, Message(role="user", content=context))
+    return ended
+
+
 def to_tools(tools: Sequence[Mapping[str, Any]] | None, names: _Names) -> tuple[ToolSpec, ...]:
     specs: list[ToolSpec] = []
     for tool in tools or ():
@@ -404,6 +443,7 @@ class ConnectionService:
         names: _Names,
         correlation: str | None,
         entry: ModelEntry,
+        turn_context: str | None = None,
     ) -> ModelRequest:
         limit = entry.output_limit or max_tokens
         system_blocks: tuple[TextBlock | CacheBreakpoint, ...] = ()
@@ -415,7 +455,9 @@ class ConnectionService:
         return ModelRequest(
             model=self._ref.model_id,
             system=system_blocks,
-            messages=to_messages(messages, names),
+            messages=_with_history_point(
+                to_messages(messages, names), cache=prompt_caching, turn_context=turn_context
+            ),
             tools=specs,
             cache_tools=bool(prompt_caching and specs),
             max_output_tokens=max(1, min(int(max_tokens), limit)),
@@ -442,6 +484,12 @@ class ConnectionService:
         :class:`ModelCallFailed`. A call the provider could not serve is retried
         (twice, with a short wait) only while none of its output has reached the caller;
         reasoning passed to ``reasoning_callback`` counts as output.
+
+        With ``prompt_caching`` the request caches the tools, the system prompt and the
+        history (breakpoints as :func:`_with_history_point` places them). ``turn_context``, when given, is this turn's
+        own context (date and time, retrieved context): it follows the history's
+        breakpoint as the last text of the last user message, so it is never part of the
+        cached prefix, and it is never added to ``messages``.
 
         ``reasoning_callback(text)``, when given, is called with each reasoning block's
         readable text as conduit reports it, before the answer that follows it streams.
@@ -476,6 +524,7 @@ class ConnectionService:
                 names=names,
                 correlation=correlation,
                 entry=entry,
+                turn_context=kwargs.get("turn_context"),
             )
             attempt = 0
             while True:

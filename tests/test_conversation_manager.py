@@ -30,7 +30,11 @@ class StubLLMService:
 
     def __init__(self) -> None:
         self._model_id: str | None = None
-        self._seen: dict[str, Any] = {"invoke_count": 0, "last_system": None}
+        self._seen: dict[str, Any] = {
+            "invoke_count": 0,
+            "last_system": None,
+            "last_turn_context": None,
+        }
         self.responses: list[dict] = []
         self._default_response = {
             "content": "Test response",
@@ -74,9 +78,14 @@ class StubLLMService:
     def last_system(self) -> Any:
         return self._seen["last_system"]
 
+    @property
+    def last_turn_context(self) -> Any:
+        return self._seen["last_turn_context"]
+
     def invoke_model(self, messages: list[dict], **kwargs: Any) -> dict:
         self._seen["invoke_count"] += 1
         self._seen["last_system"] = kwargs.get("system")
+        self._seen["last_turn_context"] = kwargs.get("turn_context")
         if self.responses:
             return self.responses.pop(0)
         return dict(self._default_response)
@@ -525,7 +534,9 @@ class TestSystemInstructions:
         conv = manager.get_conversation(cid, USER)
         system = manager._build_system_instructions(conv)
         assert "Spark" in system
-        assert "Current date/time" in system
+        # The date and time change every turn: they are in the turn context, not here.
+        assert "Current date/time" not in system
+        assert "Current date/time" in manager._build_turn_context("turn-id")
 
     def test_includes_global_instructions(self, sync_db, llm_manager: FakeModels) -> None:
         mgr = ConversationManager(

@@ -32,7 +32,11 @@ weighted tokens = input x input weight
 credits = weighted tokens / base rate x tier multiplier
 ```
 
-`input` is uncached input. The settings, on the connection's **Metering** dialog:
+`input` is uncached input. With prompt caching on, a tool-heavy turn is mostly cache
+reads and writes: each call writes only what is new since the call before (the newest
+tool results) and reads the rest, so its uncached input is little more than the turn
+context (see [Conversations](conversations.md#what-each-model-call-sends-and-prompt-caching)).
+The rates and weights are unchanged. The settings, on the connection's **Metering** dialog:
 
 | Setting | Default | Meaning |
 |---|---|---|

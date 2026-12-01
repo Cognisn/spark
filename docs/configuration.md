@@ -192,7 +192,7 @@ chat:
 
 #### Prompt Caching
 
-When enabled (default: on), Spark asks the model service to cache the system prompt (with any skills loaded in the conversation) and the tool definitions across requests, to reduce input token costs. conduit applies it where its catalogue says the model supports prompt caching; cache reads and writes are recorded apart (see [Metering](metering.md)). On a server, a change to this setting applies to the next model call without a restart.
+When enabled (default: on), Spark asks the model service to cache the tool definitions, the system prompt (with any skills loaded in the conversation) and the conversation's history across requests, to reduce input token costs: each call of a tool loop, and each later turn, reads what the call before it sent from the cache. What changes every turn (the date and time, retrieved and knowledge graph context, attached files and button clicks) is sent after the cached part, in the turn context (see [What each model call sends](conversations.md#what-each-model-call-sends-and-prompt-caching)). conduit applies it where its catalogue says the model supports prompt caching; cache reads and writes are recorded apart (see [Metering](metering.md)). Chat turns, scheduled actions, sub-agents, debates and panels cache when the setting is on; compaction summaries and knowledge extraction never do. On a server, a change to this setting applies to the next model call without a restart.
 
 The setting can be overridden per conversation in the conversation settings panel.
 
