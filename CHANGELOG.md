@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The wave gate no longer stops on a slow PostgreSQL test or a month boundary.** The PostgreSQL tests that migrate a database from base (the `*_migration` suites, the vector store migration tests and the server cases of `test_scheduler_mcp_oauth.py`) carry their own 600 s per-test timeout, measured against a worst case of about 200 s on a loaded machine, because pytest-timeout ends the whole session on Windows when one test reaches the suite's 60 s. Every other test keeps the 60 s default. `test_usage_meter.py` now freezes the clock the usage repository stamps rows with and reads the expected period from it when each test runs, not at import, so a run that crosses 00:00 UTC on the first of a month still passes; a new test records calls either side of a month boundary.
+
 ## [0.3.0rc90] - 2026-12-01
 
 ### Added

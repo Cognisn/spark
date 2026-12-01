@@ -18,8 +18,40 @@ from spark.database import usage
 from spark.usage.meter import meter
 from tests.model_helpers import stub_connection, stub_runtime
 
-PERIOD = datetime.now(timezone.utc).strftime("%Y-%m")
 MODEL = "stub/stub-echo"
+
+
+class _Clock:
+    """The clock the usage repository stamps rows with, held where a test can move it."""
+
+    def __init__(self, now: datetime) -> None:
+        self.now = now
+
+    def set(self, now: datetime) -> None:
+        self.now = now
+
+    @property
+    def period(self) -> str:
+        return self.now.strftime("%Y-%m")
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch: pytest.MonkeyPatch) -> _Clock:
+    """Freeze the repository's clock at the moment the test starts.
+
+    The period a row is billed to comes from ``spark.database.usage``'s ``datetime.now``, so
+    the expected period is read from the same clock when the test runs, never at import: a
+    run that crosses 00:00 UTC on the first of a month still agrees with itself.
+    """
+    held = _Clock(datetime.now(timezone.utc))
+
+    class Frozen(datetime):
+        @classmethod
+        def now(cls, tz: Any = None) -> Any:  # type: ignore[override]
+            return held.now if tz is None else held.now.astimezone(tz)
+
+    monkeypatch.setattr(usage, "datetime", Frozen)
+    return held
 
 
 def _rows(db: Any) -> list[dict[str, Any]]:
@@ -40,7 +72,9 @@ def runtime(sync_db: Any) -> Iterator[ConnectionRuntime]:
 
 
 class TestRecording:
-    def test_one_row_per_call_for_the_turns_user(self, sync_db: Any, runtime: Any) -> None:
+    def test_one_row_per_call_for_the_turns_user(
+        self, sync_db: Any, runtime: Any, clock: _Clock
+    ) -> None:
         service = meter(
             runtime.service(MODEL), sync_db, user_guid="u1", source="chat", conversation_id=7
         )
@@ -59,7 +93,7 @@ class TestRecording:
             "output_tokens": first["usage"]["output_tokens"],
             "cache_read_tokens": 0,
             "cache_write_tokens": 0,
-            "period": PERIOD,
+            "period": clock.period,
         }
 
     def test_an_action_call_records_its_action(self, sync_db: Any, runtime: Any) -> None:
@@ -68,7 +102,9 @@ class TestRecording:
         [row] = _rows(sync_db)
         assert (row["user_guid"], row["source"], row["action_id"]) == ("owner", "action", 3)
 
-    def test_cache_counts_kept_apart_and_in_the_total(self, sync_db: Any, runtime: Any) -> None:
+    def test_cache_counts_kept_apart_and_in_the_total(
+        self, sync_db: Any, runtime: Any, clock: _Clock
+    ) -> None:
         service = meter(runtime.service(MODEL), user_guid="u1", source="chat")
         system = "A stable system prompt for example.org, long enough to cache."
         written = service.invoke_model(
@@ -87,7 +123,7 @@ class TestRecording:
             + r["cache_write_tokens"]
             for r in (first, second)
         )
-        assert sync_db.call(usage.tokens_in_period, "u1", PERIOD) == total
+        assert sync_db.call(usage.tokens_in_period, "u1", clock.period) == total
 
     def test_another_model_on_the_service_is_the_one_recorded(
         self, sync_db: Any, runtime: Any
@@ -172,7 +208,7 @@ class TestParallel:
     THREADS = 8
     CALLS = 10
 
-    def test_parallel_calls_for_one_user_are_all_counted(self, bridge: Any) -> None:
+    def test_parallel_calls_for_one_user_are_all_counted(self, bridge: Any, clock: _Clock) -> None:
         from conduit import Usage
 
         fixed = StubTurn(
@@ -197,7 +233,27 @@ class TestParallel:
                 list(pool.map(turn, range(self.THREADS)))
         finally:
             rt.close()
-        assert bridge.call(usage.tokens_in_period, "u1", PERIOD) == self.THREADS * self.CALLS * 10
+        assert (
+            bridge.call(usage.tokens_in_period, "u1", clock.period)
+            == self.THREADS * self.CALLS * 10
+        )
         assert bridge.fetch_value("SELECT COUNT(*) FROM usage_tracking") == (
             self.THREADS * self.CALLS
         )
+
+
+class TestMonthBoundary:
+    """A call is billed to the UTC month it ran in, whatever month the suite was imported in."""
+
+    def test_calls_either_side_of_midnight_land_in_their_own_months(
+        self, sync_db: Any, runtime: Any, clock: _Clock
+    ) -> None:
+        service = meter(runtime.service(MODEL), user_guid="u1", source="chat")
+        clock.set(datetime(2031, 1, 31, 23, 59, 59, tzinfo=timezone.utc))
+        service.invoke_model([{"role": "user", "content": "before"}])
+        clock.set(datetime(2031, 2, 1, 0, 0, 1, tzinfo=timezone.utc))
+        service.invoke_model([{"role": "user", "content": "after"}])
+        assert [row["period"] for row in _rows(sync_db)] == ["2031-01", "2031-02"]
+        january = sync_db.call(usage.tokens_in_period, "u1", "2031-01")
+        february = sync_db.call(usage.tokens_in_period, "u1", "2031-02")
+        assert january > 0 and february > 0
