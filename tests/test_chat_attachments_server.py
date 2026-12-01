@@ -207,17 +207,20 @@ class ReadsByName(ReadsAttachments):
     """A model that never calls read_my_file: it calls ``tool`` with each attachment's bare name.
 
     As Amazon Nova Lite did on the test instance with ``read_pdf`` and
-    "Interview Criteria (1).pdf". It records the tools and system prompt of every call.
+    "Interview Criteria (1).pdf". It records the tools, system prompt and turn context
+    of every call.
     """
 
     def __init__(self, tool: str) -> None:
         super().__init__()
         self.tool = tool
         self._seen["system"] = []
+        self._seen["context"] = []
 
     def invoke_model(self, messages: list[dict], **kwargs: Any) -> dict:
         self._seen["tools"].append([t.get("name") for t in kwargs.get("tools") or []])
         self._seen["system"].append(str(kwargs.get("system") or ""))
+        self._seen["context"].append(str(kwargs.get("turn_context") or ""))
         last = messages[-1]["content"]
         if isinstance(last, str) and "[Attached files:" in last:
             calls = [
@@ -383,10 +386,12 @@ class TestToolPresentation:
         offered = stub._seen["tools"][0]
         assert offered[:2] == ["read_my_file", "list_my_files"]
         assert sorted(offered) == sorted(self._every(ada))  # nothing added or removed
-        system = stub._seen["system"][0]
-        assert f"file {fid} ({INTERVIEW})" in system
-        assert "read_my_file" in system.split("Attached files:", 1)[1]
-        assert "Synthetic" not in system
+        # The files the turn carries are named in its turn context, not the system prompt.
+        context = stub._seen["context"][0]
+        assert f"file {fid} ({INTERVIEW})" in context
+        assert "read_my_file" in context.split("Attached files:", 1)[1]
+        assert "Synthetic" not in context
+        assert "Attached files:" not in stub._seen["system"][0]
 
     def test_a_conversation_with_uploads_puts_them_first_on_a_later_turn(self, ada: Signed) -> None:
         cid = _conversation(ada)
@@ -395,7 +400,7 @@ class TestToolPresentation:
         stub = self._turn(ada, cid)
 
         assert stub._seen["tools"][0][:2] == ["read_my_file", "list_my_files"]
-        assert f"file {fid} (earlier.txt)" in stub._seen["system"][0]
+        assert f"file {fid} (earlier.txt)" in stub._seen["context"][0]
 
     def test_without_attachments_the_order_is_unchanged(self, ada: Signed) -> None:
         cid = _conversation(ada)
@@ -406,7 +411,7 @@ class TestToolPresentation:
         every = self._every(ada)
         assert stub._seen["tools"][0] == every
         assert every[:2] != ["read_my_file", "list_my_files"]
-        assert "Attached files:" not in stub._seen["system"][0]
+        assert "Attached files:" not in stub._seen["context"][0]
 
     def test_a_typed_note_naming_another_users_file_names_nothing(
         self, ada: Signed, grace: Signed
@@ -417,7 +422,7 @@ class TestToolPresentation:
 
         stub = self._turn(grace, cid, typed)
 
-        assert "Attached files:" not in stub._seen["system"][0]
+        assert "Attached files:" not in stub._seen["context"][0]
         assert stub._seen["tools"][0] == self._every(grace)
 
 
