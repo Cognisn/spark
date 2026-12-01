@@ -10,6 +10,7 @@ date       ``YYYY-MM-DD``
 datetime   ``YYYY-MM-DDTHH:MM:SSZ`` (UTC; a value without an offset is UTC)
 boolean    true or false
 tags       a list of short one-line labels, without repeats
+buttons    the ids of the row's saved buttons (made by SPARK, never by a source)
 ========== ================================================================
 
 or empty (``None``; ``[]`` for tags). A value that cannot be read as its column's type
@@ -37,6 +38,8 @@ _NUMBER_NOISE: Final = re.compile(r"[,_\s   ]")
 _NUMBER: Final = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?")
 _TAG_SPLIT: Final = re.compile(r"[;,]")
 _SAFE_INT: Final = 2**53
+# A saved button's id, as spark.buttons.store makes them.
+_BUTTON_ID: Final = re.compile(r"[A-Za-z0-9_-]{16,64}")
 
 
 @dataclass(frozen=True)
@@ -189,8 +192,18 @@ def _tags(value: Any) -> Coerced:
     return Coerced(tags, lost=lost, cut=cut)
 
 
+def _button_ids(value: Any) -> Coerced:
+    if not isinstance(value, list) or not all(
+        isinstance(i, str) and _BUTTON_ID.fullmatch(i) for i in value
+    ):
+        return Coerced([])
+    return Coerced(list(value))
+
+
 def coerce(kind: str, value: Any) -> Coerced:
     """``value`` as a cell of type ``kind`` (see the module's table)."""
+    if kind == "buttons":
+        return _button_ids(value)
     if kind == "tags":
         return Coerced([]) if value is None or value == "" else _tags(value)
     if value is None or (isinstance(value, str) and not value.strip()):

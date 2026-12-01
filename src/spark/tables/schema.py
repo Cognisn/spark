@@ -11,13 +11,18 @@ name, a cell type from :data:`CELL_TYPES` and the format keys its type takes
   ``{"tool_use_id" or "tool", "items", "fields"}``, read by SPARK from the stored
   result through closed field paths (:data:`PATH_RULE`).
 
+A ``buttons`` column (TB4, TB6) holds no data: its ``buttons`` are SPARK button
+definitions (the ``add_buttons`` vocabulary, :mod:`spark.buttons.definition`) whose
+arguments take values from other columns of the row with ``{"$column": "<name>"}``,
+hidden columns included. SPARK saves one set of buttons per row when the table is made
+(:mod:`spark.tables.buttons`). ``table_buttons`` are action buttons over several rows
+(TB8): the argument named by ``targets`` is ``{"$column": "<name>"}`` and is filled
+with that column's values from the rows chosen when clicked (:data:`SCOPES`).
+
 SPARK checks every field (:mod:`spark.tables.validate`), fills and snapshots the rows
 itself (:mod:`spark.tables.snapshot`) and draws the table. This module is the single
 reference for what a definition may hold: the tables skill documents each field, cell
 type, format key and limit here, and a coverage test reads :func:`describe`.
-
-The ``buttons`` cell type is reserved (:data:`BUTTONS_RESERVED`): its place in the
-schema is fixed now and a later version draws it.
 """
 
 from __future__ import annotations
@@ -26,7 +31,8 @@ from dataclasses import asdict, dataclass
 from typing import Any, Final
 
 __all__ = [
-    "BUTTONS_RESERVED",
+    "BUTTON_EXPORTS",
+    "BUTTONS",
     "CELL_TYPES",
     "COLUMN_FIELDS",
     "DATE_STYLES",
@@ -36,7 +42,9 @@ __all__ = [
     "LIMITS",
     "PATH_RULE",
     "RESULT_FIELDS",
+    "SCOPES",
     "SOURCES",
+    "TABLE_BUTTON_FIELDS",
     "TYPE_SUMMARIES",
     "Limits",
     "describe",
@@ -53,7 +61,10 @@ TYPE_SUMMARIES: Final[dict[str, str]] = {
     ),
     "boolean": "Yes or no (true, false, yes, no, 1, 0).",
     "tags": "A list of short labels shown as chips; filtered by tag.",
-    "buttons": "Reserved: buttons in cells arrive in a later version.",
+    "buttons": (
+        "Buttons that act on the row: action, toggle and open buttons (one or more a "
+        "cell), taking values from other columns of the row, hidden ones included."
+    ),
 }
 # Keys a column's format may hold, per cell type.
 FORMATS: Final[dict[str, tuple[str, ...]]] = {
@@ -66,9 +77,16 @@ FORMATS: Final[dict[str, tuple[str, ...]]] = {
     "buttons": (),
 }
 DATE_STYLES: Final = ("short", "medium", "long")
-COLUMN_FIELDS: Final = ("name", "type", "format", "hidden", "buttons")
+COLUMN_FIELDS: Final = ("name", "type", "format", "hidden", "buttons", "export", "tags_column")
 SOURCES: Final = ("rows", "file", "tool_result")
-DEFINITION_FIELDS: Final = ("columns", *SOURCES)
+DEFINITION_FIELDS: Final = ("columns", *SOURCES, "table_buttons")
+# What a download writes for a buttons column: nothing, or the labels of its toggles
+# that are on for the person downloading.
+BUTTON_EXPORTS: Final = ("omit", "state")
+# The rows a table-level button acts on: the rows the person ticked, the current view
+# (the filters and sort, every page) or every row.
+SCOPES: Final = ("selected", "view", "all")
+TABLE_BUTTON_FIELDS: Final = ("kind", "label", "call", "targets", "scopes")
 FILE_FIELDS: Final = ("file_id", "sheet", "fields")
 RESULT_FIELDS: Final = ("tool_use_id", "tool", "items", "fields")
 PATH_RULE: Final = (
@@ -76,15 +94,30 @@ PATH_RULE: Final = (
     "from 0 (for example 'title', 'metadata.author' or 'authors.0.name'). No wildcards, "
     "filters or expressions."
 )
-# The reserved shape of a buttons column, for the later version that draws it: the
-# column carries "buttons", a list of button definitions; its cells hold no data, and
-# each button takes its values from other columns of the row (hidden ones included).
-BUTTONS_RESERVED: Final[dict[str, Any]] = {
+# The shape of a buttons column and of table-level buttons, for the skill and the tool.
+BUTTONS: Final[dict[str, Any]] = {
     "type": "buttons",
-    "column_field": "buttons",
+    "column_fields": ["buttons", "export", "tags_column"],
     "cells": "none: a buttons column's cells hold no data (null in inline rows)",
-    "row_values": "each button takes its arguments from other columns of its row by name",
-    "available": False,
+    "row_values": (
+        'an argument {"$column": "<name>"} takes the value of that column in the '
+        "button's row, hidden columns included; a row without a value has no button"
+    ),
+    "kinds": ["action", "toggle", "open"],
+    "export": list(BUTTON_EXPORTS),
+    "tags_column": (
+        "a shown tags column that shows the list the column's toggles read, refreshed " "with them"
+    ),
+    "table_buttons": {
+        "fields": list(TABLE_BUTTON_FIELDS),
+        "kind": "action",
+        "targets": (
+            'the argument whose value is {"$column": "<name>"}: the list of that '
+            "column's values from the rows chosen"
+        ),
+        "scopes": list(SCOPES),
+    },
+    "available": True,
 }
 
 
@@ -107,6 +140,11 @@ class Limits:
     page_size: int = 50
     page_size_max: int = 200
     stored_bytes: int = 8 * 1024 * 1024
+    button_rows: int = 500
+    buttons_per_cell: int = 12
+    buttons_total: int = 3000
+    table_buttons: int = 6
+    bulk_rows: int = 500
 
 
 LIMITS: Final = Limits()
@@ -114,7 +152,7 @@ LIMITS: Final = Limits()
 
 def describe() -> dict[str, Any]:
     """The whole vocabulary as data: fields, cell types with their format keys, the
-    source forms, the reserved buttons shape and the limits."""
+    source forms, the buttons shape and the limits."""
     return {
         "fields": list(DEFINITION_FIELDS),
         "column_fields": list(COLUMN_FIELDS),
@@ -129,6 +167,6 @@ def describe() -> dict[str, Any]:
             "tool_result": list(RESULT_FIELDS),
         },
         "path_rule": PATH_RULE,
-        "buttons": dict(BUTTONS_RESERVED),
+        "buttons": dict(BUTTONS),
         "limits": asdict(LIMITS),
     }
