@@ -183,9 +183,12 @@ class TestRuntime:
         assert record.attribution == attribution()
         assert record.output_tokens == response["usage"]["output_tokens"]
         assert record.cache_write_tokens == response["usage"]["cache_creation_input_tokens"]
-        # The same prefix again is read from the cache, counted apart.
+        # The same prefix again (system prompt and history, both cached) is read from the
+        # cache, counted apart.
         service.with_source("compaction").invoke_model(
-            [{"role": "user", "content": "again"}], system="Be brief.", prompt_caching=True
+            [{"role": "user", "content": "hello there from example.com"}],
+            system="Be brief.",
+            prompt_caching=True,
         )
         assert recorded.records[1].cache_read_tokens > 0
         assert recorded.records[1].attribution.source == "compaction"

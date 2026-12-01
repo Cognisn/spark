@@ -110,8 +110,9 @@ class TestRecording:
         written = service.invoke_model(
             [{"role": "user", "content": "one"}], system=system, prompt_caching=True
         )
+        # The history is cached too: the same history again is read back.
         read = service.invoke_model(
-            [{"role": "user", "content": "two"}], system=system, prompt_caching=True
+            [{"role": "user", "content": "one"}], system=system, prompt_caching=True
         )
         first, second = _rows(sync_db)
         assert first["cache_write_tokens"] == written["usage"]["cache_creation_input_tokens"] > 0
