@@ -486,8 +486,11 @@ class TestWebWait:
         assert not waiting.done()
         await _run(server, settings)
         await asyncio.wait_for(waiting, timeout=20)
-        # The listener has closed: uvicorn can take the port.
+        # The listener has closed: uvicorn can take the port. Bind as uvicorn does, with
+        # SO_REUSEADDR: on Linux the closed port's connections stay in TIME_WAIT, which
+        # only that option passes; a socket still listening refuses the bind either way.
         with socket.socket() as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind(("127.0.0.1", port))
 
     async def test_web_gives_up_naming_what_is_missing(
