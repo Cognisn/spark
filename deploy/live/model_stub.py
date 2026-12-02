@@ -101,18 +101,60 @@ def _graph_fragment(text: str) -> dict[str, Any]:
     return {"entities": list(entities.values()), "relationships": relationships}
 
 
+_CONTEXT = re.compile(r'<spark-turn-context id="[^"]*">.*?</spark-turn-context id="[^"]*">', re.S)
+
+
+def _context_only(message: dict[str, Any]) -> bool:
+    """A user message holding nothing but SPARK's turn context block. Since 0.3.0rc95 the
+    turn context comes last: after a tool result, conduit's Ollama adapter sends it as a
+    user message of its own, after the tool message."""
+    text = _text(message.get("content")).strip()
+    return message.get("role") == "user" and bool(text) and not _CONTEXT.sub("", text).strip()
+
+
+def _turn(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The messages without a trailing context-only user message."""
+    if len(messages) > 1 and _context_only(messages[-1]):
+        return messages[:-1]
+    return messages
+
+
 def _user_text(messages: list[dict[str, Any]]) -> str:
     return next(
-        (_text(m.get("content")) for m in reversed(messages) if m.get("role") == "user"), ""
+        (_text(m.get("content")) for m in reversed(_turn(messages)) if m.get("role") == "user"),
+        "",
     )
+
+
+def chat_record(body: dict[str, Any]) -> dict[str, Any]:
+    """What the record keeps of one ``/api/chat`` request: the last message of the turn
+    (past a trailing context-only message), the newest user text, and the turn context."""
+    messages = body.get("messages") or []
+    turn = _turn(messages)
+    system = next((_text(m.get("content")) for m in messages if m.get("role") == "system"), "")
+    contexts = [c for m in messages for c in _CONTEXT.findall(_text(m.get("content")))]
+    return {
+        "api": "ollama.chat",
+        "model": body.get("model"),
+        "tools": [t.get("function", {}).get("name") for t in body.get("tools") or []],
+        "last_role": turn[-1].get("role") if turn else None,
+        "last": _text(turn[-1].get("content")) if turn else "",
+        "user": _user_text(messages),
+        "system": system[:SYSTEM_KEPT],
+        "context": contexts[-1] if contexts else "",
+        "num_ctx": (body.get("options") or {}).get("num_ctx"),
+    }
 
 
 def ollama_reply(body: dict[str, Any]) -> tuple[dict[str, Any], int, int]:
     """The assistant message for one ``/api/chat`` request, with its prompt and output counts."""
     messages = body.get("messages") or []
     tools = [t.get("function", {}).get("name") for t in body.get("tools") or []]
-    last = messages[-1] if messages else {}
-    user_text = _user_text(messages)
+    turn = _turn(messages)
+    last = turn[-1] if turn else {}
+    # Directives come from the user's own words: the turn context may quote earlier turns
+    # (retrieved passages), directives included.
+    user_text = _CONTEXT.sub("", _user_text(messages))
     found = _directives(user_text)
     prompt = int(found.get("prompt", PROMPT_TOKENS))
     if "record_graph_fragment" in tools:
@@ -218,21 +260,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(404, {"error": "not found"})
             return
         body = self._body()
-        messages = body.get("messages") or []
-        system = next((_text(m.get("content")) for m in messages if m.get("role") == "system"), "")
-        _record(
-            {
-                "api": "ollama.chat",
-                "model": body.get("model"),
-                "tools": [t.get("function", {}).get("name") for t in body.get("tools") or []],
-                "last_role": messages[-1].get("role") if messages else None,
-                "last": _text(messages[-1].get("content")) if messages else "",
-                "user": _user_text(messages),
-                "system": system[:SYSTEM_KEPT],
-                "num_ctx": (body.get("options") or {}).get("num_ctx"),
-            },
-            self.client_address[0],
-        )
+        _record(chat_record(body), self.client_address[0])
         message, prompt, output = ollama_reply(body)
         line = {
             "model": body.get("model") or OLLAMA_MODELS[0],

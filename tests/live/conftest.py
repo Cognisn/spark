@@ -36,7 +36,7 @@ STATE_ENV = "SPARK_LIVE_STACK"
 _LINK = r"(http://127\.0\.0\.1:\d+{path}\?token=[A-Za-z0-9_\-\.%=]+)"
 
 #: Checks of the suite itself that need no stack: the default suite runs them.
-OFFLINE = frozenset({"test_coverage_registry.py", "test_model_stub.py"})
+OFFLINE = frozenset({"test_coverage_registry.py", "test_model_stub.py", "test_kvasir_synthetic.py"})
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
