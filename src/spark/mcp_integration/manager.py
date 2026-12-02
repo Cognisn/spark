@@ -106,6 +106,15 @@ class ClientLike(Protocol):
     async def call_tool(self, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]: ...
 
 
+def _usable(client: ClientLike) -> bool:
+    """Whether ``client`` can take a listing or a call: connected, or its session lost.
+
+    A lost session (:attr:`MCPClient.lost`) is re-opened by the client itself, for
+    the same server with the same credentials; a test's fake has no ``lost``.
+    """
+    return client.connected or bool(getattr(client, "lost", False))
+
+
 async def run_on(loop: asyncio.AbstractEventLoop | None, coro: Coroutine[Any, Any, T]) -> T:
     """Await ``coro`` on ``loop`` (conduit's), from whichever loop the caller is on.
 
@@ -355,7 +364,7 @@ class MCPManager:
 
         tools: list[dict[str, Any]] = []
         for client in self._clients.values():
-            if not client.connected:
+            if not _usable(client):
                 continue
             try:
                 server_tools = await asyncio.wait_for(client.list_tools(), timeout=5.0)
@@ -489,7 +498,7 @@ class MCPManager:
             raise MCPToolRefused(f"MCP server '{server_name}' is not available to you")
 
         client = self._clients.get(server_name)
-        if not client or not client.connected:
+        if not client or not _usable(client):
             report("unavailable", server_name)
             raise RuntimeError(f"MCP server '{server_name}' not connected")
         try:

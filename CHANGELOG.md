@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **An MCP server that restarts no longer leaves its tools failing until an administrator steps in.** A streamable HTTP server that restarts, redeploys or expires a session answers the old session id with 404 Not Found, and every later call failed with `could not complete the call (rejected)` until the server's settings were saved again. Spark now opens a new session for that server by itself, once for all the calls that found the old one dead, with the same settings, credentials and OAuth token store, and logs one WARNING naming the server; a connection whose transport ended is re-opened the same way. A listing is repeated on the new session. A tool call is repeated only when its own request was answered 404 for the old session or refused before it was sent, so a tool the server may have run is never run twice: that call fails as before and the next call uses the new session. Nothing new is audited. SPARK's own HTTP transport for MCP servers now ignores proxy and certificate environment variables, as conduit's own client does.
+
 ## [0.3.0rc98] - 2026-12-02
 
 ### Tests

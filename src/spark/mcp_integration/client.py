@@ -31,6 +31,19 @@ every connect, so a changed credential is read again on the next connection:
 * stdio runs a command on the host and is refused in server mode here as well as
   where servers are configured (A12).
 
+Session recovery. A streamable HTTP server that restarts (or expires a session)
+answers the old ``Mcp-Session-Id`` with 404 Not Found, and conduit reports the call
+only as ``rejected``. Every HTTP request of a streamable HTTP connection passes
+through a transport of SPARK's (:class:`_SessionWatch`) that notes such a 404, and
+what became of each tool call's own POST. When the session is gone (that 404, or a
+connection whose transport ended), the client opens one new session for the same
+server, with the same settings, credentials and token store, shared by every call
+that found the old one dead (:meth:`MCPClient._reopen`). A listing is then retried
+once. A tool call is retried once only when its own POST was answered with that
+404, or refused before it was sent: anything else (an answer, a broken stream, no
+POST seen) may mean the server ran the tool, so the failure is returned and the
+next call uses the new session. A tool is never run twice.
+
 Results. conduit renders a tool result as text (binary content described, never
 passed on). This client returns it unframed: the conversation manager frames and
 inspects every MCP result as untrusted content (A16), so it is framed once, by
@@ -39,10 +52,13 @@ SPARK. conduit's tool bridge, which frames results itself, is not used.
 
 from __future__ import annotations
 
+import asyncio
 import base64
+import contextlib
+import json
 import logging
 import re
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Final
 from urllib.parse import urlsplit
@@ -56,6 +72,7 @@ from conduit.mcp import (
     McpAuthError,
     McpConnection,
     McpError,
+    McpFailure,
     McpServerSettings,
     NoAuth,
     OAuthAuth,
@@ -199,6 +216,104 @@ class _HeaderTransport(httpx2.AsyncBaseTransport):
         await self._inner.aclose()
 
 
+#: Outcomes of one POST, as :class:`_SessionWatch` saw them.
+_SENDING: Final = "sending"
+_GONE: Final = "gone"  # 404 for a session id: the server did not run the request
+_UNSENT: Final = "unsent"  # refused before the request was sent
+_ANSWERED: Final = "answered"
+_BROKEN: Final = "broken"  # failed after the request may have been sent
+_NOT_RUN: Final = frozenset({_GONE, _UNSENT})
+#: conduit's failures a session that is gone can show; others are never retried.
+_SESSION_FAILURES: Final = frozenset({McpFailure.REJECTED, McpFailure.CLOSED})
+
+
+def _signature(tool_name: Any, arguments: Any) -> str:
+    """A tool call as its POST carries it (its name and arguments), for matching."""
+    return json.dumps([tool_name, arguments], sort_keys=True, separators=(",", ":"), default=str)
+
+
+class _Ticket:
+    """What became of every POST that carried one tool call (its name and arguments)."""
+
+    def __init__(self, signature: str) -> None:
+        self.signature = signature
+        self.outcomes: list[str] = []
+
+    def not_run(self) -> bool:
+        """Whether the server cannot have run the call: seen, and never answered."""
+        return bool(self.outcomes) and all(o in _NOT_RUN for o in self.outcomes)
+
+
+class _SessionWatch(httpx2.AsyncBaseTransport):
+    """Notes what a streamable HTTP server did with this connection's requests.
+
+    One per connection. :attr:`gone` is set when the server's own origin answers a
+    request carrying a session id with 404 (the session no longer exists). A tool
+    call's POST is matched to the open tickets with the same name and arguments, so
+    two identical calls in flight share their outcomes and neither is retried
+    unless neither ran. Nothing of a request or a response is kept beyond that.
+    """
+
+    def __init__(self, inner: httpx2.AsyncBaseTransport, origin: str) -> None:
+        self._inner = inner
+        self._origin = origin
+        self._tickets: list[_Ticket] = []
+        self.gone = False
+
+    def expect(self, tool_name: str, arguments: Any) -> _Ticket:
+        ticket = _Ticket(_signature(tool_name, arguments))
+        self._tickets.append(ticket)
+        return ticket
+
+    def forget(self, ticket: _Ticket) -> None:
+        if ticket in self._tickets:
+            self._tickets.remove(ticket)
+
+    def _matching(self, request: httpx2.Request) -> list[_Ticket]:
+        if request.method != "POST" or not self._tickets:
+            return []
+        try:
+            message = json.loads(request.content)
+        except (httpx2.RequestNotRead, ValueError):
+            return []
+        if not isinstance(message, dict) or message.get("method") != "tools/call":
+            return []
+        params = message.get("params") or {}
+        signature = _signature(params.get("name"), params.get("arguments") or {})
+        return [t for t in self._tickets if t.signature == signature]
+
+    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
+        if _origin(str(request.url)) != self._origin:
+            return await self._inner.handle_async_request(request)
+        tickets = self._matching(request)
+        marks = [(t, len(t.outcomes)) for t in tickets]
+        for ticket in tickets:
+            ticket.outcomes.append(_SENDING)
+
+        def settle(outcome: str) -> None:
+            for ticket, index in marks:
+                ticket.outcomes[index] = outcome
+
+        try:
+            response = await self._inner.handle_async_request(request)
+        except (httpx2.ConnectError, httpx2.ConnectTimeout):
+            settle(_UNSENT)
+            raise
+        except BaseException:
+            settle(_BROKEN)
+            raise
+        session = "mcp-session-id" in request.headers
+        if response.status_code == 404 and session:
+            self.gone = True
+            settle(_GONE)
+        else:
+            settle(_ANSWERED)
+        return response
+
+    async def aclose(self) -> None:
+        await self._inner.aclose()
+
+
 def _origin(url: str) -> str:
     try:
         parts = urlsplit(url)
@@ -232,6 +347,12 @@ class MCPClient:
         self._tokens = tokens
         self._network = http_transport
         self._connection: McpConnection | None = None
+        #: The watch of the open streamable HTTP connection, or None.
+        self._watch: _SessionWatch | None = None
+        #: Held while a lost session is re-opened, so concurrent calls open one.
+        self._reopening = asyncio.Lock()
+        #: Listings and calls in flight on each connection (see :meth:`_use`).
+        self._users: dict[McpConnection, int] = {}
         #: conduit's failure class from the last failed connection, or None.
         self.last_failure: str | None = None
 
@@ -243,6 +364,16 @@ class MCPClient:
     def connected(self) -> bool:
         connection = self._connection
         return connection is not None and connection.connected
+
+    @property
+    def lost(self) -> bool:
+        """Whether a connection was opened and its session has since ended.
+
+        A lost session is re-opened by the next listing or call (see the module);
+        a server never connected, or disconnected on purpose, is not lost.
+        """
+        connection = self._connection
+        return connection is not None and not connection.connected
 
     @property
     def config(self) -> MCPServerConfig:
@@ -338,17 +469,24 @@ class MCPClient:
         return settings, _Secrets(refs.held, self._secrets)
 
     def _http_transport(self) -> httpx2.AsyncBaseTransport | None:
-        """SPARK's HTTP transport, when headers or certificate checks need one."""
+        """SPARK's HTTP transport, when headers, certificate checks or a session need one.
+
+        Streamable HTTP always has one, ending in a :class:`_SessionWatch`.
+        """
         if self._config.transport == "stdio":
             return None
         extra = self._extra_headers()
-        if not extra and self._config.ssl_verify and self._network is None:
+        watched = self._config.transport == "http"
+        if not extra and self._config.ssl_verify and self._network is None and not watched:
             return None
         # verify=False only when the administrator turned certificate checks off.
-        inner = self._network or httpx2.AsyncHTTPTransport(verify=bool(self._config.ssl_verify))
-        if not extra:
-            return inner
-        return _HeaderTransport(inner, extra, _origin(self._config.url or ""))
+        # trust_env off, as conduit's own client: the environment adds nothing.
+        inner = self._network or httpx2.AsyncHTTPTransport(
+            verify=bool(self._config.ssl_verify), trust_env=False
+        )
+        origin = _origin(self._config.url or "")
+        transport = _HeaderTransport(inner, extra, origin) if extra else inner
+        return _SessionWatch(transport, origin) if watched else transport
 
     @property
     def is_oauth(self) -> bool:
@@ -407,11 +545,12 @@ class MCPClient:
         except (ValidationError, ValueError) as exc:
             logger.error("MCP server '%s' (%s) is not usable: %s", self.name, transport, exc)
             return False
+        http_transport = self._http_transport()
         connection = McpConnection(
             settings,
             secrets=secrets,
             tokens=self._tokens if self.is_oauth else None,
-            http_transport=self._http_transport(),
+            http_transport=http_transport,
         )
         try:
             await connection.connect()
@@ -445,6 +584,7 @@ class MCPClient:
             )
             return False
         self._connection = connection
+        self._watch = http_transport if isinstance(http_transport, _SessionWatch) else None
         self.last_failure = None
         if self.is_oauth and self._tokens is not None and hasattr(self._tokens, "last_failure"):
             self._tokens.last_failure = None
@@ -455,18 +595,96 @@ class MCPClient:
         """Disconnect from the MCP server (conduit's close never raises)."""
         connection = self._connection
         self._connection = None
+        self._watch = None
         if connection is not None:
             await connection.close()
         if not quiet:
             logger.info("Disconnected from MCP server %s", self.name)
 
+    # -- Session recovery ------------------------------------------------------------
+
+    def _gone(self, connection: McpConnection, watch: _SessionWatch | None) -> bool:
+        """Whether ``connection``'s session has ended (its transport, or a 404 for it)."""
+        return not connection.connected or (watch is not None and watch.gone)
+
+    @contextlib.asynccontextmanager
+    async def _use(self, connection: McpConnection) -> AsyncIterator[None]:
+        """Count a listing or call on ``connection``; the last user closes it once retired.
+
+        A session re-opened by one call is not closed under the others still waiting
+        on it: their own POSTs decide whether they may retry.
+        """
+        self._users[connection] = self._users.get(connection, 0) + 1
+        try:
+            yield
+        finally:
+            left = self._users.pop(connection) - 1
+            if left:
+                self._users[connection] = left
+            elif connection is not self._connection:
+                await connection.close()
+
+    async def _reopen(
+        self, dead: McpConnection
+    ) -> tuple[McpConnection, _SessionWatch | None] | None:
+        """Open a new session in place of ``dead``, once for every caller that found it.
+
+        The first caller re-opens with this client's own settings, credentials and
+        token store; the others wait for it and use the session it opened. ``None``
+        when the new session does not open (the client stays lost, so the next
+        listing or call tries again), or when the connection was closed or replaced
+        on purpose meanwhile (a settings change owns it then).
+        """
+        async with self._reopening:
+            current = self._connection
+            if current is not dead:
+                if current is not None and current.connected:
+                    return current, self._watch
+                return None
+            logger.warning("MCP server '%s' lost its session; opening a new one", self.name)
+            dead_watch = self._watch
+            self._connection = None
+            self._watch = None
+            if not dead.connected or dead not in self._users:
+                await dead.close()
+            if await self.connect() and self._connection is not None:
+                return self._connection, self._watch
+            if self._connection is None:
+                self._connection, self._watch = dead, dead_watch
+            return None
+
+    async def _current(self) -> tuple[McpConnection, _SessionWatch | None] | None:
+        """The open connection, re-opening a lost one first (nothing was sent on it)."""
+        connection = self._connection
+        if connection is None:
+            return None
+        if connection.connected:
+            return connection, self._watch
+        return await self._reopen(connection)
+
     # -- Tools ---------------------------------------------------------------------
 
     async def list_tools(self) -> list[dict[str, Any]]:
-        """List tools available on this server."""
-        connection = self._connection
-        if connection is None or not connection.connected:
+        """List tools available on this server.
+
+        A listing that finds the session gone is retried once on a new session
+        (listing runs nothing on the server).
+        """
+        current = await self._current()
+        if current is None:
             return []
+        connection, watch = current
+        async with self._use(connection):
+            try:
+                tools = await connection.list_tools()
+            except McpError as exc:
+                if exc.failure not in _SESSION_FAILURES or not self._gone(connection, watch):
+                    raise
+                fresh = await self._reopen(connection)
+                if fresh is None:
+                    raise
+                async with self._use(fresh[0]):
+                    tools = await fresh[0].list_tools()
         return [
             {
                 "name": tool.name,
@@ -474,24 +692,52 @@ class MCPClient:
                 "inputSchema": tool.input_schema,
                 "server": self.name,
             }
-            for tool in await connection.list_tools()
+            for tool in tools
         ]
 
     async def call_tool(self, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        """Call a tool on this server; its result as text, unframed (see the module)."""
-        connection = self._connection
-        if connection is None or not connection.connected:
+        """Call a tool on this server; its result as text, unframed (see the module).
+
+        A call the server cannot have run (see the module) is retried once on a
+        new session; any other failure is returned, after re-opening a session
+        that is gone so the next call can use it.
+        """
+        current = await self._current()
+        if current is None:
             raise RuntimeError(f"Not connected to {self.name}")
-        failure: str | None = None
+        connection, watch = current
+        ticket = watch.expect(tool_name, arguments) if watch is not None else None
+        try:
+            async with self._use(connection):
+                outcome = await self._attempt(connection, tool_name, arguments)
+                if isinstance(outcome, McpFailure) and outcome in _SESSION_FAILURES:
+                    # Retry only on proof the server did not run this call's own POST.
+                    not_run = ticket is not None and ticket.not_run()
+                    if not_run or self._gone(connection, watch):
+                        fresh = await self._reopen(connection)
+                        if fresh is not None and not_run:
+                            async with self._use(fresh[0]):
+                                outcome = await self._attempt(fresh[0], tool_name, arguments)
+        finally:
+            if watch is not None and ticket is not None:
+                watch.forget(ticket)
+        if isinstance(outcome, McpFailure):
+            raise RuntimeError(
+                f"MCP server '{self.name}' could not complete the call ({outcome.value})"
+            )
+        return outcome
+
+    async def _attempt(
+        self, connection: McpConnection, tool_name: str, arguments: dict[str, Any]
+    ) -> dict[str, Any] | McpFailure:
+        """One call on ``connection``: its result, or conduit's failure class."""
         try:
             result = await connection.call_tool(tool_name, arguments)
         except McpAuthError as exc:
             self._auth_failed(exc.reason.value)
-            failure = exc.failure.value
+            return exc.failure
         except McpError as exc:
-            failure = exc.failure.value
-        if failure is not None:
-            raise RuntimeError(f"MCP server '{self.name}' could not complete the call ({failure})")
+            return exc.failure
         return {
             "content": [{"type": "text", "text": result.text}],
             "isError": result.is_error,
