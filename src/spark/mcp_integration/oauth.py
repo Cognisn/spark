@@ -50,7 +50,7 @@ import secrets
 import threading
 import time
 import weakref
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Final, Protocol
 from urllib.parse import parse_qs, urlsplit
@@ -69,6 +69,9 @@ __all__ = [
     "Outcome",
     "WebSignIn",
     "REASONS",
+    "binding_of",
+    "binding_cookies",
+    "user_cookie_name",
     "forget",
     "oauth_status",
     "reason_text",
@@ -91,6 +94,8 @@ _FORMAT: Final = "spark.mcp.oauth/1"
 _KEY_LIMIT: Final = 512
 #: What a deleting task read of the record: nothing, so the current head goes.
 _UNREAD: Final = object()
+#: The most binding cookies a callback is checked against.
+_COOKIE_LIMIT: Final = 8
 
 
 class SecretsLike(Protocol):
@@ -443,6 +448,34 @@ def _single_state(url: str) -> str | None:
     return states[0] if len(states) == 1 and states[0] else None
 
 
+def binding_of(nonce: str) -> str:
+    """What the database keeps of a binding cookie's nonce: its SHA-256, in hex."""
+    return hashlib.sha256(nonce.encode("utf-8")).hexdigest()
+
+
+def user_cookie_name(nonce: str) -> str:
+    """The binding cookie of one person's sign-in to a per-user server.
+
+    Each sign-in has a cookie of its own (``spark-mcp-oauth-<12 hex>``), so two
+    sign-ins a browser starts for two servers do not replace each other's.
+    """
+    return f"{BINDING_COOKIE}-{binding_of(nonce)[:12]}"
+
+
+def binding_cookies(cookies: Mapping[str, str]) -> list[tuple[str, str]]:
+    """The binding cookies a callback carries: ``(name, nonce)``, the shared one first."""
+    found: list[tuple[str, str]] = []
+    shared = cookies.get(BINDING_COOKIE)
+    if shared:
+        found.append((BINDING_COOKIE, shared))
+    prefix = f"{BINDING_COOKIE}-"
+    for name in sorted(cookies):
+        value = cookies[name]
+        if name.startswith(prefix) and value and len(found) < _COOKIE_LIMIT:
+            found.append((name, value))
+    return found
+
+
 @dataclass
 class _Pending:
     nonce: str = field(repr=False)
@@ -452,6 +485,8 @@ class _Pending:
     redirect: asyncio.Future[str] = field(repr=False)
     callback: asyncio.Future[str] = field(repr=False)
     task: asyncio.Task[Any] | None = field(default=None, repr=False)
+    #: The person a per-user sign-in is for (``None``: the server's shared sign-in).
+    user_guid: str | None = None
 
 
 class WebSignIn:
@@ -499,6 +534,8 @@ class Outcome:
     server: str | None = None
     reason: str | None = None
     actor: dict[str, Any] = field(default_factory=dict, repr=False)
+    #: Whose per-user sign-in it was (``None``: the server's shared sign-in).
+    user_guid: str | None = None
 
 
 def _reason(exc: BaseException) -> str:
@@ -506,8 +543,13 @@ def _reason(exc: BaseException) -> str:
     return exc.reason.value if isinstance(exc, McpAuthError) else "sign_in_failed"
 
 
+def _key(server: str, user_guid: str | None) -> str:
+    return server if user_guid is None else f"{server}\x1f{user_guid}"
+
+
 class SignIns:
-    """The pending sign-ins of this process, at most one per server (conduit loop only)."""
+    """The pending sign-ins of this process (conduit loop only): at most one shared
+    sign-in per server, and at most one per person per per-user server."""
 
     def __init__(
         self,
@@ -522,16 +564,16 @@ class SignIns:
     def __repr__(self) -> str:
         return f"SignIns(<{len(self._pending)} pending>)"
 
-    def _cancel(self, server: str) -> None:
-        pending = self._pending.pop(server, None)
+    def _cancel(self, key: str) -> None:
+        pending = self._pending.pop(key, None)
         if pending is not None and pending.task is not None and not pending.task.done():
             pending.task.cancel()
 
     def _expire(self) -> None:
         now = self._clock()
-        for server, pending in list(self._pending.items()):
+        for key, pending in list(self._pending.items()):
             if now - pending.started > self._timeout:
-                self._cancel(server)
+                self._cancel(key)
 
     async def start(
         self,
@@ -539,12 +581,20 @@ class SignIns:
         make_client: Callable[[WebSignIn], OAuthClient],
         redirect_uri: str,
         *,
-        store: SecretsTokenStore,
+        store: Any,
         actor: dict[str, Any] | None = None,
+        user_guid: str | None = None,
     ) -> SignInStarted:
-        """Start ``server``'s sign-in; any earlier pending one for it is cancelled."""
+        """Start ``server``'s sign-in (``user_guid``'s own, for a per-user server); any
+        earlier pending one for the same server and person is cancelled.
+
+        ``store`` is the token store the sign-in writes to: the server's, or that
+        person's. The person is fixed here, from the session that started the sign-in,
+        so its callback can only ever store tokens for them.
+        """
         self._expire()
-        self._cancel(server)
+        key = _key(server, user_guid)
+        self._cancel(key)
         loop = asyncio.get_running_loop()
         pending = _Pending(
             nonce=secrets.token_urlsafe(32),
@@ -553,11 +603,12 @@ class SignIns:
             started=self._clock(),
             redirect=loop.create_future(),
             callback=loop.create_future(),
+            user_guid=user_guid,
         )
         oauth = make_client(WebSignIn(redirect_uri, pending, self._timeout))
         task = loop.create_task(oauth.access_token(interactive=True))
         pending.task = task
-        self._pending[server] = pending
+        self._pending[key] = pending
         task.add_done_callback(lambda t: self._finished(pending, store, t))
         waiting: set[asyncio.Future[Any]] = {task, pending.redirect}
         done, _ = await asyncio.wait(
@@ -568,17 +619,17 @@ class SignIns:
                 "redirect", authorization_url=pending.redirect.result(), nonce=pending.nonce
             )
         if not done:
-            self._cancel(server)
+            self._cancel(key)
             store.last_failure = "sign_in_failed"
             return SignInStarted("failed", reason="sign_in_failed")
-        self._pending.pop(server, None)
+        self._pending.pop(key, None)
         if task.cancelled() or task.exception() is not None:
             exc = task.exception() if not task.cancelled() else asyncio.CancelledError()
             return SignInStarted("failed", reason=_reason(exc or RuntimeError()))
         return SignInStarted("signed_in")
 
     @staticmethod
-    def _finished(pending: _Pending, store: SecretsTokenStore, task: asyncio.Task[Any]) -> None:
+    def _finished(pending: _Pending, store: Any, task: asyncio.Task[Any]) -> None:
         if task.cancelled():
             return
         exc = task.exception()
@@ -588,32 +639,69 @@ class SignIns:
         """The pending sign-in ``nonce`` names, removed so it is used once."""
         if not nonce:
             return None
-        for server, pending in list(self._pending.items()):
+        for key, pending in list(self._pending.items()):
             if hmac.compare_digest(pending.nonce.encode(), nonce.encode()):
-                return self._pending.pop(server)
+                return self._pending.pop(key)
         return None
+
+    def _claim_binding(self, binding: str) -> _Pending | None:
+        """The pending sign-in whose nonce's digest is ``binding``, removed (used once)."""
+        for key, pending in list(self._pending.items()):
+            if hmac.compare_digest(binding_of(pending.nonce).encode(), binding.encode()):
+                return self._pending.pop(key)
+        return None
+
+    def holds(self, nonce: str | None) -> bool:
+        """Whether a sign-in of this process is waiting for ``nonce``'s callback."""
+        if not nonce:
+            return False
+        return any(
+            hmac.compare_digest(p.nonce.encode(), nonce.encode()) for p in self._pending.values()
+        )
 
     async def complete(self, nonce: str | None, callback_url: str) -> Outcome:
         """Hand the callback ``callback_url`` to the sign-in ``nonce`` (the binding
         cookie) names, and wait for conduit's checks and the token exchange."""
-        pending = self._claim(nonce)
+        return await self._complete(self._claim(nonce), callback_url)
+
+    async def complete_binding(self, binding: str, callback_url: str) -> Outcome:
+        """As :meth:`complete`, for a callback another replica received: the sign-in is
+        named by the digest of its nonce (:func:`binding_of`)."""
+        return await self._complete(self._claim_binding(binding), callback_url)
+
+    async def _complete(self, pending: _Pending | None, callback_url: str) -> Outcome:
         if pending is None:
             return Outcome(False, reason="unknown_sign_in")
+        user = pending.user_guid
         if self._clock() - pending.started > self._timeout:
             if pending.task is not None and not pending.task.done():
                 pending.task.cancel()
-            return Outcome(False, server=pending.server, reason="expired", actor=pending.actor)
+            return Outcome(
+                False, server=pending.server, reason="expired", actor=pending.actor, user_guid=user
+            )
         task = pending.task
         if task is None or task.done():
-            return Outcome(False, server=pending.server, reason="expired", actor=pending.actor)
+            return Outcome(
+                False, server=pending.server, reason="expired", actor=pending.actor, user_guid=user
+            )
         if not pending.callback.done():
             pending.callback.set_result(callback_url)
         try:
             await asyncio.wait_for(asyncio.shield(task), _START_SECONDS)
         except Exception as exc:  # noqa: BLE001 - conduit's failure class is the answer
-            return Outcome(False, server=pending.server, reason=_reason(exc), actor=pending.actor)
-        return Outcome(True, server=pending.server, actor=pending.actor)
+            return Outcome(
+                False,
+                server=pending.server,
+                reason=_reason(exc),
+                actor=pending.actor,
+                user_guid=user,
+            )
+        return Outcome(True, server=pending.server, actor=pending.actor, user_guid=user)
 
     def pending_servers(self) -> list[str]:
         self._expire()
-        return sorted(self._pending)
+        return sorted({p.server for p in self._pending.values()})
+
+    def pending_count(self) -> int:
+        self._expire()
+        return len(self._pending)
