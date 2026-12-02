@@ -393,6 +393,20 @@ tool_permissions:
 
 A tool the user has denied stays denied, `run_command` and `send_email` still prompt while their `require_approval` is on, and creating or updating a skill always prompts. The setting is read at each tool call, so a change applies on the next call.
 
+### Unanswered prompts
+
+A prompt nobody answers (it times out, the turn is stopped, or the page has gone) refuses that one call only. Nothing is stored, so the tool is asked about again at its next use. The model is told the prompt went unanswered, that the user may not have seen it, that nothing was run, and that this is not a restriction on the tool or its input. The server log records a WARNING naming the tool and the conversation, never the tool's input.
+
+A prompt raised while another is on screen (agents running tools side by side) waits its turn in the page instead of replacing the first. A page in a background tab shows "(Permission needed)" in its title while a prompt waits.
+
+### Stored denies and clearing them
+
+**Deny** is stored for the conversation. A later call to the tool is refused without a prompt, and the model is told the user denied it earlier in this conversation, that it is not a restriction on the tool, its input or the SPARK instance, and that the user can allow it again from the conversation's tools panel. The server log records a WARNING "Tool <name> refused by a stored deny in conversation <id>".
+
+The conversation's tools panel (**Conversation settings**, **Tools**) lists **Stored tool decisions**: each tool the owner allowed (**Always (Conversation)**) or denied in this conversation, with **Clear**. Clearing a decision makes the tool ask again at its next use. Decisions kept for all conversations (**Always (Global)**) are listed there too, read only. Only the conversation's owner sees and clears these, and only their own decisions; the clear is behind the page's CSRF protection.
+
+Before this release an unanswered prompt was stored as a deny. Those stored denies stay until they are cleared from the tools panel.
+
 ## Per-Conversation Tool Control
 
 In any conversation's settings (gear icon), the **Tools** tab lets you:

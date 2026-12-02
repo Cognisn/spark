@@ -1150,10 +1150,29 @@ async function approveAgentModel() {
 
 // Permission handling
 let pendingPermissionStreamId = null;
+// Prompts raised while another is on screen (agents run tools side by side): each waits
+// its turn instead of replacing the one shown, which would then go unanswered.
+const _permissionQueue = [];
+const _PROMPT_TITLE = '(Permission needed) ';
 
-// A held tool permission prompt of the user's own turn, offered on a page that did not
-// start the turn (it came back to the conversation, or another tab)
+// A page in the background shows that a prompt waits in its tab's title until the tab
+// is looked at again or the prompt ends.
+function _promptCue(on) {
+    const titled = document.title.startsWith(_PROMPT_TITLE);
+    if (on && document.hidden && !titled) document.title = _PROMPT_TITLE + document.title;
+    if (!on && titled) document.title = document.title.slice(_PROMPT_TITLE.length);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) _promptCue(false); });
+
+// A held tool permission prompt of the user's own turn: from this page's own stream, or
+// offered on a page that did not start the turn (it came back to the conversation, or
+// another tab)
 function showPermissionPrompt(data) {
+    if (!data || !data.request_id) return;
+    if (pendingPermissionRequestId && pendingPermissionRequestId !== data.request_id) {
+        if (!_permissionQueue.some(p => p.request_id === data.request_id)) _permissionQueue.push(data);
+        return;
+    }
     pendingPermissionRequestId = data.request_id;
     pendingPermissionStreamId = data.stream_id || null;
     document.getElementById('permission-message').textContent =
@@ -1162,14 +1181,25 @@ function showPermissionPrompt(data) {
     document.getElementById('permission-details').textContent =
         typeof params === 'string' ? params : JSON.stringify(params || {}, null, 2);
     sparkShowDialog('permissionModal');
+    _promptCue(true);
+}
+
+// The next prompt waiting behind the one just answered or closed, if any
+function _nextPermissionPrompt() {
+    const next = _permissionQueue.shift();
+    if (next) showPermissionPrompt(next);
+    else _promptCue(false);
 }
 
 // A prompt was answered (on any page) or ended: its dialog closes on every page
 function closePrompt(requestId) {
+    const queued = _permissionQueue.findIndex(p => p.request_id === requestId);
+    if (requestId && queued >= 0) _permissionQueue.splice(queued, 1);
     if (requestId && pendingPermissionRequestId === requestId) {
         pendingPermissionRequestId = null;
         pendingPermissionStreamId = null;
         sparkHideDialog('permissionModal');
+        _nextPermissionPrompt();
     }
     if (requestId && _pendingAgentModelRequestId === requestId) {
         _pendingAgentModelRequestId = null;
@@ -1197,6 +1227,7 @@ async function respondPermission(decision) {
         pendingPermissionStreamId = null;
     }
     sparkHideDialog('permissionModal');
+    _nextPermissionPrompt();
 }
 
 async function cancelAgent(agentId, btnEl) {

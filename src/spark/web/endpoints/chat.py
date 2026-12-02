@@ -3,7 +3,8 @@
 Every route that takes a conversation id asks
 :func:`spark.web.scope.conversation_access` for what it needs: reading (history,
 tool activity, agents, info, export) is open to every member, sending to the owner
-and contributors, and settings, tools and links to the owner. Linked conversations
+and contributors, and settings, tools (with the owner's stored tool decisions) and links
+to the owner. Linked conversations
 stay private to the owner: a link's target must be the owner's own conversation.
 """
 
@@ -619,6 +620,57 @@ async def toggle_tool(request: Request, conversation_id: int) -> JSONResponse:
             database(request), user_guid, conversation_id, name, enabled
         )
 
+    return JSONResponse({"status": "ok"})
+
+
+# -- Stored tool decisions -----------------------------------------------------
+
+
+def _decision(row: Any) -> dict[str, str]:
+    return {"tool_name": str(row["tool_name"]), "state": str(row["permission_state"])}
+
+
+@router.get("/{conversation_id}/api/tools/decisions")
+async def get_tool_decisions(request: Request, conversation_id: int) -> JSONResponse:
+    """API: the signed-in user's own stored tool decisions in this conversation (allowed or
+    denied, from the permission dialogue), and their decisions for all conversations
+    (listed only). The owner only, as the tool toggles."""
+    access = await conversation_access(request, conversation_id, Capability.MANAGE)
+    if not isinstance(access, ConversationAccess):
+        return access
+    from spark.database import tool_permissions
+
+    db = database(request)
+    here = await tool_permissions.get_all_tool_permissions(db, access.user_guid, conversation_id)
+    everywhere = await tool_permissions.get_all_global_tool_permissions(db, access.user_guid)
+    return JSONResponse(
+        {
+            "conversation": sorted((_decision(r) for r in here), key=lambda d: d["tool_name"]),
+            "global": sorted((_decision(r) for r in everywhere), key=lambda d: d["tool_name"]),
+        }
+    )
+
+
+@router.post("/{conversation_id}/api/tools/decisions/clear")
+async def clear_tool_decision(request: Request, conversation_id: int) -> JSONResponse:
+    """API: clear one of the signed-in user's stored tool decisions in this conversation,
+    so the tool's next call asks again. The owner only, as the tool toggles; a user only
+    ever clears their own decision."""
+    access = await conversation_access(request, conversation_id, Capability.MANAGE)
+    if not isinstance(access, ConversationAccess):
+        return access
+    try:
+        data = await request.json()
+    except ValueError:
+        data = None
+    name = data.get("tool_name") if isinstance(data, dict) else None
+    if not isinstance(name, str) or not name.strip() or len(name) > 200:
+        return JSONResponse({"error": "tool_name is required."}, status_code=400)
+    from spark.database import tool_permissions
+
+    await tool_permissions.delete_tool_permission(
+        database(request), access.user_guid, conversation_id, name
+    )
     return JSONResponse({"status": "ok"})
 
 

@@ -13,6 +13,11 @@
  * conversation's access decision. Nothing the model wrote in the page is ever drawn.
  * ECharts loads from SPARK (static/vendor) the first time a chart is drawn.
  *
+ * When a diagram card is drawn, the page reports the outcome once per file per page load
+ * (POST /charts/api/<file id>/drawn: drawn, or failed with Mermaid's message cut to
+ * 300 characters, never the source), so the conversation's next turn tells the model
+ * about a diagram Mermaid could not draw.
+ *
  * The logic part (no DOM, no ECharts) exports itself under Node for tests.
  */
 (function (root) {
@@ -63,8 +68,19 @@
         return !!card && KINDS.includes(card.kind);
     }
 
-    const logic = { HEIGHT, EXPORT_SIZE, PIXEL_RATIO, fileName, viewUrl, dataUrl, actions,
-        exportTheme, isArtefact };
+    const ERROR_LIMIT = 300;
+
+    /** The report of drawing a diagram card: where it goes and what it says. */
+    function drawReport(card, drawn, error) {
+        const message = drawn ? '' : String((error && error.message) || error || '').slice(0, ERROR_LIMIT);
+        return {
+            url: `/charts/api/${encodeURIComponent(card.file_id)}/drawn`,
+            body: { conversation_id: card.conversation_id, status: drawn ? 'drawn' : 'failed', error: message },
+        };
+    }
+
+    const logic = { HEIGHT, EXPORT_SIZE, PIXEL_RATIO, ERROR_LIMIT, fileName, viewUrl, dataUrl,
+        actions, exportTheme, isArtefact, drawReport };
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = logic;
         return;
@@ -79,6 +95,7 @@
         csv: ['Download data', 'bi-filetype-csv'],
     };
     const drawn = new Set();  // {card, canvas, chart, status}
+    const reported = new Set();  // file ids whose drawing this page load has reported
     let echartsLoading = null;
 
     function pageTheme() {
@@ -281,6 +298,19 @@
         return bar;
     }
 
+    /** Tell SPARK once per file per page load how drawing a diagram went (never the source). */
+    function reportDrawn(card, ok, error) {
+        if (reported.has(card.file_id)) return;
+        reported.add(card.file_id);
+        const report = drawReport(card, ok, error);
+        fetch(report.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify(report.body),
+        }).catch(() => {});
+    }
+
     async function draw(entry) {
         const theme = pageTheme();
         const { card, canvas, status } = entry;
@@ -291,7 +321,14 @@
                 entry.caption.hidden = !payload.caption;
             }
             if (payload.kind === 'diagram') {
-                const svg = await root.SparkDiagrams.render(canvas, payload.source, theme);
+                let svg;
+                try {
+                    svg = await root.SparkDiagrams.render(canvas, payload.source, theme);
+                } catch (err) {
+                    reportDrawn(card, false, err);
+                    throw err;
+                }
+                reportDrawn(card, true);
                 if (svg) {
                     // Fit the whole diagram in the card's fixed height (Mermaid sizes it
                     // to its natural width); the pane shows it full size.

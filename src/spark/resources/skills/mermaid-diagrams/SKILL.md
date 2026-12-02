@@ -21,7 +21,7 @@ SPARK draws Mermaid diagrams. You write the diagram as Mermaid text and call `cr
 2. Keep it small: a diagram a reader can take in at a glance. Split a big system into several diagrams.
 3. Keep labels short. Quote any label with punctuation: `A["Sign in (SSO)"]`.
 4. Call `create_diagram` with `title`, `source` and, when it helps, `caption`.
-5. If SPARK refuses the source, read the message and fix it. A parse error in the page shows as an error in the card, so double-check the syntax rules in `references/syntax-mistakes.md` before you send.
+5. If SPARK refuses the source, read the message (it names the line) and fix it. The diagram is drawn by Mermaid in the browser: if it cannot be drawn there, SPARK reports the error to you at the next turn ("could not be drawn in the browser"). Fix the source and call `create_diagram` again with the same title. Double-check the syntax rules in `references/syntax-mistakes.md` before you send.
 6. Say in a sentence what the diagram shows.
 
 ## The diagram types

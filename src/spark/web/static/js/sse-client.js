@@ -279,6 +279,11 @@ function chatStreamHandlers() {
 
         permission_request: (e) => {
             const data = JSON.parse(e.data);
+            // chat.js queues a prompt raised while another is on screen
+            if (typeof showPermissionPrompt === 'function') {
+                showPermissionPrompt(data);
+                return;
+            }
             pendingPermissionRequestId = data.request_id;
             document.getElementById('permission-message').textContent =
                 `The tool "${data.tool_name}" is requesting permission to execute.`;

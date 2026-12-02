@@ -310,6 +310,38 @@ class TestCreateDiagram:
         assert error is True and "settings" in text
         assert bridge.call(files_db.list_user_files, ADA) == []
 
+    def test_a_common_flowchart_mistake_is_refused_with_its_line(
+        self, bridge: Any, conversation: int
+    ) -> None:
+        source = "flowchart TD\n  A[Start] --> B\n  B[Sign in (SSO)] --> C"
+        text, error = run(
+            "create_diagram", {"title": "T", "source": source}, config(bridge, cid=conversation)
+        )
+        assert error is True
+        assert "Line 3:" in text and 'A["Sign in (SSO)"]' in text
+        assert "B[Sign in" not in text  # the source is never quoted back
+        assert bridge.call(files_db.list_user_files, ADA) == []
+
+    def test_a_source_with_no_diagram_type_is_refused(self, bridge: Any, conversation: int) -> None:
+        text, error = run(
+            "create_diagram",
+            {"title": "T", "source": "A --> B"},
+            config(bridge, cid=conversation),
+        )
+        assert error is True and "Line 1:" in text and "diagram type" in text
+
+    def test_the_answer_says_where_it_is_drawn_and_what_happens_on_failure(
+        self, bridge: Any, conversation: int
+    ) -> None:
+        text, error = run(
+            "create_diagram",
+            {"title": "Flow", "source": "sequenceDiagram\n  A->>B: hi (x)"},
+            config(bridge, cid=conversation),
+        )
+        assert error is False, text
+        assert "drawn in the browser" in text
+        assert "reported to you at the next turn" in text
+
     def test_a_title_is_required(self, bridge: Any, conversation: int) -> None:
         text, error = run(
             "create_diagram",

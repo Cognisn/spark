@@ -22,7 +22,11 @@ The source may not carry a `%%{init}%%` directive or a `config` block: SPARK set
 
 ## Return Value
 
-A sentence naming the diagram and the file id it is kept as, then a line beginning `[spark-preview]` that the chat page draws as the diagram. A source that is missing, too long or changes Mermaid's settings is refused with the reason.
+A sentence naming the diagram and the file id it is kept as, a note that it is drawn in the browser by Mermaid, then a line beginning `[spark-preview]` that the chat page draws as the diagram. A source that is missing, too long or changes Mermaid's settings is refused with the reason.
+
+SPARK checks a flowchart (`flowchart` or `graph`) for the commonest mistakes before keeping it, and refuses it with the line number and the fix: unquoted `(` or `)` in a node label, link label or subgraph title, a double quote inside a label, a node named `end` in lower case, and a first line that is not a diagram type. Other diagram types are checked only for their first line. Nothing else is parsed on the server.
+
+The diagram is drawn by Mermaid in the browser. If it cannot be drawn there, SPARK tells you at the next turn, once, in a line such as "Diagram file 42 (Release process) could not be drawn in the browser: <Mermaid's error>. Fix the Mermaid source (see the mermaid-diagrams skill) and call create_diagram again." A newer diagram with the same title that draws clears it.
 
 ## Examples
 
@@ -36,7 +40,7 @@ A sentence naming the diagram and the file id it is kept as, then a line beginni
 
 ## Best Practices
 
-- Keep labels short; quote labels that contain punctuation: `A["Sign in (SSO)"]`.
+- Keep labels short; quote labels that contain punctuation: `A["Sign in (SSO)"]`. Use `#quot;` for a double quote inside a label.
 - Use a chart (`create_chart`) for numbers and a diagram for steps, structure or time.
 
 ## Related Tools
