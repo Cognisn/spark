@@ -308,7 +308,9 @@ TURN_CALLS = [
     ["updateStreamingMessage", "Hello"],
     ["finaliseStreamingMessage", "Hello"],
     ["appendStreamingToolStart", "web_search", {"q": "x"}, "t1"],
-    ["updateStreamingToolComplete", "t1", "web_search", "r", "success", None],
+    # The MCP state (signInRequired, mcpStatus) is handed on as a sixth argument; an
+    # ordinary tool event has neither, so it arrives empty.
+    ["updateStreamingToolComplete", "t1", "web_search", "r", "success", None, {}],
     ["finaliseStreamingMessage", "Line one\nline two & more"],
     ["updateTokenDisplay", 3, 4, None, None],
     ["finaliseStreamingToolGroup"],
