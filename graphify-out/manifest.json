@@ -192,8 +192,8 @@
     "semantic_hash": ""
   },
   "src/spark/core/conversation_manager.py": {
-    "mtime": 1796203340.7495778,
-    "ast_hash": "4413959af9c2d616407da9d821b0207f",
+    "mtime": 1796253020.4380019,
+    "ast_hash": "51d12c106d0c7e8ca2fb5db85779f1bf",
     "semantic_hash": ""
   },
   "src/spark/core/debate/__init__.py": {
@@ -1053,8 +1053,8 @@
     "semantic_hash": ""
   },
   "src/spark/web/endpoints/streaming.py": {
-    "mtime": 1796242064.060728,
-    "ast_hash": "56005edb864eccc0c3971e0f654d479d",
+    "mtime": 1796253020.4384387,
+    "ast_hash": "a8e4e4d973cd6e89a23cebb9d83948b8",
     "semantic_hash": ""
   },
   "src/spark/web/endpoints/usage.py": {
@@ -1123,8 +1123,8 @@
     "semantic_hash": ""
   },
   "src/spark/web/static/js/chat.js": {
-    "mtime": 1796242064.0611777,
-    "ast_hash": "5e26af009e13d669fc08701aba2d77ab",
+    "mtime": 1796253020.438673,
+    "ast_hash": "8133a09325e80777e436cdb7ebd933e7",
     "semantic_hash": ""
   },
   "src/spark/web/static/js/copy.js": {
@@ -1158,8 +1158,8 @@
     "semantic_hash": ""
   },
   "src/spark/web/static/js/sse-client.js": {
-    "mtime": 1796242064.0615194,
-    "ast_hash": "b158096627c7d3e36b5e412c40f3533e",
+    "mtime": 1796253020.4390502,
+    "ast_hash": "c54a11056b25eb76ae0f2c8aa478c242",
     "semantic_hash": ""
   },
   "src/spark/web/static/js/ui.js": {
@@ -2315,8 +2315,8 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796243583.9148006,
-    "ast_hash": "592d76a2cdbaa7147c44beb32feea509",
+    "mtime": 1796253020.473474,
+    "ast_hash": "d27b139e90d2a9284c508a11a8b61dd7",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -2455,8 +2455,8 @@
     "semantic_hash": ""
   },
   "docs/mcp-integration.md": {
-    "mtime": 1796243573.9919388,
-    "ast_hash": "455dab5b7b419186724f5a556c97e95f",
+    "mtime": 1796253020.4376283,
+    "ast_hash": "f1db6d6be556da57c2ebd604af7dafee",
     "semantic_hash": ""
   },
   "docs/memory.md": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": "4de009412d83575c16d793c2c8b20b19"
   },
   "src/spark/_version.txt": {
-    "mtime": 1796243583.914669,
-    "ast_hash": "2f5bda202cfac25da5ab01095076342e",
+    "mtime": 1796253020.473343,
+    "ast_hash": "a3f3ee05c1fe753e477572a72fea8a2b",
     "semantic_hash": ""
   },
   "src/spark/resources/skills/skill-creator/SKILL.md": {
@@ -2790,8 +2790,8 @@
     "semantic_hash": ""
   },
   "src/spark/web/templates/chat.html": {
-    "mtime": 1796203340.7508483,
-    "ast_hash": "9e705790d218d99477efa0d98b04c1d8",
+    "mtime": 1796253020.4390502,
+    "ast_hash": "b4bf9af140ef77b9bfc77a57dc0b0325",
     "semantic_hash": ""
   },
   "src/spark/web/templates/conversations.html": {
@@ -2845,8 +2845,8 @@
     "semantic_hash": ""
   },
   "src/spark/web/templates/settings.html": {
-    "mtime": 1796191701.558314,
-    "ast_hash": "eb84134e1e58af72bba46a01c1c28339",
+    "mtime": 1796253020.4397476,
+    "ast_hash": "42581b45e36d4e9582c0b6cf04fdd625",
     "semantic_hash": ""
   },
   "src/spark/web/templates/skills.html": {
@@ -4676,8 +4676,8 @@
     "semantic_hash": ""
   },
   "tests/test_frontend_sse_stream.py": {
-    "mtime": 1796191701.5653143,
-    "ast_hash": "3b74f05f413cd5ebde2905ceed011c67",
+    "mtime": 1796253020.4403331,
+    "ast_hash": "1146d3c8bc4d38b8dc0637165c1b5a8e",
     "semantic_hash": ""
   },
   "tests/browser_server.py": {
@@ -5213,6 +5213,26 @@
   "tests/test_prompt_presence_visibility.py": {
     "mtime": 1796242064.0615838,
     "ast_hash": "fb4667afb9beaa82e532b0f60c0dc9cd",
+    "semantic_hash": ""
+  },
+  "src/spark/web/static/js/mcp_sign_in.js": {
+    "mtime": 1796253020.4389336,
+    "ast_hash": "109332de1bbd773f68867d7a70851853",
+    "semantic_hash": ""
+  },
+  "tests/mcp_sign_in_pages.py": {
+    "mtime": 1796253020.4397476,
+    "ast_hash": "834f4e25c870944ac276a4cad4031061",
+    "semantic_hash": ""
+  },
+  "tests/test_mcp_sign_in_browser.py": {
+    "mtime": 1796253020.4404774,
+    "ast_hash": "418d6ab874c09a0110bc228ea19b63ec",
+    "semantic_hash": ""
+  },
+  "tests/test_mcp_sign_in_events.py": {
+    "mtime": 1796253020.4405897,
+    "ast_hash": "d2d17c826aff51173e6d5ea4978b7ee3",
     "semantic_hash": ""
   }
 }
