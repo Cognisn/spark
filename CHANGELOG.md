@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc97] - 2026-12-02
+
 ### Fixed
 
 - **An unanswered tool permission prompt no longer blocks a tool for the rest of a conversation.** A prompt that timed out, or ended because the turn stopped or the page went away, used to be stored as a deny, so every later call of that tool in the conversation was refused without asking, and the model blamed the environment. Now an unanswered prompt refuses only that call and stores nothing; the model is told the prompt went unanswered, that the user may not have seen it and that nothing ran, and the tool asks again at its next use. The server log's WARNING now names the conversation (never the tool's input). Existing stored denies from before this fix stay until they are cleared.
