@@ -56,6 +56,7 @@ __all__ = [
     "permission_name",
     "public_entry",
     "secret_name",
+    "sign_in_mode",
     "split_secrets",
     "stored_entries",
     "to_config",
@@ -74,6 +75,9 @@ STDIO_REFUSED: Final = (
     "use an HTTP or SSE server"
 )
 _AUTH_TYPES: Final = ("none", "bearer", "api_key", "basic", "custom", "oauth")
+#: How the people a server is granted to sign in to it: one sign-in for the instance
+#: (``shared``, the default) or each person as themselves (``per_user``, OAuth only).
+SIGN_IN_MODES: Final = ("shared", "per_user")
 _SERVER_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
 
 # A secrets-store lookup: name -> value, or None when not set.
@@ -99,6 +103,27 @@ def secret_name(server: str, field: str) -> str:
     if field not in SECRET_FIELDS:
         raise ValueError(f"{field} is not an MCP server credential")
     return f"mcp_server_{server}_{field}"
+
+
+def sign_in_mode(entry: Mapping[str, Any]) -> str:
+    """``entry``'s sign-in mode: ``per_user`` only for an OAuth server that says so.
+
+    An entry without the field (every server saved before it existed) is ``shared``.
+    """
+    if entry.get("auth_type") == "oauth" and entry.get("sign_in_mode") == "per_user":
+        return "per_user"
+    return "shared"
+
+
+def _check_sign_in_mode(entry: Mapping[str, Any]) -> None:
+    name = entry.get("name")
+    value = entry.get("sign_in_mode", "shared")
+    if value not in SIGN_IN_MODES:
+        raise ServerEntryError(
+            f"server {name!r} sign_in_mode must be one of {', '.join(SIGN_IN_MODES)}"
+        )
+    if value == "per_user" and entry.get("auth_type") != "oauth":
+        raise ServerEntryError(f"server {name!r}: a sign-in for each user needs an OAuth server")
 
 
 def _known_roles() -> frozenset[str]:
@@ -204,6 +229,7 @@ def validate_entry(entry: Mapping[str, Any], *, server: bool) -> dict[str, Any]:
         raise ServerEntryError(
             f"server {name!r} transport must be one of {', '.join(SERVER_TRANSPORTS if server else TRANSPORTS)}"
         )
+    _check_sign_in_mode(entry)
     checked = {k: v for k, v in entry.items() if k not in OAUTH_FIELDS}
     if entry.get("auth_type") == "oauth":
         # Whether a client secret is set is checked where that is known (the endpoint).
@@ -359,6 +385,7 @@ def to_config(entry: Mapping[str, Any], secrets: SecretLookup | None) -> MCPServ
         oauth_issuer=(entry.get("oauth_issuer") or None) if oauth else None,
         oauth_scopes=_scopes(name, entry.get("oauth_scopes")) if oauth else [],
         oauth_session=(entry.get("oauth_session") or None) if oauth else None,
+        sign_in_mode=sign_in_mode(entry),
     )
 
 

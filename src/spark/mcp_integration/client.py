@@ -132,6 +132,9 @@ class MCPServerConfig:
     oauth_scopes: list[str] = field(default_factory=list)
     #: Changed by each sign-in and sign-out, so every replica reconnects the server.
     oauth_session: str | None = None
+    #: ``shared`` (one sign-in for the instance) or ``per_user`` (server mode only:
+    #: each person signs in as themselves; see :mod:`spark.mcp_integration.user_tokens`).
+    sign_in_mode: str = "shared"
 
     # Connection
     timeout: float = 30.0
