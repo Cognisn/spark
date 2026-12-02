@@ -925,8 +925,10 @@ function appendStreamingToolStart(toolName, params, toolUseId) {
     _streamingToolIds[toolUseId] = panelItemId;
 }
 
-function updateStreamingToolComplete(toolUseId, toolName, result, status, inspection) {
+function updateStreamingToolComplete(toolUseId, toolName, result, status, inspection, mcp) {
     chatWorking().toolDone(toolUseId);
+    // An MCP server that could not take the call: a sign-in card or its state (mcp_sign_in.js)
+    if (mcp && window.SparkMCPSignIn && SparkMCPSignIn.chatNotice(mcp)) scrollToBottom();
     const panelItemId = _streamingToolIds[toolUseId];
     if (panelItemId) {
         updateToolPanelItem(panelItemId, status, result, inspection);

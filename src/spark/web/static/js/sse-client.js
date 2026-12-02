@@ -279,7 +279,8 @@ function chatStreamHandlers() {
 
         tool_complete: (e) => {
             const data = JSON.parse(e.data);
-            updateStreamingToolComplete(data.tool_use_id, data.tool_name, data.result, data.status, data.inspection);
+            updateStreamingToolComplete(data.tool_use_id, data.tool_name, data.result, data.status, data.inspection,
+                { signInRequired: data.signInRequired, mcpStatus: data.mcpStatus });
         },
 
         permission_request: (e) => {

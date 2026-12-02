@@ -61,6 +61,19 @@ def _with_inspection(payload: dict[str, Any], event_data: dict[str, Any]) -> dic
     return payload
 
 
+def _with_mcp_status(payload: dict[str, Any], event_data: dict[str, Any]) -> dict[str, Any]:
+    """``payload`` with an MCP server's state for the page's sign-in card or status line
+    (``mcpStatus``, ``signInRequired``), each reduced to its server and status."""
+    for key in ("mcpStatus", "signInRequired"):
+        value = event_data.get(key)
+        if isinstance(value, dict):
+            payload[key] = {
+                "server": str(value.get("server", "")),
+                "status": str(value.get("status", "")),
+            }
+    return payload
+
+
 def _sse_event(evt: dict[str, Any]) -> dict[str, Any] | None:
     """Map one event queued by the turn to the SSE event the page receives.
 
@@ -86,13 +99,16 @@ def _sse_event(evt: dict[str, Any]) -> dict[str, Any] | None:
         return {
             "event": "tool_complete",
             "data": json.dumps(
-                _with_inspection(
-                    {
-                        "tool_use_id": event_data.get("tool_use_id", ""),
-                        "tool_name": event_data.get("tool_name", ""),
-                        "result": event_data.get("result", ""),
-                        "status": event_data.get("status", "success"),
-                    },
+                _with_mcp_status(
+                    _with_inspection(
+                        {
+                            "tool_use_id": event_data.get("tool_use_id", ""),
+                            "tool_name": event_data.get("tool_name", ""),
+                            "result": event_data.get("result", ""),
+                            "status": event_data.get("status", "success"),
+                        },
+                        event_data,
+                    ),
                     event_data,
                 )
             ),

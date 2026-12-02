@@ -2054,6 +2054,8 @@ class ConversationManager:
             json.dumps(tool_input)[:200],
         )
         start_time = time.monotonic()
+        # An MCP server's state for the page (signInRequired, mcpStatus), never the model's
+        notice: dict[str, Any] = {}
         try:
             result_text, is_error = self._call_tool(
                 tool_name,
@@ -2064,6 +2066,7 @@ class ConversationManager:
                 status_callback=status_callback,
                 callbacks=callbacks,
                 skills=skills,
+                notice=notice,
             )
         except Exception as e:
             result_text = f"Tool execution error: {e}"
@@ -2121,6 +2124,7 @@ class ConversationManager:
             }
             if inspection is not None:
                 event["inspection"] = inspection
+            event.update(notice)
             status_callback("tool_result", event)
 
         return _tool_result(tool_id, model_text, is_error=is_error)
@@ -2660,10 +2664,12 @@ class ConversationManager:
         status_callback: Callable | None = None,
         callbacks: TurnCallbacks | None = None,
         skills: Any = None,
+        notice: dict[str, Any] | None = None,
     ) -> tuple[str, bool]:
         """Execute a single tool for ``user_guid`` holding ``permissions``, in a turn of
         ``conversation_id``. Returns (result_text, is_error). ``skills`` is the turn's
-        skill session, which ``use_skill`` loads into."""
+        skill session, which ``use_skill`` loads into. ``notice``, when given, receives an
+        MCP result's ``mcpStatus`` and ``signInRequired`` (server and status only)."""
         from spark.tools.registry import PERMISSIONS_KEY, unavailable_reason
 
         # A tool whose category is not available (to this mode, or to the
@@ -2762,6 +2768,13 @@ class ConversationManager:
                         text_parts.append(item)
                 result_text = "\n".join(text_parts) if text_parts else str(result)
                 is_error = result.get("isError", False)
+                for key in ("mcpStatus", "signInRequired"):
+                    value = result.get(key)
+                    if notice is not None and isinstance(value, dict):
+                        notice[key] = {
+                            "server": str(value.get("server", "")),
+                            "status": str(value.get("status", "")),
+                        }
                 return (result_text, is_error)
             except Exception as e:
                 logger.warning("MCP tool %s execution failed: %s", tool_name, e)
