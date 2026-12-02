@@ -168,7 +168,7 @@ When you register a client with the authorisation server, give it Spark's callba
 
 **Signing in.** Save the server, then click **Sign in** beside it in the list. Spark opens the authorisation server in a new window; once you have signed in there, it returns to Spark's callback, which completes the sign-in and says how it ended. Reload the list to see the status: **Signed in**, **Needs sign-in**, or **Sign-in failed** with the reason. **Sign out** removes the tokens. Changing the server's URL, client ID or issuer, or removing the server, also removes them.
 
-**Whose tokens.** There is one sign-in per server for the whole instance, made by whoever administers it. Every user the server is granted to uses its tools with those tokens, as with a configured bearer token.
+**Whose tokens.** By default (`sign_in_mode: shared`) there is one sign-in per server for the whole instance, made by whoever administers it. Every user the server is granted to uses its tools with those tokens, as with a configured bearer token. On a server, an OAuth server can instead have a sign-in for each person (`sign_in_mode: per_user`, see [A sign-in for each person](#a-sign-in-for-each-person-server-mode)).
 
 **Where tokens live.** Tokens and a dynamic registration are kept only in the secrets store (the OS keychain in personal mode, the encrypted file or AWS Secrets Manager on a server), in entries of at most 1,000 characters. They are never in `config.yaml`, the instance settings, a log, a page or a user bundle. Signing out removes every entry of the server's tokens, and removing the server removes its registration as well. On a server with several replicas, a sign-in or sign-out reconnects the server on every replica. With the AWS Secrets Manager backend, a replica sees a token another replica has just refreshed only after konfig's cache time; until then a refresh it attempts may be refused, and the server then needs a new sign-in.
 
@@ -192,6 +192,46 @@ mcp:
       oauth_issuer: https://auth.example.com
       oauth_scopes: [tools:read]
 ```
+
+### A sign-in for each person (server mode)
+
+An OAuth server in the `mcp.servers` instance setting may set `sign_in_mode: per_user`. Each person the server is granted to then signs in as themselves, and their tool calls reach the server with their own tokens, so the server applies its own access rules to each person. `shared` is the default, and every existing server reads as `shared`. `per_user` is refused on a server that does not use OAuth, and in personal mode a server is always shared (there is one person).
+
+```yaml
+# The mcp.servers instance setting (shown for reference)
+- name: docs
+  transport: http
+  url: https://docs.example.com/mcp
+  auth_type: oauth
+  oauth_issuer: https://auth.example.com
+  sign_in_mode: per_user
+  roles: [user]
+```
+
+**Signing in.** A person signs in from their own tools panel (the pages arrive in the next release step; the routes below are in place). The administrator cannot sign in on everyone's behalf: the settings page's **Sign in** is refused for a per-user server. Without a configured client ID, Spark registers itself once per server (RFC 7591) and every person's sign-in uses that one registration.
+
+| Route | Who | What |
+|-------|-----|------|
+| `GET /mcp/servers` | a signed-in person | each server they are granted, with its sign-in mode and its state for them |
+| `POST /mcp/servers/{name}/sign-in` | a signed-in person | starts their own sign-in: answers the authorisation address and sets a cookie of its own |
+| `POST /mcp/servers/{name}/sign-out` | a signed-in person | removes their sign-in (and revokes it, where the authorisation server offers revocation) |
+| `GET /settings/mcp/api/{name}/users` | an instance administrator | who is signed in: names, state and times, never a token |
+| `POST /settings/mcp/api/{name}/users/{user}/revoke` | an instance administrator | removes one person's sign-in (and revokes it) |
+| `POST /settings/mcp/api/token-key/rotate` | an instance administrator | seals every person's tokens under a new data key and retires the old ones |
+
+A person's routes need a signed-in session: an API key is refused (403). A server the person is not granted answers 404, as one that does not exist.
+
+**Where each person's tokens live.** In the database (`mcp_user_tokens`), one row per person and server, sealed with AES-256-GCM under a data key kept in the secrets store (`mcp_token_key_<id>`). Each seal binds the server, the person and the key, so a row copied to another person or server does not open (and is removed when found). A database backup therefore holds no usable token without the secrets store. Rows carry a version and a refresh lease, so the web replicas and `spark worker` refresh a person's tokens once between them, and a sign-out during a refresh is not undone.
+
+**The callback on several replicas.** Replicas need no sticky sessions. A pending per-user sign-in is recorded in `mcp_sign_ins` (a digest of its cookie, the server, the person, the replica holding it, when it lapses: never a token, code or verifier). When the browser returns to another replica, that replica hands the callback to the one holding the sign-in over PostgreSQL `LISTEN`/`NOTIFY` (channel `spark_mcp_sign_in`), sealed for that one sign-in, and shows the outcome once the holding replica has completed it. A sign-in's callback stores tokens only for the person who started it, whoever's browser brings it back, and works once.
+
+**When a sign-in is removed.** A person's sign-in is removed when they sign out, an administrator revokes it, they are no longer active in warden or no longer granted the server, or the server is removed, switched to a shared sign-in, or given another address, client ID or issuer. Grants and accounts are checked at each use and by an hourly sweep on every web replica. Where the authorisation server lists a `revocation_endpoint`, Spark also asks it to revoke the tokens (RFC 7009, best effort: a failure never keeps the tokens). Each removal is audited (`spark.mcp.oauth.user_revoked`, with the reason), as are signing in and out (`spark.mcp.oauth.user_signed_in`, `spark.mcp.oauth.user_signed_out`); no audit event carries token material.
+
+**Connections.** A person's connection opens at their first use, closes after ten minutes unused, and a replica keeps at most 64 (the least recently used idle one is closed to make room; when every one is in use the call answers `busy`). A server's tool list is listed through the first person's connection on the replica and shared; what each person may do is still decided by the server with their own tokens.
+
+**Actions.** An action connects a per-user server as its owner, with the owner's own sign-in, and never through anyone else's: when its owner is not signed in, the server is left out of that run and logged as `not connected for the action's owner (not_signed_in)`.
+
+**A person who is not signed in.** A tool call by someone not signed in, or whose sign-in has expired, does not fail: the model is told plainly that the person needs to sign in to the server and not to retry or guess why, and the tool result carries `signInRequired` (`server`, `status`) for the page.
 
 ## Per-Conversation Control
 
@@ -233,7 +273,24 @@ When the AI calls an MCP tool:
 4. Returns the result to the AI
 5. Records the transaction in the `mcp_transactions` table
 
-MCP tool execution respects the server's configured timeout, which applies to connecting, listing and calling. A failed call is reported to the model as `MCP server '<name>' could not complete the call (<class>)`, with conduit's failure class (`timeout`, `closed`, `rejected` or `protocol`), never the server's own error text. A server that cannot be reached at start-up is logged by name and left disconnected while the others connect; it is tried again when its settings change.
+MCP tool execution respects the server's configured timeout, which applies to connecting, listing and calling. A failed call is reported to the model as `MCP server '<name>' could not complete the call (<class>)`, with conduit's failure class (`timeout`, `closed`, `rejected` or `protocol`), never the server's own error text. A server that cannot be reached at start-up is logged by name while the others connect, and tried again in the background (see [Connection states and reconnection](#connection-states-and-reconnection)).
+
+### Connection states and reconnection
+
+Every connection, a shared server's or one person's, has a state, shown by `/settings/mcp/api/list` (shared servers) and `/mcp/servers` (each person's):
+
+| State | Meaning |
+|-------|---------|
+| `connected` | open, or its session was lost and the next use re-opens it |
+| `signed_in` | a per-user server the person has tokens for; it connects at their next use |
+| `connecting` | the first connection is being made |
+| `reconnecting` | lost, or did not open; tried again after a backoff of 2 seconds doubling to 5 minutes, with jitter |
+| `failed` | not reconnected within 30 minutes; tried again at the next use or settings change |
+| `not_signed_in` | no tokens (a person not signed in, or a shared OAuth server no administrator has signed in to) |
+| `sign_in_expired` | the authorisation server refused the tokens: sign in again (never retried) |
+| `busy` | the replica's limit of per-user connections is reached and all are in use |
+
+The model is told the state instead of only "not connected", in plain words, and not to retry or guess why. A connection lost, restored or given up is audited (`spark.mcp.connection.lost`, `spark.mcp.connection.restored`, `spark.mcp.connection.failed`) with the server and, for a per-user connection, the person; never a token.
 
 ### After a server restarts
 
