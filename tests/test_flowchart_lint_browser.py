@@ -11,7 +11,6 @@ only real mistakes).
 from __future__ import annotations
 
 import json
-import subprocess
 import tempfile
 import threading
 from collections.abc import Iterator
@@ -24,7 +23,7 @@ import pytest
 from spark.charts.flowchart_lint import diagram_mistakes
 from tests.browser_server import BrowserTestServer
 from tests.flowchart_corpus import MISTAKES, VALID
-from tests.test_preview_renderers import BROWSER, stop_browser
+from tests.test_preview_renderers import BROWSER, start_browser, stop_browser
 
 STATIC = Path(__file__).resolve().parents[1] / "src" / "spark" / "web" / "static"
 RUN_BUDGET_S = 240
@@ -97,18 +96,8 @@ def run_page(sources: dict[str, str]) -> dict[str, Any]:
         with tempfile.TemporaryDirectory(
             prefix="spark-flowcharts-", ignore_cleanup_errors=True
         ) as profile:
-            browser = subprocess.Popen(
-                [
-                    BROWSER,
-                    "--headless",
-                    "--disable-gpu",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    f"--user-data-dir={profile}",
-                    f"http://127.0.0.1:{server.server_address[1]}/harness",
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+            browser = start_browser(
+                [], f"http://127.0.0.1:{server.server_address[1]}/harness", profile=profile
             )
             try:
                 finished = reported.wait(RUN_BUDGET_S)

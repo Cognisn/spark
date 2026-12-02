@@ -11,7 +11,6 @@ Without a Chromium the tests are skipped, as the other browser tests are.
 
 from __future__ import annotations
 
-import subprocess
 import tempfile
 from typing import Any
 
@@ -20,7 +19,7 @@ from fastapi.testclient import TestClient
 
 import tests.test_prompt_dialog_browser as prompt_dialog
 from tests.test_chat_page_browser import chat_client  # noqa: F401  (a module fixture)
-from tests.test_preview_renderers import BROWSER, stop_browser
+from tests.test_preview_renderers import BROWSER, start_browser, stop_browser
 
 RUN_BUDGET_S = 90
 
@@ -115,19 +114,13 @@ def _run(client: TestClient, cid: int, scenario: str, size: tuple[int, int]) -> 
         with tempfile.TemporaryDirectory(
             prefix="spark-permission-", ignore_cleanup_errors=True
         ) as profile:
-            browser = subprocess.Popen(
-                [
-                    BROWSER,
-                    "--headless",
-                    "--disable-gpu",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    f"--window-size={size[0]},{size[1]}",
-                    f"--user-data-dir={profile}",
-                    f"http://127.0.0.1:{served.port}{served.url}#{scenario}",
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+            browser = start_browser(
+                [f"--window-size={size[0]},{size[1]}"],
+                f"http://127.0.0.1:{served.port}{served.url}#{scenario}",
+                profile=profile,
+                # A phone is sized by emulation: headless Chrome on Linux will not open a
+                # window narrower than 500 px.
+                viewport=size if size[0] < 500 else None,
             )
             try:
                 finished = served.reported.wait(RUN_BUDGET_S)

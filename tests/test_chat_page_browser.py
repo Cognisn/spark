@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import subprocess
 import sys
 import tempfile
 import threading
@@ -43,7 +42,7 @@ from spark.mode import Mode
 from spark.tools.registry import execute_builtin_tool
 from spark.web.server import attach_database, create_app
 from tests.browser_server import BrowserTestServer
-from tests.test_preview_renderers import BROWSER, stop_browser
+from tests.test_preview_renderers import BROWSER, start_browser, stop_browser
 from tests.web_helpers import sign_in
 
 USER = "user-ada-0001"
@@ -320,19 +319,14 @@ def open_page(client: TestClient, cid: int, theme: str, mode: str, size: str) ->
         with tempfile.TemporaryDirectory(
             prefix="spark-chat-", ignore_cleanup_errors=True
         ) as profile:
-            browser = subprocess.Popen(
-                [
-                    BROWSER,
-                    "--headless",
-                    "--disable-gpu",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    f"--window-size={size}",
-                    f"--user-data-dir={profile}",
-                    f"http://127.0.0.1:{served.port}{served.url}",
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+            width, height = (int(part) for part in size.split(","))
+            browser = start_browser(
+                [f"--window-size={size}"],
+                f"http://127.0.0.1:{served.port}{served.url}",
+                profile=profile,
+                # A phone is sized by emulation: headless Chrome on Linux will not open a
+                # window narrower than 500 px.
+                viewport=(width, height) if width < 500 else None,
             )
             try:
                 finished = served.reported.wait(RUN_BUDGET_S)
