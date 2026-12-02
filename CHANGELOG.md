@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A tool permission prompt in a tab you are not looking at no longer times out before you see it.** A prompt waited 2 minutes from the moment any page of the sender's had the conversation open, and a page counted as open even in a background tab or behind another application, so the prompt could end unanswered and its dialogue close before the user looked. A page now says whether the user can see it, with its message, with its live view and on each change (`POST /stream/presence`, behind CSRF and the conversation's read access, nothing stored or audited), and a hidden page does not count: while every page of the sender's is hidden the prompt waits up to 10 minutes, and the 2 minutes start when a page with the prompt can be seen. Agent model approvals wait the same way. Only the sender's own pages count in a shared conversation. A page from before this release, or one that cannot report, counts as open while it is, as before. See "When a prompt times out" in `docs/security.md`.
 
+## [0.3.0rc101] - 2026-12-03
+
+### Tests
+
+- **Browser tests no longer depend on the internet (wave 43).** `start_browser` answers every request to a host other than this machine from the local copies in `tests/browser_assets/` (Bootstrap 5.3.3, Bootstrap Icons 1.11.3 and highlight.js 11.9.0, the exact files the templates name, each with its licence; the Google Fonts stylesheet is answered with an empty one) and refuses anything else, and the browser resolves no name but this machine's, so a slow or failed CDN fetch can no longer break a page under test (`ReferenceError: bootstrap is not defined`). `tests/test_browser_assets.py` fails when a template or script gains an external URL with no local copy, and loads the pages' own URLs in a browser with every other host blocked. Product templates and static files are unchanged; the copies are not in the wheel.
+
 ## [0.3.0rc100] - 2026-12-02
 
 ### Fixed
