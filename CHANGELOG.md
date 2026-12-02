@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc104] - 2026-12-03
+
 ### Added
 
 - **MCP sign-in for each user (server mode, part 1: the setting and the token store).** An OAuth MCP server in the `mcp.servers` instance setting takes `sign_in_mode`: `shared` (one sign-in for the instance, as before, and what every existing server reads as) or `per_user` (each person granted the server signs in as themselves). `per_user` is refused on a server that does not use OAuth. Each person's tokens are kept in the database (`mcp_user_tokens`, revision `mcp_user_tokens`), never in the secrets store: sealed with AES-256-GCM under a data key held in the secrets store (`mcp_token_key_<id>`, made on first use), with the server, the user and the key bound into each seal so a row copied to another user or server does not open, a version for compare-and-swap writes and a refresh lease so one process at a time refreshes a person's tokens. Pending per-user sign-ins are recorded in `mcp_sign_ins` (no token, code or verifier) so a callback reaching another web replica can be handed on.
