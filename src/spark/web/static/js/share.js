@@ -367,6 +367,9 @@
     function onEvent(kind, data) {
         if (kind === 'ready') {
             if (data.me) state.me = data.me;
+            // The browser reconnects with the address it first opened, which may say the
+            // page could be seen: a hidden page says it cannot.
+            if (window.SparkPresence && !SparkPresence.visible()) SparkPresence.report();
             state.turn = data.turn || null;
             if (state.turn && isOwnElsewhere(state.turn) && attach()) attach().attach(state.turn);
             else if (!state.turn && attach() && attach().attached()) {
@@ -599,7 +602,12 @@
 
     function watch() {
         if (state.watch || !window.EventSource || !state.conversationId) return;
-        const source = new EventSource(`/stream/conversation?conversation_id=${state.conversationId}`);
+        let url = `/stream/conversation?conversation_id=${state.conversationId}`;
+        // The page names itself and says whether it can be seen (chat.js reports changes).
+        if (window.SparkPresence) {
+            url += `&page=${encodeURIComponent(SparkPresence.id())}&visible=${SparkPresence.visible() ? 1 : 0}`;
+        }
+        const source = new EventSource(url);
         LIVE_EVENTS.forEach(kind => source.addEventListener(kind, e => {
             let data = {};
             try { data = JSON.parse(e.data || '{}'); } catch (err) { data = {}; }

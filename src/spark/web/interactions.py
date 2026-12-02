@@ -16,6 +16,13 @@ back can still answer the turn's prompts and stop it. A held prompt waits
 :data:`AWAY_LIMIT` seconds while no page of the sender's has the conversation open,
 and :data:`SEEN_LIMIT` seconds from the moment one is; it then ends unanswered (the
 caller denies the tool, or takes the suggested agent model).
+
+A page counts as having the conversation open only while the user can see it. A page
+that says who it is (its page id) reports its visibility with each sign of presence
+(:meth:`TurnRecord.present`); while every such page is hidden (a tab in the background,
+the browser minimised) no page is open and the prompt is under :data:`AWAY_LIMIT`.
+A sign of presence with no page id, or from a page that has not said whether it is
+visible, counts as an open page, as it did before pages reported their visibility.
 """
 
 from __future__ import annotations
@@ -167,6 +174,8 @@ class TurnRecord:
         self._agent_names: dict[str, str] = {}
         self._prompts: dict[str, dict[str, Any]] = {}
         self._seen_at: float | None = None
+        # Page id -> [last sign of presence, visible (None: not reported)].
+        self._pages: dict[str, list[Any]] = {}
         self._lock = threading.Lock()
         self._closed = False
 
@@ -251,13 +260,34 @@ class TurnRecord:
 
     # -- Prompts ------------------------------------------------------------------------------
 
-    def present(self) -> None:
-        """A page of the sender's has the conversation open now."""
-        self._seen_at = time.monotonic()
+    def present(self, page: str | None = None, visible: bool | None = None) -> None:
+        """A page of the sender's has the conversation open now.
+
+        ``page`` names the page (an id it chose itself), and ``visible`` says whether the
+        user can see it (None: not said, the page's last report stands). A hidden page is
+        not present. With no ``page`` the sign counts as an open page, as from a page that
+        cannot report its visibility.
+        """
+        now = time.monotonic()
+        if not page:
+            self._seen_at = now
+            return
+        with self._lock:
+            entry = self._pages.get(page)
+            if entry is None:
+                self._pages[page] = [now, visible]
+            else:
+                entry[0] = now
+                if visible is not None:
+                    entry[1] = visible
 
     def _is_present(self, now: float) -> bool:
         seen = self._seen_at
-        return seen is not None and now - seen <= PRESENCE_FRESH
+        if seen is not None and now - seen <= PRESENCE_FRESH:
+            return True
+        with self._lock:
+            pages = [(at, visible) for at, visible in self._pages.values()]
+        return any(now - at <= PRESENCE_FRESH and visible is not False for at, visible in pages)
 
     def ask(self, kind: str, request_id: str, data: dict[str, Any]) -> str | None:
         """Hold a prompt for the sender and wait for the answer (on the turn's thread).

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A tool permission prompt in a tab you are not looking at no longer times out before you see it.** A prompt waited 2 minutes from the moment any page of the sender's had the conversation open, and a page counted as open even in a background tab or behind another application, so the prompt could end unanswered and its dialogue close before the user looked. A page now says whether the user can see it, with its message, with its live view and on each change (`POST /stream/presence`, behind CSRF and the conversation's read access, nothing stored or audited), and a hidden page does not count: while every page of the sender's is hidden the prompt waits up to 10 minutes, and the 2 minutes start when a page with the prompt can be seen. Agent model approvals wait the same way. Only the sender's own pages count in a shared conversation. A page from before this release, or one that cannot report, counts as open while it is, as before. See "When a prompt times out" in `docs/security.md`.
+
 ## [0.3.0rc100] - 2026-12-02
 
 ### Fixed
