@@ -146,6 +146,57 @@ def _sign_in(secrets: MemorySecrets, auth: SyntheticAuthServer, stub: StubServer
     asyncio.run(run())
 
 
+def _user_stores(secrets: MemorySecrets, db: Any) -> Any:
+    from spark.mcp_integration.token_crypto import TokenKeys
+    from spark.mcp_integration.user_tokens import UserStores, database_runner
+
+    return UserStores(
+        run=database_runner(db.database),
+        keys=TokenKeys(secrets),
+        registration=lambda server: oauth.token_store(secrets, server),
+        holder="web",
+    )
+
+
+def _sign_in_as(
+    secrets: MemorySecrets, auth: SyntheticAuthServer, stub: StubServer, db: Any, user: str
+) -> None:
+    """``user`` signs in to per-user server ``docs`` as themselves (as the web does)."""
+
+    async def run() -> None:
+        config = MCPServerConfig(
+            name="docs",
+            transport="http",
+            url=stub.http_url,
+            auth_type="oauth",
+            sign_in_mode="per_user",
+            timeout=10,
+        )
+        store = _user_stores(secrets, db).store("docs", user)
+        client = MCPClient(config, tokens=store, http_transport=auth.transport())
+        sign_ins = oauth.SignIns()
+        started = await sign_ins.start(
+            "docs", client.oauth_client, REDIRECT, store=store, user_guid=user
+        )
+        outcome = await sign_ins.complete(started.nonce, await _browser(started, auth))
+        assert outcome.signed_in and outcome.user_guid == user
+
+    asyncio.run(run())
+
+
+def _owner_access(db: Any, secrets: MemorySecrets, user: str) -> str:
+    async def read() -> str:
+        from spark.mcp_integration.client import conduit_name
+
+        tokens = (
+            await _user_stores(secrets, db).store("docs", user).get(f"mcp:{conduit_name('docs')}")
+        )
+        assert tokens is not None
+        return str(tokens.access_token.get_secret_value())
+
+    return asyncio.run(read())
+
+
 def _issued_access(auth: SyntheticAuthServer) -> set[str]:
     return {v for v in auth.issued if v.startswith("access-")}
 
@@ -490,6 +541,56 @@ class TestServer:
             assert executor._execute_tool("echo", {"text": "p"}) == "echo: p"
         assert _left_out(caplog, "docs", "sign_in_required")
         assert "bearer-dev-only" not in caplog.text
+
+    def test_a_per_user_server_connects_as_the_actions_owner(
+        self,
+        routed: None,
+        auth: SyntheticAuthServer,
+        stub: StubServer,
+        server_db: Any,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        caplog.set_level(logging.DEBUG)
+        secrets = MemorySecrets()
+        _store_servers(server_db, [_entry(stub, "docs", roles=["user"], sign_in_mode="per_user")])
+        _sign_in_as(secrets, auth, stub, server_db, OWNER)
+        _sign_in_as(secrets, auth, stub, server_db, "someone-else")
+        owners = _issued_access(auth)
+        stub.headers.clear()
+        granted = {ACTIONS, mcp_permission_name("docs")}
+        with _server_run(secrets, server_db, granted) as executor:
+            assert "echo" in _tool_names(executor)
+            assert executor._execute_tool("echo", {"text": "mine"}) == "echo: mine"
+        bearers = {b.removeprefix("Bearer ") for b in _bearers(stub)}
+        assert len(bearers) == 1 and bearers <= owners
+        assert bearers == {_owner_access(server_db, secrets, OWNER)}
+        _assert_nothing_logged(caplog, auth)
+
+    def test_an_owner_not_signed_in_to_a_per_user_server_runs_without_it(
+        self,
+        routed: None,
+        auth: SyntheticAuthServer,
+        stub: StubServer,
+        server_db: Any,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        caplog.set_level(logging.DEBUG)
+        secrets = MemorySecrets()
+        _store_servers(server_db, [_entry(stub, "docs", roles=["user"], sign_in_mode="per_user")])
+        _sign_in_as(secrets, auth, stub, server_db, "someone-else")
+        stub.headers.clear()
+        granted = {ACTIONS, mcp_permission_name("docs")}
+        with _server_run(secrets, server_db, granted) as executor:
+            assert "echo" not in _tool_names(executor)  # never listed through another's sign-in
+            text = executor._execute_tool("echo", {"text": "x"})
+            assert "echo: x" not in text
+        assert not _bearers(stub)
+        assert any(
+            r.getMessage()
+            == "Executor MCP: docs not connected for the action's owner (not_signed_in); "
+            "the action runs without it"
+            for r in caplog.records
+        )
 
     def test_no_servers_stored_means_no_manager(self, server_db: Any) -> None:
         with _server_run(MemorySecrets(), server_db, {ACTIONS}) as executor:

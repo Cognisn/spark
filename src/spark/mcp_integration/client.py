@@ -132,6 +132,9 @@ class MCPServerConfig:
     oauth_scopes: list[str] = field(default_factory=list)
     #: Changed by each sign-in and sign-out, so every replica reconnects the server.
     oauth_session: str | None = None
+    #: ``shared`` (one sign-in for the instance) or ``per_user`` (server mode only:
+    #: each person signs in as themselves; see :mod:`spark.mcp_integration.user_tokens`).
+    sign_in_mode: str = "shared"
 
     # Connection
     timeout: float = 30.0
@@ -508,6 +511,35 @@ class MCPClient:
             sign_in=sign_in,
             secrets=secrets,
             http_transport=self._http_transport(),
+        )
+
+    async def revoke(self, tokens: Any) -> bool:
+        """Ask the authorisation server to revoke ``tokens`` (RFC 7009), best effort.
+
+        The client is the configured one, or the server's dynamic registration in this
+        client's token store. See :mod:`spark.mcp_integration.revoke`.
+        """
+        from spark.mcp_integration.revoke import revoke_tokens
+
+        if not self.is_oauth:
+            return False
+        client_id = self._config.oauth_client_id or None
+        secret = self._config.oauth_client_secret or None
+        if client_id is None and self._tokens is not None:
+            try:
+                registration = await self._tokens.get(f"mcp:{conduit_name(self.name)}:client")
+            except Exception:  # noqa: BLE001 - revocation is best effort
+                registration = None
+            if registration is not None:
+                client_id = registration.access_token.get_secret_value()
+                held = registration.refresh_token
+                secret = held.get_secret_value() if held is not None else None
+        return await revoke_tokens(
+            tokens,
+            server=self.name,
+            client_id=client_id,
+            client_secret=secret,
+            http_transport=self._network,
         )
 
     def _auth_failed(self, reason: str) -> None:

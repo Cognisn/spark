@@ -51,6 +51,8 @@ class SyntheticAuthServer:
     refresh_tokens: dict[str, str] = field(default_factory=dict)  # token -> client
     issued: list[str] = field(default_factory=list)  # every token value issued
     refreshes: int = 0
+    revocation: bool = False
+    revoked: list[str] = field(default_factory=list)  # every token revoked
     token_requests: list[dict[str, str]] = field(default_factory=list)
     requests: list[tuple[str, dict[str, str]]] = field(default_factory=list)
     _counter: Any = field(default_factory=lambda: itertools.count(1))
@@ -106,6 +108,8 @@ class SyntheticAuthServer:
         }
         if self.registration:
             data["registration_endpoint"] = f"{self.issuer}/register"
+        if self.revocation:
+            data["revocation_endpoint"] = f"{self.issuer}/revoke"
         return data
 
     def _client_ok(self, form: dict[str, str]) -> bool:
@@ -181,6 +185,14 @@ class SyntheticAuthServer:
                     "token_endpoint_auth_method": "none",
                 },
             )
+        if parts.path == "/revoke" and self.revocation:
+            form = {k: v[0] for k, v in parse_qs(request.content.decode()).items()}
+            if not self._client_ok(form):
+                return self._json(401, {"error": "invalid_client"})
+            token = form.get("token", "")
+            self.refresh_tokens.pop(token, None)
+            self.revoked.append(token)
+            return httpx2.Response(200)
         if parts.path == "/token":
             form = {k: v[0] for k, v in parse_qs(request.content.decode()).items()}
             return self._token(form)

@@ -47,6 +47,7 @@ ROUTERS_WITH_STATE_CHANGES = {
     "lifecycle",
     "main_menu",
     "mcp_servers",
+    "mcp_user",
     "memories",
     "panel",
     "password_feedback",

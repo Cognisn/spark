@@ -149,6 +149,12 @@ MCP_OAUTH_SIGNED_IN: Final = "spark.mcp.oauth.signed_in"
 MCP_OAUTH_SIGNED_OUT: Final = "spark.mcp.oauth.signed_out"
 MCP_OAUTH_REFRESH_FAILED: Final = "spark.mcp.oauth.refresh_failed"
 MCP_TOOLS_REFRESHED: Final = "spark.mcp.tools.refreshed"
+MCP_CONNECTION_LOST: Final = "spark.mcp.connection.lost"
+MCP_CONNECTION_RESTORED: Final = "spark.mcp.connection.restored"
+MCP_CONNECTION_FAILED: Final = "spark.mcp.connection.failed"
+MCP_OAUTH_USER_SIGNED_IN: Final = "spark.mcp.oauth.user_signed_in"
+MCP_OAUTH_USER_SIGNED_OUT: Final = "spark.mcp.oauth.user_signed_out"
+MCP_OAUTH_USER_REVOKED: Final = "spark.mcp.oauth.user_revoked"
 BUNDLE_IMPORTED: Final = "spark.bundle.imported"
 MAIL_TEST_SENT: Final = "spark.mail.test_sent"
 CONVERSATION_SHARED: Final = "spark.conversation.shared"
@@ -231,6 +237,24 @@ ACTIONS: Final[Mapping[str, ActionDef]] = {
     ),
     MCP_TOOLS_REFRESHED: ActionDef(
         Severity.NOTICE, "{actor} refreshed the tools of MCP server {resource_id}: {outcome}"
+    ),
+    MCP_CONNECTION_LOST: ActionDef(
+        Severity.NOTICE, "connection to MCP server {resource_id} lost; reconnecting"
+    ),
+    MCP_CONNECTION_RESTORED: ActionDef(
+        Severity.INFO, "connection to MCP server {resource_id} restored"
+    ),
+    MCP_CONNECTION_FAILED: ActionDef(
+        Severity.WARNING, "MCP server {resource_id} could not be reconnected"
+    ),
+    MCP_OAUTH_USER_SIGNED_IN: ActionDef(
+        Severity.INFO, "{actor} signed in to MCP server {resource_id} as themselves: {outcome}"
+    ),
+    MCP_OAUTH_USER_SIGNED_OUT: ActionDef(
+        Severity.INFO, "{actor} signed out of MCP server {resource_id}"
+    ),
+    MCP_OAUTH_USER_REVOKED: ActionDef(
+        Severity.NOTICE, "a sign-in to MCP server {resource_id} was revoked: {outcome}"
     ),
     BUNDLE_IMPORTED: ActionDef(
         Severity.NOTICE, "{actor} imported a user bundle for user {resource_id}: {outcome}"

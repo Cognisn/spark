@@ -22,6 +22,14 @@ returns the browser to :data:`~spark.mcp_integration.oauth.CALLBACK_PATH`
 (:data:`callback_router`, public: the return is cross-site and carries no session
 cookie), and the page there says how it ended. A changed URL, client id or issuer,
 a sign-out and the server's removal drop the tokens.
+
+A server-mode OAuth server may instead be ``per_user`` (``sign_in_mode``): each
+person granted it signs in as themselves (:mod:`spark.web.endpoints.mcp_user`), and
+the administrator sees who is signed in (``.../users``, names and times only) and
+may revoke one person (``.../users/{guid}/revoke``). The data key sealing their
+tokens is rotated with ``/api/token-key/rotate``. The callback completes a
+per-user sign-in on whichever replica the browser reaches
+(:mod:`spark.mcp_integration.relay`).
 """
 
 from __future__ import annotations
@@ -169,6 +177,7 @@ def _oauth_fields(data: dict[str, Any]) -> dict[str, Any]:
         "oauth_client_id": str(data.get("oauth_client_id") or "").strip() or None,
         "oauth_issuer": str(data.get("oauth_issuer") or "").strip() or None,
         "oauth_scopes": scopes if isinstance(scopes, list) else str(scopes or "").split(),
+        "sign_in_mode": str(data.get("sign_in_mode") or "shared"),
     }
 
 
@@ -245,6 +254,12 @@ def _status(request: Request, entry: dict[str, Any]) -> dict[str, Any]:
     client = manager.servers.get(name) if manager is not None else None
     shown["connected"] = bool(client is not None and client.connected)
     shown["tool_count"] = _admin_tool_count(manager, name)
+    shown["sign_in_mode"] = mcp_servers.sign_in_mode(entry)
+    if isinstance(manager, MCPManager) and client is not None:
+        if manager.per_user(str(name)):
+            shown["status"] = {"state": "per_user", "message": "Each person signs in."}
+            return shown
+        shown["status"] = manager.server_status(str(name))
     _add_oauth_status(request, entry, shown)
     return shown
 
@@ -668,6 +683,8 @@ async def oauth_sign_in(request: Request, server_name: str) -> JSONResponse:
         return _oauth_refused("Server not found", 404)
     if config.auth_type != "oauth" or config.transport not in mcp_servers.SERVER_TRANSPORTS:
         return _oauth_refused("This server does not use OAuth.")
+    if _server() and config.sign_in_mode == "per_user":
+        return _oauth_refused("Each person signs in to this server from their own tools panel.")
     manager = _ensure_manager(request)
     store = manager.token_store(server_name) if manager is not None else None
     if manager is None or store is None:
@@ -760,15 +777,18 @@ def _received_url(request: Request) -> str:
 async def oauth_callback(request: Request) -> HTMLResponse:
     """Where the authorisation server returns the browser: complete the sign-in the
     binding cookie names, and say how it ended."""
+    from spark.mcp_integration.relay import complete_callback
+
     manager = getattr(request.app.state, "mcp_manager", None)
-    nonce = request.cookies.get(oauth.BINDING_COOKIE)
+    cleared = [oauth.BINDING_COOKIE]
     if isinstance(manager, MCPManager):
-        outcome = await run_on(
-            manager.loop, manager.sign_ins.complete(nonce, _received_url(request))
-        )
+        outcome, named = await complete_callback(manager, request.cookies, _received_url(request))
+        cleared = sorted(set(cleared) | set(named))
     else:
         outcome = oauth.Outcome(False, reason="unknown_sign_in")
-    if outcome.server is not None:
+    if outcome.user_guid is not None:
+        pass  # a per-user sign-in: audited and reconnected where it completed
+    elif outcome.server is not None:
         from spark.identity import audit
 
         await audit.emit(
@@ -779,7 +799,7 @@ async def oauth_callback(request: Request) -> HTMLResponse:
             details={"server": outcome.server, "reason": outcome.reason},
             **outcome.actor,
         )
-    if outcome.signed_in and outcome.server is not None:
+    if outcome.signed_in and outcome.server is not None and outcome.user_guid is None:
         await _signed_in_changed(request, outcome.server, outcome.actor)
     response: HTMLResponse = request.app.state.templates.TemplateResponse(
         request,
@@ -793,14 +813,84 @@ async def oauth_callback(request: Request) -> HTMLResponse:
     )
     response.headers["Cache-Control"] = "no-store"
     response.headers["Referrer-Policy"] = "no-referrer"
-    response.delete_cookie(
-        oauth.BINDING_COOKIE,
-        path=oauth.CALLBACK_PATH,
-        secure=_secure_cookie(request),
-        httponly=True,
-        samesite="lax",
-    )
+    for name in cleared:
+        response.delete_cookie(
+            name,
+            path=oauth.CALLBACK_PATH,
+            secure=_secure_cookie(request),
+            httponly=True,
+            samesite="lax",
+        )
     return response
+
+
+# -- Per-user servers: who is signed in, revoking one person, the data key -----------
+
+
+async def _per_user_manager(request: Request, server_name: str) -> MCPManager:
+    manager = getattr(request.app.state, "mcp_manager", None)
+    if not _server() or not isinstance(manager, MCPManager):
+        raise HTTPException(status_code=404, detail="not found")
+    if not manager.per_user(server_name):
+        raise HTTPException(status_code=404, detail="not a per-user server")
+    return manager
+
+
+@router.get("/api/{server_name}/users")
+async def signed_in_users(request: Request, server_name: str) -> JSONResponse:
+    """Who is signed in to a per-user server: names, state and times (never a token)."""
+    from spark.web.endpoints.conversations import display_names
+
+    manager = await _per_user_manager(request, server_name)
+    people = await manager.signed_in_users(server_name)
+    names = await display_names(request, [p["user_guid"] for p in people])
+    shown = [{**p, "name": names.get(p["user_guid"], {}).get("name", "")} for p in people]
+    shown.sort(key=lambda p: str(p["name"]).lower())
+    response = JSONResponse(shown)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@router.post("/api/{server_name}/users/{user_guid}/revoke")
+async def revoke_user(request: Request, server_name: str, user_guid: str) -> JSONResponse:
+    """Remove one person's sign-in to a per-user server (revoked where offered)."""
+    manager = await _per_user_manager(request, server_name)
+    removed = await manager.remove_user_tokens(server_name, user_guid, reason="revoked")
+    if not removed:
+        return _refused("This person is not signed in to this server.", 404)
+    from spark.identity import audit
+
+    await audit.emit_request(
+        request,
+        audit.MCP_OAUTH_USER_REVOKED,
+        resource_type="mcp_server",
+        resource_id=server_name,
+        details={"server": server_name, "user_guid": user_guid, "reason": "revoked"},
+    )
+    return JSONResponse({"status": "ok"})
+
+
+@router.post("/api/token-key/rotate")
+async def rotate_token_key(request: Request) -> JSONResponse:
+    """Seal every per-user token under a new data key and retire the old ones."""
+    from spark.mcp_integration.user_tokens import rekey
+
+    manager = getattr(request.app.state, "mcp_manager", None)
+    users = manager.user_stores() if _server() and isinstance(manager, MCPManager) else None
+    if users is None:
+        raise HTTPException(status_code=404, detail="not found")
+    await asyncio.to_thread(users.keys.rotate)
+    counts = await rekey(users.run, users.keys)
+    from spark.identity import audit
+
+    await audit.emit_request(
+        request,
+        audit.SECRET_CHANGED,
+        resource_type="secret",
+        resource_id="mcp_token_key",
+        details=dict(counts),
+    )
+    return JSONResponse({"status": "ok", **counts})
 
 
 @router.get("/api/{server_name}/config")
