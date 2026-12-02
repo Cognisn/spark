@@ -28,6 +28,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import re
 import threading
 import uuid
 from collections.abc import AsyncGenerator
@@ -299,7 +300,33 @@ async def _chat_send(request: Request) -> dict[str, Any] | JSONResponse:
         "conversation_id": conversation_id,
         "message": message,
         "attachments": raw_attachments,
+        "page": page_id(data.get("page")),
+        "visible": _visibility(data.get("visible")),
     }
+
+
+_PAGE_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+
+
+def page_id(value: Any) -> str | None:
+    """A page's own id as it sent it (letters, digits, ``-`` and ``_``, at most 64), or
+    None: absent or not one (a page from before pages reported their visibility)."""
+    if isinstance(value, str) and _PAGE_ID.fullmatch(value):
+        return value
+    return None
+
+
+def _visibility(value: Any) -> bool | None:
+    """Whether a page says the user can see it: True, False, or None (not said)."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered in ("1", "true", "visible"):
+            return True
+        if lowered in ("0", "false", "hidden"):
+            return False
+    return None
 
 
 @router.get("/chat")
@@ -319,7 +346,8 @@ async def stream_chat(request: Request) -> EventSourceResponse:
     """SSE: send a chat message, taken from the JSON body, and stream the turn.
 
     The body is ``{"conversation_id": int, "message": str, "attachments": [ids] or
-    "1,2"}``. The message is never sent in a URL: proxies refuse long URLs, and every
+    "1,2", "page": id, "visible": bool}``; ``page`` and ``visible`` say which page sent
+    it and whether the user can see it (a held prompt counts from when they can). The message is never sent in a URL: proxies refuse long URLs, and every
     URL log on the way would record it. As every POST, it needs the CSRF token.
     """
     conv_mgr = getattr(request.app.state, "conversation_manager", None)
@@ -339,7 +367,14 @@ async def stream_chat(request: Request) -> EventSourceResponse:
             await refuse_send(request, conversation_id, "role")
         return access  # type: ignore[return-value]
     return await _chat_turn(
-        request, conv_mgr, conversation_id, access, sent["message"], sent["attachments"]
+        request,
+        conv_mgr,
+        conversation_id,
+        access,
+        sent["message"],
+        sent["attachments"],
+        page=sent["page"],
+        visible=sent["visible"],
     )
 
 
@@ -350,6 +385,9 @@ async def _chat_turn(
     access: ConversationAccess,
     message: str,
     raw_attachments: Any,
+    *,
+    page: str | None = None,
+    visible: bool | None = None,
 ) -> EventSourceResponse:
     """Start the sender's turn in a conversation they may contribute to and stream it.
 
@@ -408,6 +446,9 @@ async def _chat_turn(
             {"error": str(busy), "holder": busy.holder}, status_code=409
         )
     record = turn.record
+    if page is not None:
+        # The sending page, and whether the user can see it (its later reports follow).
+        record.present(page, visible)
 
     async def event_generator() -> AsyncGenerator[dict[str, Any], None]:
         yield {
@@ -559,8 +600,9 @@ async def _chat_turn(
 
             # Poll for events while waiting for completion
             while not result_future.done():
-                # This page has the conversation open: a held prompt counts from now.
-                record.present()
+                # This page has the conversation open: a held prompt counts from now,
+                # unless the page has said the user cannot see it.
+                record.present(page)
                 if turn.handle.removed.is_set():
                     # The sender was removed from the conversation: their turn is
                     # cancelled and their view closes at once.
@@ -946,9 +988,9 @@ class RunningTurn:
             else:
                 record.cancel("user")
         elif event == "presence":
-            record.present()
+            record.present(page_id(data.get("page")), _visibility(data.get("visible")))
         elif event == "sync":
-            record.present()
+            record.present(page_id(data.get("page")), _visibility(data.get("visible")))
             self._spawn(self._sync())
 
     def _spawn(self, work: Any) -> None:
@@ -1103,6 +1145,11 @@ async def watch_conversation(request: Request) -> EventSourceResponse:
     open. Closes with ``removed`` when the user loses access, and ``deleted`` when the
     conversation is deleted.
 
+    A page names itself (``page``, an id of its own) and says whether the user can see
+    it (``visible``, 1 or 0); its later changes come through ``POST /stream/presence``
+    and go with every sign of presence, so a hidden page does not count as open. A page
+    that names nothing counts as open, as before.
+
     The turn's answer reaches this page only once its replica listens: the state is
     asked for when it does (at once if it already does), and asked for again each time
     the replica listens on a new connection, since what was sent meanwhile was missed.
@@ -1129,8 +1176,20 @@ async def watch_conversation(request: Request) -> EventSourceResponse:
             "name": (await display_names(request, [guid]))[guid]["name"],
         }
     server = is_server()
+    page = page_id(request.query_params.get("page"))
+    visible = _visibility(request.query_params.get("visible"))
+
+    def presence() -> dict[str, Any]:
+        """A sign of this page's presence, with its visibility when it reports it."""
+        sign: dict[str, Any] = {"user_guid": user_guid}
+        if page is not None:
+            sign["page"] = page
+            if visible is not None:
+                sign["visible"] = visible
+        return sign
 
     async def events() -> AsyncGenerator[dict[str, Any], None]:
+        nonlocal visible
         loop = asyncio.get_running_loop()
         mine = holder is not None and holder["user_guid"] == user_guid
         # The LISTEN connection the turn's state was last asked for on (None: not yet).
@@ -1143,7 +1202,7 @@ async def watch_conversation(request: Request) -> EventSourceResponse:
             if synced is not None and connection <= synced:
                 return
             synced = connection
-            await bus.publish_control(conversation_id, "sync", {"user_guid": user_guid})
+            await bus.publish_control(conversation_id, "sync", presence())
 
         try:
             yield {"event": "ready", "data": json.dumps(ready)}
@@ -1160,7 +1219,7 @@ async def watch_conversation(request: Request) -> EventSourceResponse:
                 now = loop.time()
                 if mine and now - last_presence >= PRESENCE_EVERY:
                     last_presence = now
-                    await bus.publish_control(conversation_id, "presence", {"user_guid": user_guid})
+                    await bus.publish_control(conversation_id, "presence", presence())
                 if server and (item is None or now - last_check >= WATCH_RECHECK):
                     last_check = now
                     if await conversation_role(db, user_guid, conversation_id) is None:
@@ -1174,8 +1233,20 @@ async def watch_conversation(request: Request) -> EventSourceResponse:
                     continue
                 kind = item["event"]
                 data = item["data"]
+                if kind == VISIBILITY_EVENT:
+                    # One of the user's pages can be seen or not: never shown to a page.
+                    if page is not None and data.get("page") == page:
+                        visible = _visibility(data.get("visible"))
+                        if mine:
+                            last_presence = now
+                            await bus.publish_control(conversation_id, "presence", presence())
+                    continue
                 if kind == "turn_started" and data.get("user_guid") == user_guid:
                     mine = True
+                    if page is not None:
+                        # The turn learns at once whether this page can be seen.
+                        last_presence = now
+                        await bus.publish_control(conversation_id, "presence", presence())
                 elif kind == "turn_finished" and data.get("user_guid") == user_guid:
                     mine = False
                 yield {"event": kind, "data": json.dumps(data)}
@@ -1185,6 +1256,52 @@ async def watch_conversation(request: Request) -> EventSourceResponse:
             bus.unsubscribe(sub)
 
     return EventSourceResponse(events())
+
+
+# The private event telling a user's watching pages that one of them can be seen or not.
+VISIBILITY_EVENT = "page_visibility"
+
+
+@router.post("/presence")
+async def page_presence(request: Request) -> Response:
+    """API: a page of the signed-in user's says whether they can see it now.
+
+    The body is ``{"conversation_id": int, "page": id, "visible": bool}``. The page's
+    live view (``GET /stream/conversation``, on whichever replica serves it) and the
+    user's own running turn in the conversation (wherever it runs) take note: a hidden
+    page does not count as having the conversation open, so a held prompt waits
+    :data:`spark.web.interactions.AWAY_LIMIT` until a page of the user's can be seen.
+    Only the user's own turn hears it (another member's report changes nothing of
+    it). A reader of the conversation may report; a stranger or an unknown
+    conversation answers 404, a body without a page id or a visibility 400. Nothing is
+    stored or audited.
+    """
+    try:
+        data = await request.json()
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    conversation_id = _conversation_id(data)
+    access = await conversation_access(request, conversation_id, Capability.READ)
+    if not isinstance(access, ConversationAccess):
+        return access
+    page = page_id(data.get("page"))
+    visible = data.get("visible")
+    if page is None or not isinstance(visible, bool):
+        return JSONResponse(
+            {"error": 'The body must be {"conversation_id", "page", "visible": true or false}.'},
+            status_code=400,
+        )
+    guid = access.user_guid
+    bus = bus_for(request.app)
+    await bus.publish(
+        conversation_id, VISIBILITY_EVENT, {"page": page, "visible": visible}, to=guid
+    )
+    await bus.publish_control(
+        conversation_id, "presence", {"user_guid": guid, "page": page, "visible": visible}
+    )
+    return Response(status_code=204)
 
 
 # -- Typing --------------------------------------------------------------------------------------

@@ -1065,6 +1065,39 @@ function _turnTarget(streamId) {
     return { stream_id: sid || '', conversation_id: typeof conversationId !== 'undefined' ? conversationId : 0 };
 }
 
+// Whether the user can see this page, for the turn's held prompts: a prompt counts as seen
+// (and its shorter limit starts) only while a page of the user's with the conversation open
+// is visible. The page names itself with an id of its own, sent with its message
+// (sse-client.js) and its live view (share.js); each change of visibility is reported, so a
+// tab in the background does not count as open. A page that cannot report counts as open.
+const SparkPresence = (function () {
+    const id = (window.crypto && typeof crypto.randomUUID === 'function')
+        ? crypto.randomUUID()
+        : `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+    function visible() {
+        return document.visibilityState !== 'hidden';
+    }
+
+    function report() {
+        const cid = typeof conversationId !== 'undefined' ? Number(conversationId) : 0;
+        if (!cid || typeof fetch !== 'function') return;
+        fetch('/stream/presence', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ conversation_id: cid, page: id, visible: visible() }),
+            credentials: 'same-origin',
+            keepalive: true,
+        }).catch(() => { /* the next change, or the live view's own signs, report again */ });
+    }
+
+    if (typeof document.addEventListener === 'function') {
+        document.addEventListener('visibilitychange', report);
+    }
+    return { id: () => id, visible, report };
+})();
+window.SparkPresence = SparkPresence;
+
 // Prompt dialogs (tool permission, agent model approval). Bootstrap ignores show() and
 // hide() while a dialog's fade is running, so a dialog answered or closed from another
 // page in its first moments would stay open. One Modal instance serves each dialog and the

@@ -98,6 +98,11 @@ function sendMessageWithSSE(conversationId, message, attachmentIds) {
     chatWorking().begin();
 
     const body = { conversation_id: Number(conversationId), message: message };
+    // Which page sends, and whether it can be seen: a held prompt counts from when it can.
+    if (window.SparkPresence) {
+        body.page = SparkPresence.id();
+        body.visible = SparkPresence.visible();
+    }
     // Files uploaded in the composer: the server names them in the message by id.
     if (attachmentIds && attachmentIds.length) body.attachments = attachmentIds.slice();
 

@@ -69,6 +69,15 @@ Permissions are stored in the `conversation_tool_permissions` table and persist 
 
 A prompt nobody answers (a timeout, a stopped turn, a closed page) refuses that one call and stores nothing; it is not a deny. A call refused by a stored deny tells the model it was the user's earlier choice in this conversation, not a restriction of the environment, and logs a WARNING with the tool name and conversation id (never the tool's input). The conversation owner can list and clear their own stored decisions from the conversation's tools panel (`GET /chat/<id>/api/tools/decisions` and `POST /chat/<id>/api/tools/decisions/clear`, both needing the conversation's manage capability, the clear behind CSRF). Denies stored by an unanswered prompt before this release stay until cleared.
 
+#### When a prompt times out
+
+A prompt waits for the user who sent the message, and only that user's pages count:
+
+- **While none of their pages can be seen:** up to 10 minutes. A page counts only while the user can see it, so a tab in the background, a minimised browser window or a page they have closed does not count. The tab's title starts with "(Permission needed)" while a prompt waits behind it.
+- **Once a page with the conversation open can be seen:** 2 minutes from that moment. The time runs on if the page is hidden again.
+
+Each page tells Spark whether it can be seen: with the message it sends, when it opens the conversation's live view, and whenever that changes (`POST /stream/presence`, behind CSRF, for a conversation the user may read; nothing is stored or audited). In a shared conversation another member's pages never count, even when they report. A page that cannot say whether it can be seen (one opened before this release, or one whose script fails) counts as seen while it is open, as before. A prompt that times out refuses that one call, as above.
+
 ### Category-Based Approval
 
 Approving a tool with "Always Allow" also approves all tools in the same category:
