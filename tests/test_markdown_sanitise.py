@@ -36,7 +36,7 @@ import pytest
 from jinja2 import Environment
 
 from tests.browser_server import BrowserTestServer
-from tests.test_preview_renderers import chromium, stop_browser
+from tests.test_preview_renderers import chromium, start_browser, stop_browser
 
 WEB = Path(__file__).resolve().parents[1] / "src" / "spark" / "web"
 STATIC = WEB / "static"
@@ -680,23 +680,11 @@ class Harness:
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def run(self) -> dict[str, Any]:
-        import subprocess
 
         assert BROWSER is not None
         with tempfile.TemporaryDirectory(prefix="spark-md-", ignore_cleanup_errors=True) as profile:
-            browser = subprocess.Popen(
-                [
-                    BROWSER,
-                    "--headless",
-                    "--disable-gpu",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    "--window-size=1200,900",
-                    f"--user-data-dir={profile}",
-                    f"http://127.0.0.1:{self.port}/harness",
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+            browser = start_browser(
+                ["--window-size=1200,900"], f"http://127.0.0.1:{self.port}/harness", profile=profile
             )
             try:
                 finished = self.reported.wait(RUN_BUDGET_S)

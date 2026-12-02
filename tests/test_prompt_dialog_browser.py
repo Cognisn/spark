@@ -14,7 +14,6 @@ Without a Chromium the tests are skipped, as the other browser tests are.
 from __future__ import annotations
 
 import json
-import subprocess
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler
@@ -26,7 +25,7 @@ from fastapi.testclient import TestClient
 
 from tests.browser_server import BrowserTestServer
 from tests.test_chat_page_browser import chat_client  # noqa: F401  (a module fixture)
-from tests.test_preview_renderers import BROWSER, stop_browser
+from tests.test_preview_renderers import BROWSER, start_browser, stop_browser
 
 RUN_BUDGET_S = 90
 
@@ -193,19 +192,10 @@ def _run(client: TestClient, cid: int, scenario: str) -> dict[str, Any]:
         with tempfile.TemporaryDirectory(
             prefix="spark-dialog-", ignore_cleanup_errors=True
         ) as profile:
-            browser = subprocess.Popen(
-                [
-                    BROWSER,
-                    "--headless",
-                    "--disable-gpu",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    "--window-size=1400,1000",
-                    f"--user-data-dir={profile}",
-                    f"http://127.0.0.1:{served.port}{served.url}#{scenario}",
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+            browser = start_browser(
+                ["--window-size=1400,1000"],
+                f"http://127.0.0.1:{served.port}{served.url}#{scenario}",
+                profile=profile,
             )
             try:
                 finished = served.reported.wait(RUN_BUDGET_S)

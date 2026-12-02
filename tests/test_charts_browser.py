@@ -43,7 +43,7 @@ from spark.charts.theme import theme_named
 from spark.web.endpoints.preview import FRAME_POLICY
 from tests.browser_server import BrowserTestServer
 from tests.test_charts_definition import GOOD, make
-from tests.test_preview_renderers import BROWSER, stop_browser
+from tests.test_preview_renderers import BROWSER, start_browser, stop_browser
 
 WEB = Path(__file__).resolve().parents[1] / "src" / "spark" / "web"
 STATIC = WEB / "static"
@@ -354,7 +354,6 @@ class Harness:
 
 
 def run_page(theme: str, mode: str, size: str) -> dict[str, Any]:
-    import subprocess
 
     assert BROWSER is not None
     harness = Harness(theme, mode)
@@ -362,19 +361,10 @@ def run_page(theme: str, mode: str, size: str) -> dict[str, Any]:
         with tempfile.TemporaryDirectory(
             prefix="spark-charts-", ignore_cleanup_errors=True
         ) as profile:
-            browser = subprocess.Popen(
-                [
-                    BROWSER,
-                    "--headless",
-                    "--disable-gpu",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    f"--window-size={size}",
-                    f"--user-data-dir={profile}",
-                    f"http://127.0.0.1:{harness.port}/harness",
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+            browser = start_browser(
+                [f"--window-size={size}"],
+                f"http://127.0.0.1:{harness.port}/harness",
+                profile=profile,
             )
             try:
                 finished = harness.reported.wait(RUN_BUDGET_S)
