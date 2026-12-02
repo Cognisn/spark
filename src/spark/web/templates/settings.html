@@ -589,6 +589,20 @@
                                         <input type="text" class="form-control" id="mcp-oauth-scopes" placeholder="Space-separated, optional">
                                     </div>
                                 </div>
+                                {% if page == 'instance' %}
+                                <div class="mb-3" id="mcp-oauth-sign-in-mode-group">
+                                    <label class="form-label" for="mcp-oauth-sign-in-mode">Sign-in mode</label>
+                                    <select class="form-select" id="mcp-oauth-sign-in-mode" aria-describedby="mcp-oauth-sign-in-mode-help">
+                                        <option value="shared">Shared: an administrator signs in once for everyone</option>
+                                        <option value="per_user">Each user signs in as themselves</option>
+                                    </select>
+                                    <div id="mcp-oauth-sign-in-mode-help" style="font-size:0.75rem; color:var(--app-text-muted);" class="mt-1">
+                                        Shared: one administrator's sign-in is used for everyone granted this server, and the server sees that one account.
+                                        Each user signs in: everyone granted this server signs in to it as themselves, from the Tools tab of a conversation, and the server sees each person's own account.
+                                        Switching back to shared removes everyone's own sign-ins.
+                                    </div>
+                                </div>
+                                {% endif %}
                                 <div style="font-size:0.75rem; color:var(--app-text-muted);" class="mb-2">
                                     The issuer pins the authorisation server and is required with a client secret.
                                     Register this callback address with the authorisation server:
@@ -648,7 +662,7 @@
                 <div class="modal-dialog modal-lg">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title"><i class="bi bi-hdd-network me-2"></i><span id="mcpToolsServerName"></span> — Tools</h5>
+                            <h5 class="modal-title"><i class="bi bi-hdd-network me-2"></i>Tools of <span id="mcpToolsServerName"></span></h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body" id="mcpToolsContent">
@@ -1065,8 +1079,102 @@ function _mcpOAuthSecretState(set) {
     document.getElementById('mcp-oauth-callback').textContent = window.location.origin + '/mcp/oauth/callback';
 }
 
+function _mcpPerUser(s) { return s.sign_in_mode === 'per_user'; }
+
+// A server's connection state in words (mcp_sign_in.js), with its sentence on hover.
+function _mcpStatusBadge(s) {
+    if (!s.status || !s.status.state || s.enabled === false) return '';
+    if (s.status.state === 'per_user') {
+        return '<span class="badge-app badge-app-info mcp-admin-status" data-state="per_user" style="font-size:0.55rem;">Each user signs in</span>';
+    }
+    const words = window.SparkMCPSignIn ? SparkMCPSignIn.words(s.status.state) : s.status.state;
+    const tone = {connected: 'success', signed_in: 'success', connecting: 'info', failed: 'danger'}[s.status.state] || 'warning';
+    return `<span class="badge-app badge-app-${tone} mcp-admin-status" data-state="${escapeHtml(s.status.state)}" style="font-size:0.55rem;" title="${escapeHtml(s.status.message || '')}">${escapeHtml(words)}</span>`;
+}
+
+function _mcpStatusNote(s) {
+    if (!s.status || s.enabled === false || !['reconnecting', 'failed', 'busy'].includes(s.status.state)) return '';
+    const colour = s.status.state === 'failed' ? 'var(--app-danger)' : 'var(--app-text-secondary)';
+    return `<div class="mcp-admin-status-note" role="status" style="font-size:0.75rem; color:${colour}; margin-top:0.125rem;">${escapeHtml(s.status.message || '')}</div>`;
+}
+
+// Who is signed in to a per-user server: a count, then their names, each with Revoke.
+// Names and guids are set as text and data, never as markup.
+async function _mcpLoadPeople(box) {
+    const name = box.dataset.server;
+    let people = [];
+    try {
+        const resp = await fetch(`/settings/mcp/api/${encodeURIComponent(name)}/users`, {headers: {Accept: 'application/json'}});
+        if (!resp.ok) throw new Error(String(resp.status));
+        people = await resp.json();
+    } catch (err) {
+        box.textContent = 'Could not read who is signed in.';
+        return;
+    }
+    box.replaceChildren();
+    const summary = document.createElement('div');
+    summary.className = 'd-flex align-items-center gap-2';
+    const count = document.createElement('span');
+    count.className = 'mcp-people-count';
+    count.textContent = people.length === 1 ? '1 person signed in' : `${people.length} people signed in`;
+    summary.appendChild(count);
+    box.appendChild(summary);
+    if (!people.length) return;
+    const listId = 'mcp-people-list-' + Math.random().toString(36).slice(2, 10);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'btn btn-app-ghost btn-sm mcp-people-toggle';
+    toggle.textContent = 'Show who';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-controls', listId);
+    toggle.setAttribute('aria-label', `Show who is signed in to ${name}`);
+    summary.appendChild(toggle);
+    const list = document.createElement('ul');
+    list.id = listId;
+    list.className = 'list-unstyled mb-0 mt-1 mcp-people-list';
+    list.hidden = true;
+    people.forEach(person => {
+        const item = document.createElement('li');
+        item.className = 'd-flex align-items-center gap-2 py-1';
+        const who = document.createElement('span');
+        who.className = 'mcp-person-name';
+        who.textContent = person.name || 'Unnamed person';
+        const revoke = document.createElement('button');
+        revoke.type = 'button';
+        revoke.className = 'btn btn-app-ghost btn-sm mcp-person-revoke';
+        revoke.style.color = 'var(--app-danger)';
+        revoke.textContent = 'Revoke';
+        revoke.setAttribute('aria-label', `Revoke ${who.textContent}'s sign-in to ${name}`);
+        revoke.addEventListener('click', () => _mcpRevoke(box, person, who.textContent, revoke));
+        item.append(who, revoke);
+        list.appendChild(item);
+    });
+    toggle.addEventListener('click', () => {
+        list.hidden = !list.hidden;
+        toggle.setAttribute('aria-expanded', String(!list.hidden));
+        toggle.textContent = list.hidden ? 'Show who' : 'Hide';
+    });
+    box.appendChild(list);
+}
+
+async function _mcpRevoke(box, person, label, button) {
+    const name = box.dataset.server;
+    if (!confirm(`Revoke ${label}'s sign-in to ${name}? They must sign in again to use its tools.`)) return;
+    button.disabled = true;
+    try {
+        const resp = await fetch(`/settings/mcp/api/${encodeURIComponent(name)}/users/${encodeURIComponent(person.user_guid)}/revoke`, {method: 'POST'});
+        if (resp.ok) AppToast.success('Revoked', `${label} is signed out of ${name}.`);
+        else AppToast.danger('Error', 'The sign-in could not be revoked.');
+    } catch (err) {
+        AppToast.danger('Error', 'Network error.');
+    }
+    await _mcpLoadPeople(box);
+    box.querySelector('.mcp-people-toggle')?.click();
+    (box.querySelector('.mcp-person-revoke') || box.querySelector('.mcp-people-count'))?.focus?.();
+}
+
 function _mcpOAuthBadge(s) {
-    if (s.auth_type !== 'oauth' || !s.oauth) return '';
+    if (s.auth_type !== 'oauth' || !s.oauth || _mcpPerUser(s)) return '';
     const st = s.oauth.state;
     if (st === 'signed_in') return '<span class="badge-app badge-app-success" style="font-size:0.55rem;">Signed in</span>';
     if (st === 'failed') return `<span class="badge-app badge-app-danger" style="font-size:0.55rem;" title="${escapeHtml(s.oauth.message || '')}">Sign-in failed</span>`;
@@ -1074,12 +1182,12 @@ function _mcpOAuthBadge(s) {
 }
 
 function _mcpOAuthNote(s) {
-    if (s.auth_type !== 'oauth' || !s.oauth || s.oauth.state !== 'failed') return '';
+    if (s.auth_type !== 'oauth' || !s.oauth || s.oauth.state !== 'failed' || _mcpPerUser(s)) return '';
     return `<div style="font-size:0.75rem; color:var(--app-danger); margin-top:0.125rem;">${escapeHtml(s.oauth.message || '')}</div>`;
 }
 
 function _mcpOAuthButtons(s) {
-    if (s.auth_type !== 'oauth') return '';
+    if (s.auth_type !== 'oauth' || _mcpPerUser(s)) return '';
     const name = escapeHtml(s.name);
     if (s.oauth && s.oauth.state === 'signed_in') {
         return `<button class="btn btn-app-ghost btn-sm" onclick="signOutMCPServer('${name}')" title="Sign out" aria-label="Sign out of this MCP server"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>`;
@@ -1142,16 +1250,19 @@ async function loadMCPServers() {
                             ? '<span class="status-dot online"></span>'
                             : s.enabled === false
                                 ? '<span class="badge-app badge-app-danger" style="font-size:0.55rem;">Disabled</span>'
-                                : '<span class="status-dot offline"></span>'}
+                                : _mcpPerUser(s) ? '' : '<span class="status-dot offline"></span>'}
+                        ${_mcpStatusBadge(s)}
                         ${_mcpOAuthBadge(s)}
                     </div>
                     <div style="font-size:0.75rem; color:var(--app-text-muted); margin-top:0.125rem;">
-                        ${s.connected ? s.tool_count + ' tools — click to view' : s.enabled === false ? 'Disabled' : 'Disconnected'}
+                        ${s.connected || (_mcpPerUser(s) && s.enabled !== false) ? s.tool_count + ' tools (click to view)' : s.enabled === false ? 'Disabled' : 'Disconnected'}
                         ${s.url ? ' · ' + escapeHtml(s.url) : ''}
                         ${s.command ? ' · ' + escapeHtml(s.command) : ''}
                     </div>
                     ${_mcpOAuthNote(s)}
+                    ${_mcpStatusNote(s)}
                     ${_mcpRefreshNote(s.name)}
+                    ${MCP_SERVER_MODE && _mcpPerUser(s) ? `<div class="mcp-people mt-1" data-server="${escapeHtml(s.name)}" style="font-size:0.75rem; color:var(--app-text-secondary); cursor:default;" onclick="event.stopPropagation()">Reading who is signed in.</div>` : ''}
                 </div>
                 <div class="d-flex align-items-center gap-1">
                     ${s.enabled !== false ? `<button class="btn btn-app-ghost btn-sm" id="mcp-refresh-${escapeHtml(s.name)}" onclick="refreshMCPServerTools('${escapeHtml(s.name)}')" title="Refresh tools" aria-label="Refresh tools of ${escapeHtml(s.name)}"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="ms-1">Refresh tools</span></button>` : ''}
@@ -1168,6 +1279,7 @@ async function loadMCPServers() {
                     </button>
                 </div>
             </div>`).join('');
+        container.querySelectorAll('.mcp-people').forEach(box => _mcpLoadPeople(box));
     } catch (err) {
         container.innerHTML = '<div class="alert-app alert-app-danger">Failed to load servers.</div>';
     }
@@ -1193,6 +1305,7 @@ function showAddMCPServer() {
     document.getElementById('mcp-oauth-client-id').value = '';
     document.getElementById('mcp-oauth-issuer').value = '';
     document.getElementById('mcp-oauth-scopes').value = '';
+    if (document.getElementById('mcp-oauth-sign-in-mode')) document.getElementById('mcp-oauth-sign-in-mode').value = 'shared';
     _mcpSecretPlaceholders({});
     _mcpOAuthSecretState({});
     _renderMCPRoles([]);
@@ -1229,6 +1342,9 @@ async function editMCPServer(name) {
         document.getElementById('mcp-oauth-client-id').value = config.oauth_client_id || '';
         document.getElementById('mcp-oauth-issuer').value = config.oauth_issuer || '';
         document.getElementById('mcp-oauth-scopes').value = (config.oauth_scopes || []).join(' ');
+        if (document.getElementById('mcp-oauth-sign-in-mode')) {
+            document.getElementById('mcp-oauth-sign-in-mode').value = config.sign_in_mode === 'per_user' ? 'per_user' : 'shared';
+        }
         _mcpSecretPlaceholders(config.secrets_set || {});
         _mcpOAuthSecretState(config.secrets_set || {});
         _renderMCPRoles(config.roles || []);
@@ -1275,6 +1391,8 @@ function _collectMCPConfig() {
         data.oauth_client_secret = document.getElementById('mcp-oauth-client-secret').value;
         data.oauth_issuer = document.getElementById('mcp-oauth-issuer').value.trim();
         data.oauth_scopes = document.getElementById('mcp-oauth-scopes').value.trim().split(/\s+/).filter(Boolean);
+        const mode = document.getElementById('mcp-oauth-sign-in-mode');
+        if (mode) data.sign_in_mode = mode.value;
         if (document.getElementById('mcp-oauth-clear-secret').checked && !data.oauth_client_secret) {
             data.clear_secrets = ['oauth_client_secret'];
         }
@@ -1779,4 +1897,5 @@ document.addEventListener('DOMContentLoaded', () => {
 
 </script>
 {% if page == 'personal' %}<script src="/static/js/connections.js"></script>{% endif %}
+{% if show_mcp %}<script src="/static/js/mcp_sign_in.js"></script>{% endif %}
 {% endblock %}

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **MCP sign-in for each user (part 4: the pages).** On **Administration > Tools and MCP servers**, the Edit MCP Server dialog offers a **Sign-in mode** for an OAuth server (shared, or each user signs in), labelled and explained, and the server list shows each server's state in words, how many people are signed in to a per-user server, who (names only, behind **Show who**) and **Revoke** for one person, after a confirmation. A per-user server no longer offers the administrator's shared **Sign in**. In a conversation's **Tools** tab each granted server shows the person's own state (signed in, sign-in expired, not signed in, reconnecting, failed) and, for a per-user server, **Sign in** (a pop-up on the authorisation server; the panel updates when it closes, and a blocked pop-up is explained) or **Sign out**; a granted server the tools list leaves out while it is not connected is listed under its own heading. A new script, `static/js/mcp_sign_in.js`, draws these and a sign-in card in the conversation for a tool that needs the person to sign in, which offers **Try again** once they have, and a plain status line for a shared server that is reconnecting or failed. No token, code or state is placed in a page or its address. See `docs/mcp-integration.md` (choosing a sign-in mode, signing in to a server).
+
+### Tests
+
+- **The sign-in pages in a real browser.** Server mode on PostgreSQL with the synthetic authorisation server behind a local stand-in: the administrator's list, people and revoke (one person only, after a confirmation), the dialog's sign-in mode, a person signing in and out from the tools panel while another person's sign-in stays theirs, a blocked pop-up that starts nothing, and the sign-in card (a refused sign-in, then Try again), with no token, code or state in the page.
+
 ## [0.3.0rc104] - 2026-12-03
 
 ### Added

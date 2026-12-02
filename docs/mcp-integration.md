@@ -208,7 +208,34 @@ An OAuth server in the `mcp.servers` instance setting may set `sign_in_mode: per
   roles: [user]
 ```
 
-**Signing in.** A person signs in from their own tools panel (the pages arrive in the next release step; the routes below are in place). The administrator cannot sign in on everyone's behalf: the settings page's **Sign in** is refused for a per-user server. Without a configured client ID, Spark registers itself once per server (RFC 7591) and every person's sign-in uses that one registration.
+**Signing in.** A person signs in from their own tools panel (see [Signing in to a server](#signing-in-to-a-server)). The administrator cannot sign in on everyone's behalf: the settings page offers no shared **Sign in** for a per-user server, and the route refuses one. Without a configured client ID, Spark registers itself once per server (RFC 7591) and every person's sign-in uses that one registration.
+
+#### Choosing a sign-in mode (administrators)
+
+On **Administration > Tools and MCP servers**, edit a server and choose **OAuth** as its authentication. **Sign-in mode** then offers:
+
+- **Shared: an administrator signs in once for everyone.** One administrator signs in from the server list, and everyone granted the server uses that sign-in. The MCP server sees one account for every call. Use it for a server whose data is the same for everyone, or that has no accounts of its own.
+- **Each user signs in as themselves.** Everyone granted the server signs in to it with their own account, from the Tools tab of a conversation. The MCP server sees each person's own account and applies its own access rules to them. Use it when people should see only what their own account allows.
+
+The mode is shown only for OAuth, and only on a server (personal mode has one person). Switching a server back to shared removes everyone's own sign-ins, as does changing its address, client ID or issuer.
+
+The server list shows each server's state in words (**Connected**, **Reconnecting**, **Failed** and so on; hover for the sentence, and a reconnecting or failed server says why under its name). A per-user server shows **Each user signs in** and how many people are signed in. **Show who** lists their names (never a token or an address), each with **Revoke**: after you confirm, that person's sign-in is removed (and revoked at the authorisation server, where it offers revocation) and they must sign in again to use the server's tools. Revoking one person never touches anyone else's sign-in.
+
+#### Signing in to a server
+
+Open a conversation, click the gear icon and go to the **Tools** tab. Each MCP server you are granted shows its state for you:
+
+| Shown | Meaning |
+|-------|---------|
+| **Signed in** or **Connected** | your sign-in works; the server's tools act as you |
+| **Not signed in** | you have not signed in to this server yet |
+| **Sign-in expired** | the authorisation server no longer accepts your sign-in: sign in again |
+| **Reconnecting** | the connection was lost and Spark is trying again |
+| **Failed** | Spark could not connect for 30 minutes; it tries again at your next use |
+
+A server where each person signs in has **Sign in** (or **Sign out** once you are signed in). **Sign in** opens a small window on the server's authorisation page; sign in there and close the window when it says you are signed in. The panel then shows your new state. If your browser blocks the window, the panel says so: allow pop-ups for this Spark site and choose **Sign in** again. A server you have not signed in to yet, or one that is not connected just now, is listed under **MCP servers to sign in to or waiting to connect**. **Sign out** asks you to confirm, then removes your sign-in; the server's tools stop working for you until you sign in again. Nobody else's state is ever shown to you, and your sign-in is never used for anyone else.
+
+If the assistant tries a tool of a server you are not signed in to, the conversation shows a card naming the server with a **Sign in** button. Once you have signed in from the card, it offers **Try again**, which asks the assistant to repeat the step now that you are signed in. If the sign-in does not complete (you closed the window, or the authorisation server refused), the card says so and offers **Sign in** again. When a shared server is reconnecting or has failed, the conversation says so in plain words under the tool call, so the assistant's reply is not the only explanation.
 
 | Route | Who | What |
 |-------|-----|------|
@@ -231,7 +258,7 @@ A person's routes need a signed-in session: an API key is refused (403). A serve
 
 **Actions.** An action connects a per-user server as its owner, with the owner's own sign-in, and never through anyone else's: when its owner is not signed in, the server is left out of that run and logged as `not connected for the action's owner (not_signed_in)`.
 
-**A person who is not signed in.** A tool call by someone not signed in, or whose sign-in has expired, does not fail: the model is told plainly that the person needs to sign in to the server and not to retry or guess why, and the tool result carries `signInRequired` (`server`, `status`) for the page.
+**A person who is not signed in.** A tool call by someone not signed in, or whose sign-in has expired, does not fail: the model is told plainly that the person needs to sign in to the server and not to retry or guess why, and the tool result carries `signInRequired` (`server`, `status`) for the page, which shows the sign-in card described in [Signing in to a server](#signing-in-to-a-server).
 
 ## Per-Conversation Control
 
@@ -240,6 +267,8 @@ Each conversation can enable or disable specific MCP servers and tools:
 1. Open a conversation and click the gear icon
 2. Go to the **Tools** tab
 3. Toggle MCP servers or individual tools on/off
+
+Each MCP server also shows its state for you and, on a server where each person signs in, **Sign in** or **Sign out** (see [Signing in to a server](#signing-in-to-a-server)).
 
 Changes take effect immediately for subsequent messages. This is stored in the `conversation_mcp_servers` and `conversation_embedded_tools` database tables.
 
