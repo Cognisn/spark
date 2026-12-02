@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc103] - 2026-12-03
+
 ### Fixed
 
 - **Web and worker wait for bootstrap instead of failing when they start too early.** On PostgreSQL, a web or worker process that checked for bootstrap while `spark bootstrap` was running, after it had created the restricted login but before it had granted it its schemas, failed with `relation "bootstrap" does not exist` (or `permission denied for schema warden`) instead of waiting; one started on a database `spark migrate` had not yet reached failed the same way. A table that does not exist yet now counts as the bootstrap record or the signing key not being there yet, on PostgreSQL and SQLite, and a login that cannot yet use the `spark` or `warden` schema counts as the database login not being ready, so the process logs that it is waiting and starts once bootstrap is complete. Only a missing table is treated this way: any other database error still stops start-up.
