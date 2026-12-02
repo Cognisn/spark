@@ -1162,7 +1162,9 @@ function _promptCue(on) {
     if (on && document.hidden && !titled) document.title = _PROMPT_TITLE + document.title;
     if (!on && titled) document.title = document.title.slice(_PROMPT_TITLE.length);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) _promptCue(false); });
+if (typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) _promptCue(false); });
+}
 
 // A held tool permission prompt of the user's own turn: from this page's own stream, or
 // offered on a page that did not start the turn (it came back to the conversation, or
