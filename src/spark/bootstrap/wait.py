@@ -22,6 +22,15 @@ restricted login may not exist until bootstrap creates it):
   closes and uvicorn takes the port. Without a first administrator configured, web
   does not wait and creates any missing key itself, as before, so an installation
   that does not run ``spark bootstrap`` keeps working.
+
+Web and worker may start before ``spark migrate`` and ``spark bootstrap`` have
+run, so a check must not fail on what they have yet to create. A table that does
+not exist yet (the bootstrap record's, or warden's signing keys on a fresh
+database) counts as that thing missing, on PostgreSQL and SQLite alike; only that
+error is caught, and any other database error still escapes. A restricted login
+that bootstrap has created but not yet granted its schemas (bootstrap creates the
+login, then grants it in one transaction) counts as :data:`LOGIN` missing: it is
+found by asking PostgreSQL, never by catching a refusal.
 """
 
 from __future__ import annotations
@@ -29,6 +38,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import sqlite3
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any, Final
@@ -48,6 +58,7 @@ __all__ = [
     "missing",
     "missing_at",
     "probe_answer",
+    "record_missing",
     "wait_until_ready",
 ]
 
@@ -56,6 +67,8 @@ logger = logging.getLogger(__name__)
 LOGIN: Final = "a working database login (spark bootstrap creates restricted logins)"
 RECORD: Final = "the bootstrap record (run spark bootstrap after spark migrate)"
 SIGNING_KEY: Final = "a usable warden signing key"
+#: The schemas a restricted login reads, which bootstrap grants it.
+_SCHEMAS: Final = ("spark", "warden")
 #: How long the probe listener waits for a request's head before closing the connection.
 _REQUEST_TIMEOUT: Final = 5.0
 _REQUEST_LIMIT: Final = 8192
@@ -69,10 +82,34 @@ class BootstrapNotReady(StartupConfigError):
     """Bootstrap had not finished within the wait; the message names what is missing."""
 
 
-async def _record_missing(database: Executor) -> bool:
+def _missing_table(exc: BaseException) -> bool:
+    """Whether ``exc`` says a table does not exist (yet), on PostgreSQL or SQLite."""
+    if isinstance(exc, psycopg.errors.UndefinedTable):
+        return True
+    return isinstance(exc, sqlite3.OperationalError) and str(exc).startswith("no such table")
+
+
+async def record_missing(database: Executor) -> bool:
+    """Whether the bootstrap record is missing, counting a missing table as missing."""
     from spark.bootstrap.run import completed
 
-    return not await completed(database)
+    try:
+        return not await completed(database)
+    except (psycopg.errors.UndefinedTable, sqlite3.OperationalError) as exc:
+        if not _missing_table(exc):
+            raise
+        return True
+
+
+async def _ungranted(conn: psycopg.AsyncConnection[Any]) -> bool:
+    """Whether the login lacks USAGE on a schema that exists (bootstrap has not granted it)."""
+    cur = await conn.execute(
+        "SELECT count(*) FROM pg_namespace"
+        " WHERE nspname = ANY(%s) AND NOT has_schema_privilege(oid, 'USAGE')",
+        (list(_SCHEMAS),),
+    )
+    row = await cur.fetchone()
+    return bool(row and row[0])
 
 
 async def missing(database: Database, settings: Any, secrets: Any, *, record: bool) -> list[str]:
@@ -84,7 +121,7 @@ async def missing(database: Database, settings: Any, secrets: Any, *, record: bo
     from spark.instance_settings.startup import public_base_url
 
     gaps: list[str] = []
-    if record and await _record_missing(database):
+    if record and await record_missing(database):
         gaps.append(RECORD)
     base_url = public_base_url(settings.get("server.public_base_url", ""))
     config = warden_config(settings, secrets, base_url)
@@ -94,7 +131,8 @@ async def missing(database: Database, settings: Any, secrets: Any, *, record: bo
     keys = KeyStore(warden_database(database), secrets, config.keys)
     try:
         await keys.sign(b"spark bootstrap check")
-    except KeyStoreError:
+    except (KeyStoreError, psycopg.errors.UndefinedTable):
+        # warden's tables are not there before spark migrate: no key yet.
         gaps.append(SIGNING_KEY)
     return gaps
 
@@ -102,14 +140,22 @@ async def missing(database: Database, settings: Any, secrets: Any, *, record: bo
 async def missing_at(
     database: DatabaseSettings, settings: Any, secrets: Any, *, record: bool
 ) -> list[str]:
-    """:func:`missing`, on a connection of its own; :data:`LOGIN` when it cannot connect."""
+    """:func:`missing`, on a connection of its own.
+
+    :data:`LOGIN` when it cannot connect, or when the login cannot yet use a schema
+    that exists (bootstrap has created it but not granted it its privileges).
+    """
     try:
         probe = await psycopg.AsyncConnection.connect(
             database.url or "", autocommit=True, connect_timeout=10
         )
     except psycopg.Error:
         return [LOGIN]
-    await probe.close()
+    try:
+        if await _ungranted(probe):
+            return [LOGIN]
+    finally:
+        await probe.close()
     db = await Database.open(database, min_size=1, max_size=2)
     try:
         return await missing(db, settings, secrets, record=record)

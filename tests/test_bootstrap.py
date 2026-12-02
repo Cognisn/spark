@@ -13,7 +13,15 @@ over plain text on 127.0.0.1. It proves:
 * a delivery failure writes nothing, and a missing setting or a bad TLS setting
   refuses before anything is written;
 * the worker waits for the identity and the record, then proceeds once they appear;
+* web and worker keep waiting, rather than failing, on a database that has not been
+  migrated and while bootstrap has created a login but not yet granted it, on
+  PostgreSQL; the record check counts a missing table as a missing record on SQLite
+  too, and lets any other database error escape;
 * the worker's own login cannot delete audit rows; the purger's can.
+
+The waits' sleep is replaced by one the test controls, so each check runs at a
+point the test chose and never during a bootstrap run: nothing here sleeps to
+synchronise.
 """
 
 from __future__ import annotations
@@ -21,14 +29,17 @@ from __future__ import annotations
 import asyncio
 import json
 import socket
+import sqlite3
 import uuid
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 import psycopg
 import pytest
+from psycopg import sql
 from warden.audit import set_recorder
 
 from spark import mode
@@ -44,7 +55,7 @@ from tests.fake_smtp import FakeSmtp
 from tests.test_identity_runtime import Konfig
 from tests.test_instance_settings_web import MemorySecrets
 
-pytestmark = pytest.mark.postgres
+postgres = pytest.mark.postgres
 
 PUBLIC = "https://spark.example.com"
 ADMIN = "first.admin@example.com"
@@ -93,12 +104,14 @@ def _clean_state() -> Iterator[None]:
     mode.reset()
 
 
-@pytest.fixture
-def server(pg_server: str, _pg_template: str) -> Iterator[Server]:
+@contextmanager
+def _server_on(pg_server: str, template: str | None) -> Iterator[Server]:
+    """A database of its own, cloned from ``template`` or empty (never migrated)."""
     base, _, _ = pg_server.rpartition("/")
     name = f"t_{uuid.uuid4().hex[:12]}"
+    clone = f' TEMPLATE "{template}"' if template else ""
     with psycopg.connect(pg_server, autocommit=True) as admin:
-        admin.execute(f'CREATE DATABASE "{name}" TEMPLATE "{_pg_template}"')
+        admin.execute(f'CREATE DATABASE "{name}"{clone}')
     owner_url = f"{base}/{name}"
     suffix = uuid.uuid4().hex[:8]
     names = {k: f"b{suffix}_{k}" for k in ("web", "worker", "purger")}
@@ -121,6 +134,19 @@ def server(pg_server: str, _pg_template: str) -> Iterator[Server]:
             admin.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
             for login in names.values():
                 admin.execute(f'DROP ROLE IF EXISTS "{login}"')
+
+
+@pytest.fixture
+def server(pg_server: str, _pg_template: str) -> Iterator[Server]:
+    with _server_on(pg_server, _pg_template) as found:
+        yield found
+
+
+@pytest.fixture
+def fresh_server(pg_server: str) -> Iterator[Server]:
+    """An empty database: neither spark migrate nor spark bootstrap has run."""
+    with _server_on(pg_server, None) as found:
+        yield found
 
 
 @pytest.fixture
@@ -187,6 +213,7 @@ async def _signing_key_works(server: Server, settings: Konfig, url: str) -> bool
         await db.close()
 
 
+@postgres
 class TestFirstRun:
     async def test_a_fresh_first_run(self, server: Server, smtp: FakeSmtp) -> None:
         settings = _settings(smtp.port)
@@ -266,6 +293,7 @@ class TestFirstRun:
         )
 
 
+@postgres
 class TestRestart:
     async def test_a_restart_sends_nothing_and_changes_nothing(
         self, server: Server, smtp: FakeSmtp
@@ -314,6 +342,7 @@ class TestRestart:
         assert _invited(smtp) == [ADMIN, ADMIN]
 
 
+@postgres
 class TestRerunAfterFailedMigrateTask:
     async def test_the_state_rc22_left_is_recovered(self, server: Server, smtp: FakeSmtp) -> None:
         """Signing key present, no TOTP or CSRF key, no administrator: bootstrap finishes the job."""
@@ -340,6 +369,7 @@ class TestRerunAfterFailedMigrateTask:
         assert await _signing_key_works(server, _settings(smtp.port), server.login_url("worker"))
 
 
+@postgres
 class TestConcurrency:
     async def test_two_runs_at_once_send_one_invitation(
         self, server: Server, smtp: FakeSmtp
@@ -352,6 +382,7 @@ class TestConcurrency:
         assert _one(server.url, "SELECT count(*) FROM spark.bootstrap") == 1
 
 
+@postgres
 class TestRefusals:
     async def test_a_delivery_failure_writes_nothing(self, server: Server) -> None:
         with FakeSmtp("none") as closed:
@@ -395,6 +426,7 @@ class TestRefusals:
             )
 
 
+@postgres
 class TestWorkerWait:
     async def test_the_worker_waits_then_proceeds_once_bootstrap_has_run(
         self, server: Server, smtp: FakeSmtp
@@ -462,6 +494,58 @@ def _free_port() -> int:
         return int(sock.getsockname()[1])
 
 
+class Gate:
+    """Stands in for the waits' sleep: each sleep parks the waiter until the test releases it.
+
+    The test acts while the waiter is parked, then lets it check once more, so every
+    check runs at a point the test chose.
+    """
+
+    def __init__(self) -> None:
+        self.sleeps: list[float] = []
+        self._parked = asyncio.Event()
+        self._go = asyncio.Event()
+
+    async def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self._go.clear()
+        self._parked.set()
+        await self._go.wait()
+
+    async def parked_by(self, waiting: asyncio.Task[None]) -> None:
+        """Return once ``waiting`` is parked in a sleep; raise what it raised if it ends first."""
+        parked = asyncio.create_task(self._parked.wait())
+        done, _ = await asyncio.wait({parked, waiting}, timeout=60, return_when="FIRST_COMPLETED")
+        if parked not in done:
+            parked.cancel()
+            if waiting in done:
+                waiting.result()
+                raise AssertionError("the wait finished instead of waiting")
+            raise AssertionError("the wait neither parked nor finished within 60 s")
+
+    def release(self) -> None:
+        """Let the parked waiter check again."""
+        self._parked.clear()
+        self._go.set()
+
+
+async def _migrate(server: Server) -> None:
+    """spark migrate on the server's database: SPARK's chain and warden's."""
+    await asyncio.to_thread(migrate.upgrade, server.owner)
+    await asyncio.to_thread(identity_migrations.upgrade, server.owner)
+
+
+def _create_ungranted_login(server: Server, which: str, password: str) -> None:
+    """What bootstrap's first step leaves for a moment: the login, before its grants."""
+    with psycopg.connect(server.url, autocommit=True) as conn:
+        conn.execute(
+            sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
+                sql.Identifier(server.names[which]), sql.Literal(password)
+            )
+        )
+
+
+@postgres
 class TestWebWait:
     async def test_health_answers_while_web_waits_then_the_port_is_free(
         self, server: Server, smtp: FakeSmtp
@@ -469,23 +553,26 @@ class TestWebWait:
         settings = _settings(smtp.port, bootstrap__wait_interval_seconds=0.2)
         web_login = DatabaseSettings(Dialect.POSTGRESQL, url=server.login_url("web"))
         port = _free_port()
+        gate = Gate()
         waiting = asyncio.create_task(
-            wait.before_web_serves(web_login, settings, server.secrets, host="127.0.0.1", port=port)
+            wait.before_web_serves(
+                web_login, settings, server.secrets, host="127.0.0.1", port=port, sleep=gate.sleep
+            )
         )
-        for _ in range(50):
-            try:
-                status, body = await _get(port, "/health")
-                break
-            except OSError:
-                await asyncio.sleep(0.1)
+        # Parked in its first sleep: the first check found gaps and the listener is up.
+        await gate.parked_by(waiting)
+        status, body = await _get(port, "/health")
         assert (status, body["status"]) == (200, "ok")
         status, body = await _get(port, "/ready")
         assert (status, body["checks"]) == (503, {"bootstrap": "waiting"})
         status, _ = await _get(port, "/")
         assert status == 503
         assert not waiting.done()
+        # Bootstrap runs while the waiter is parked, so no check overlaps it.
         await _run(server, settings)
+        gate.release()
         await asyncio.wait_for(waiting, timeout=20)
+        assert gate.sleeps == [0.2]
         # The listener has closed: uvicorn can take the port. Bind as uvicorn does, with
         # SO_REUSEADDR: on Linux the closed port's connections stay in TIME_WAIT, which
         # only that option passes; a socket still listening refuses the bind either way.
@@ -516,3 +603,152 @@ class TestWebWait:
             await wait.before_web_serves(
                 server.owner, settings, server.secrets, host="127.0.0.1", port=port
             )
+
+
+@postgres
+class TestWaitBeforeBootstrap:
+    """Web and worker started before spark migrate or spark bootstrap keep waiting."""
+
+    async def test_a_fresh_database_counts_as_missing_not_as_an_error(
+        self, fresh_server: Server, smtp: FakeSmtp
+    ) -> None:
+        settings = _settings(smtp.port)
+        gaps = await wait.missing_at(
+            fresh_server.owner, settings, fresh_server.secrets, record=True
+        )
+        assert wait.RECORD in gaps and wait.SIGNING_KEY in gaps
+
+    async def test_the_worker_waits_through_migrate_then_bootstrap(
+        self, fresh_server: Server, smtp: FakeSmtp
+    ) -> None:
+        settings = _settings(smtp.port)
+        sleeps: list[float] = []
+
+        async def migrate_then_bootstrap(seconds: float) -> None:
+            sleeps.append(seconds)
+            if len(sleeps) == 1:
+                await _migrate(fresh_server)
+            elif len(sleeps) == 2:
+                await _run(fresh_server, settings)
+
+        await wait.before_worker(
+            fresh_server.owner, settings, fresh_server.secrets, sleep=migrate_then_bootstrap
+        )
+        assert sleeps == [1.0, 1.0]
+        assert _invited(smtp) == [ADMIN]
+
+    async def test_web_waits_through_migrate_then_bootstrap(
+        self, fresh_server: Server, smtp: FakeSmtp
+    ) -> None:
+        settings = _settings(smtp.port)
+        port = _free_port()
+        gate = Gate()
+        waiting = asyncio.create_task(
+            wait.before_web_serves(
+                fresh_server.owner,
+                settings,
+                fresh_server.secrets,
+                host="127.0.0.1",
+                port=port,
+                sleep=gate.sleep,
+            )
+        )
+        await gate.parked_by(waiting)
+        status, body = await _get(port, "/ready")
+        assert (status, body["checks"]) == (503, {"bootstrap": "waiting"})
+        await _migrate(fresh_server)
+        gate.release()
+        await gate.parked_by(waiting)  # migrated, not bootstrapped: still waiting
+        status, body = await _get(port, "/health")
+        assert (status, body["status"]) == (200, "ok")
+        await _run(fresh_server, settings)
+        gate.release()
+        await asyncio.wait_for(waiting, timeout=20)
+        assert gate.sleeps == [1.0, 1.0]
+
+    async def test_a_login_bootstrap_has_not_granted_counts_as_missing(
+        self, server: Server, smtp: FakeSmtp
+    ) -> None:
+        settings = _settings(smtp.port)
+        _create_ungranted_login(server, "web", WEB_PASSWORD)
+        web_login = DatabaseSettings(Dialect.POSTGRESQL, url=server.login_url("web"))
+        assert await wait.missing_at(web_login, settings, server.secrets, record=True) == [
+            wait.LOGIN
+        ]
+        assert await wait.missing_at(web_login, settings, server.secrets, record=False) == [
+            wait.LOGIN
+        ]
+
+    async def test_the_worker_waits_while_its_login_is_not_yet_granted(
+        self, server: Server, smtp: FakeSmtp
+    ) -> None:
+        settings = _settings(smtp.port)
+        worker_login = DatabaseSettings(Dialect.POSTGRESQL, url=server.login_url("worker"))
+        sleeps: list[float] = []
+        seen: list[list[str]] = []
+
+        async def login_then_bootstrap(seconds: float) -> None:
+            sleeps.append(seconds)
+            if len(sleeps) == 1:
+                _create_ungranted_login(server, "worker", WORKER_PASSWORD)
+                seen.append(
+                    await wait.missing_at(worker_login, settings, server.secrets, record=True)
+                )
+            elif len(sleeps) == 2:
+                await _run(server, settings)
+
+        await wait.before_worker(worker_login, settings, server.secrets, sleep=login_then_bootstrap)
+        assert sleeps == [1.0, 1.0]
+        assert seen == [[wait.LOGIN]]
+
+
+class TestRecordCheckWithoutTheTable:
+    """The record check on SQLite, and the errors it does not swallow (no PostgreSQL)."""
+
+    async def test_sqlite_without_the_table_waits_then_completes(self, tmp_path: Any) -> None:
+        settings = DatabaseSettings(Dialect.SQLITE, sqlite_path=tmp_path / "spark.db")
+        db = await Database.open(settings)
+        try:
+            assert await wait.record_missing(db)  # no tables at all: missing, not an error
+            sleeps: list[float] = []
+
+            async def check() -> list[str]:
+                return [wait.RECORD] if await wait.record_missing(db) else []
+
+            async def migrate_then_record(seconds: float) -> None:
+                sleeps.append(seconds)
+                if len(sleeps) == 1:
+                    await asyncio.to_thread(migrate.upgrade, settings)
+                elif len(sleeps) == 2:
+                    await db.execute(
+                        "INSERT INTO bootstrap (id, completed_at, administrator_id, spark_version)"
+                        " VALUES (1, '2026-01-01 00:00:00', NULL, '0.0.0')"
+                    )
+
+            await wait._poll(
+                check,
+                Konfig({"bootstrap": {"wait_seconds": 30, "wait_interval_seconds": 1}}),
+                role="worker",
+                sleep=migrate_then_record,
+                clock=lambda: 0.0,
+            )
+            assert sleeps == [1.0, 1.0]
+        finally:
+            await db.close()
+
+    @pytest.mark.parametrize(
+        "error",
+        [
+            sqlite3.OperationalError("database is locked"),
+            psycopg.errors.InsufficientPrivilege("permission denied for table bootstrap"),
+            psycopg.errors.UndefinedColumn('column "id" does not exist'),
+        ],
+        ids=["sqlite-locked", "pg-privilege", "pg-column"],
+    )
+    async def test_any_other_database_error_escapes(self, error: Exception) -> None:
+        class Failing:
+            async def fetch_value(self, sql: str, params: Any = ()) -> Any:
+                raise error
+
+        with pytest.raises(type(error)):
+            await wait.record_missing(Failing())  # type: ignore[arg-type]
