@@ -67,6 +67,8 @@ When the AI first invokes a tool in a conversation, the user is prompted to appr
 
 Permissions are stored in the `conversation_tool_permissions` table and persist across sessions for the same conversation.
 
+A prompt nobody answers (a timeout, a stopped turn, a closed page) refuses that one call and stores nothing; it is not a deny. A call refused by a stored deny tells the model it was the user's earlier choice in this conversation, not a restriction of the environment, and logs a WARNING with the tool name and conversation id (never the tool's input). The conversation owner can list and clear their own stored decisions from the conversation's tools panel (`GET /chat/<id>/api/tools/decisions` and `POST /chat/<id>/api/tools/decisions/clear`, both needing the conversation's manage capability, the clear behind CSRF). Denies stored by an unanswered prompt before this release stay until cleared.
+
 ### Category-Based Approval
 
 Approving a tool with "Always Allow" also approves all tools in the same category:

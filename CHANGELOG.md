@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **An unanswered tool permission prompt no longer blocks a tool for the rest of a conversation.** A prompt that timed out, or ended because the turn stopped or the page went away, used to be stored as a deny, so every later call of that tool in the conversation was refused without asking, and the model blamed the environment. Now an unanswered prompt refuses only that call and stores nothing; the model is told the prompt went unanswered, that the user may not have seen it and that nothing ran, and the tool asks again at its next use. The server log's WARNING now names the conversation (never the tool's input). Existing stored denies from before this fix stay until they are cleared.
+- **A stored deny explains itself.** A call refused by a deny stored earlier in the conversation now tells the model it was the user's earlier choice, not a restriction on the tool, its input or the instance, and that the user can allow it again from the conversation's tools panel; the server logs a WARNING naming the tool and the conversation. The first Deny's message adds that it is the user's choice, not an environment restriction.
+- **Prompts are less easily missed.** A second permission prompt raised while one is on screen (agents running tools side by side) now waits its turn instead of replacing the first, which then went unanswered; a page in a background tab shows "(Permission needed)" in its title while a prompt waits; and a prompt from the page's own stream opens through the same dialogue code as a prompt offered to another tab.
+- **Diagram drawing failures reach the model.** When the chat page draws a diagram card it reports the outcome once per file per page load (`POST /charts/api/<file id>/drawn`, behind CSRF, only from someone who may read the conversation, with Mermaid's message cut to 300 characters and never the source). At the conversation's next turn the model is told once, in the turn context, which diagram could not be drawn and Mermaid's error, as data; a newer diagram with the same title that draws clears it. Outcomes are kept in memory per process.
+- **`create_diagram` checks flowcharts for the commonest mistakes.** Before a flowchart is kept, unquoted brackets in a node label, link label or subgraph title, a double quote inside a label, a node named `end` and a first line that is not a diagram type are refused with the line number and the fix (never quoting the source). The check never refuses a diagram Mermaid draws; a browser test runs the vendored Mermaid over the same corpus. The success message says the diagram is drawn in the browser and a failure is reported at the next turn.
+
+### Added
+
+- **Stored tool decisions can now be cleared.** The conversation's tools panel lists the owner's stored tool decisions in the conversation (allowed or denied) with a Clear button each, so the tool asks again at its next use, and lists their decisions for all conversations, read only (`GET /chat/<id>/api/tools/decisions`, `POST /chat/<id>/api/tools/decisions/clear`, owner only).
+
 ## [0.3.0rc96] - 2026-12-01
 
 ### Fixed

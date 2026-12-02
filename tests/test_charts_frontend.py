@@ -166,7 +166,12 @@ class TestDrawnFromTheApi:
     def test_charts_js_draws_only_the_apis_payload(self) -> None:
         text = (JS / "charts.js").read_text(encoding="utf-8")
         assert re.findall(r"setOption\(([^,)]+)", text) == ["payload.option", "payload.option"]
-        assert re.findall(r"fetch\((\w+)", text) == ["viewUrl"]
+        # It reads only the chart API; the one other request is the draw report it posts.
+        assert re.findall(r"fetch\((\w+)", text) == ["viewUrl", "report"]
+        assert (
+            "report.url" in text
+            and "source" not in text.split("function reportDrawn")[1].split("}")[0]
+        )
         assert "eval(" not in text and "new Function" not in text and "innerHTML" not in text
 
     def test_the_frame_draws_only_the_payload(self) -> None:

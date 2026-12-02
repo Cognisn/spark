@@ -812,7 +812,74 @@ async function loadToolsTab() {
         }
 
         container.innerHTML = html || '<p style="color:var(--app-text-muted);">No tools available.</p>';
+        await loadToolDecisions(container);
     } catch (err) { container.innerHTML = '<div class="alert-app alert-app-danger">Failed to load tools.</div>'; }
+}
+
+// Stored tool decisions: what the user answered in the permission dialogue for this
+// conversation (This chat or Deny), each clearable so the tool asks again; and the
+// decisions kept for all their conversations (Always), listed only.
+async function loadToolDecisions(container) {
+    let data;
+    try {
+        const resp = await fetch(`/chat/${conversationId}/api/tools/decisions`);
+        if (!resp.ok) return;
+        data = await resp.json();
+    } catch (err) { return; }
+    const section = document.createElement('div');
+    section.id = 'tool-decisions';
+    section.className = 'mt-4 mb-2';
+    section.style.cssText = 'border:1px solid var(--app-border); border-radius:0.5rem; overflow:hidden;';
+    const here = data.conversation || [];
+    const everywhere = data.global || [];
+    const label = state => state === 'denied' ? 'Denied' : 'Allowed';
+    const badge = state => `<span class="badge-app ${state === 'denied' ? 'badge-app-danger' : 'badge-app-success'}">${label(state)}</span>`;
+    let inner = `
+        <div class="d-flex align-items-center gap-2 px-3 py-2" style="background:var(--app-bg-secondary);">
+            <i class="bi bi-shield-check" style="color:var(--app-accent);" aria-hidden="true"></i>
+            <strong style="font-size:0.875rem;">Stored tool decisions</strong>
+        </div>
+        <div style="padding:0.375rem 0.5rem; font-size:0.8125rem;">
+            <div style="font-size:0.6875rem; color:var(--app-text-muted); padding:0.25rem 0.5rem 0.5rem;">Your answers to tool permission prompts in this conversation. Clear one and the tool asks again at its next use. A prompt left unanswered is never stored.</div>`;
+    if (!here.length) {
+        inner += '<div class="px-2 py-1" style="color:var(--app-text-muted);">No stored decisions in this conversation.</div>';
+    }
+    here.forEach((d, index) => {
+        inner += `<div class="d-flex align-items-center justify-content-between py-1 px-2 mb-1">
+            <span>${escapeHtml(d.tool_name)} ${badge(d.state)}</span>
+            <button type="button" class="btn btn-app-ghost btn-sm tool-decision-clear" data-index="${index}">Clear</button>
+        </div>`;
+    });
+    if (everywhere.length) {
+        inner += '<div style="font-size:0.6875rem; color:var(--app-text-muted); padding:0.5rem 0.5rem 0.25rem;">For all your conversations:</div>';
+        everywhere.forEach(d => {
+            inner += `<div class="py-1 px-2 mb-1">${escapeHtml(d.tool_name)} ${badge(d.state)}</div>`;
+        });
+    }
+    section.innerHTML = inner + '</div>';
+    // Names reach the page as text only: the buttons carry an index, never the name.
+    section.querySelectorAll('.tool-decision-clear').forEach(btn => {
+        const name = here[Number(btn.dataset.index)].tool_name;
+        btn.setAttribute('aria-label', `Clear the stored decision for ${name}`);
+        btn.addEventListener('click', () => clearToolDecision(name, btn));
+    });
+    document.getElementById('tool-decisions')?.remove();
+    container.appendChild(section);
+}
+
+async function clearToolDecision(toolName, btn) {
+    if (btn) btn.disabled = true;
+    try {
+        const resp = await fetch(`/chat/${conversationId}/api/tools/decisions/clear`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ tool_name: toolName }),
+        });
+        if (!resp.ok) throw new Error(String(resp.status));
+        AppToast.success('Cleared', `${toolName} will ask for permission at its next use.`);
+        await loadToolDecisions(document.getElementById('tools-list'));
+    } catch (err) {
+        if (btn) btn.disabled = false;
+        AppToast.danger('Error', 'The decision could not be cleared.');
+    }
 }
 
 async function toggleTool(type, name, enabled) {

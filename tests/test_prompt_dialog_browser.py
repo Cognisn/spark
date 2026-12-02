@@ -38,14 +38,19 @@ pytestmark = [
 PROBE = r"""
 <script>
 (function () {
-  const out = { errors: [], open: null, backdrops: null, scenario: location.hash.slice(1) };
+  const out = { errors: [], open: null, backdrops: null, scenario: location.hash.slice(1),
+                answered: [] };
   window.addEventListener('error', e => {
     if (!String(e.message).startsWith('ResizeObserver loop')) out.errors.push(String(e.message));
   });
   const realFetch = window.fetch.bind(window);
-  window.fetch = (url, opts) => /\/chat\/(permission\/respond|agent\/model-approve)/.test(String(url))
-    ? Promise.resolve(new Response('{"status":"ok"}', { status: 200 }))
-    : realFetch(url, opts);
+  window.fetch = (url, opts) => {
+    if (!/\/chat\/(permission\/respond|agent\/model-approve)/.test(String(url))) {
+      return realFetch(url, opts);
+    }
+    try { out.answered.push(JSON.parse(opts.body).request_id); } catch (err) { /* none */ }
+    return Promise.resolve(new Response('{"status":"ok"}', { status: 200 }));
+  };
   const isOpen = id => document.getElementById(id).classList.contains('show');
   const tick = ms => new Promise(r => setTimeout(r, ms));
   const permission = { request_id: 'p1', tool_name: 'web_fetch', params: { url: 'https://example.com' },
@@ -80,6 +85,28 @@ PROBE = r"""
         await tick(1500);
         out.reopened = isOpen('permissionModal');
         closePrompt('p2');
+      } else if (scenario === 'permission-queued') {
+        // Two prompts at once (agents side by side): the second waits for the first
+        showPermissionPrompt(permission);
+        showPermissionPrompt({ ...permission, request_id: 'p2', tool_name: 'web_search' });
+        await tick(1500);
+        out.first = [pendingPermissionRequestId,
+                     document.getElementById('permission-message').textContent];
+        respondPermission('once');
+        await tick(1500);
+        out.reopened = isOpen('permissionModal');
+        out.second = [pendingPermissionRequestId,
+                      document.getElementById('permission-message').textContent];
+        respondPermission('denied');
+      } else if (scenario === 'permission-queued-closed') {
+        // A waiting prompt that ends elsewhere is never shown
+        showPermissionPrompt(permission);
+        showPermissionPrompt({ ...permission, request_id: 'p2' });
+        closePrompt('p2');
+        await tick(1500);
+        closePrompt('p1');
+        await tick(1500);
+        out.after = pendingPermissionRequestId;
       } else if (scenario === 'permission-asked-while-closing') {
         // Asked again while the previous prompt's dialog is fading out: it opens
         showPermissionPrompt(permission);
@@ -216,3 +243,25 @@ def test_a_dialog_closed_early_opens_again_for_the_next_prompt(
     assert report["reopened"] is True
     assert report["open"] is False
     assert report["backdrops"] == 0
+
+
+def test_a_prompt_raised_while_another_is_shown_waits_its_turn(
+    chat_client: tuple[TestClient, int],  # noqa: F811
+) -> None:
+    client, cid = chat_client
+    report = _run(client, cid, "permission-queued")
+    assert report["first"][0] == "p1" and "web_fetch" in report["first"][1]
+    assert report["reopened"] is True
+    assert report["second"][0] == "p2" and "web_search" in report["second"][1]
+    assert report["answered"] == ["p1", "p2"]
+    assert report["open"] is False and report["backdrops"] == 0
+
+
+def test_a_waiting_prompt_that_ends_elsewhere_is_never_shown(
+    chat_client: tuple[TestClient, int],  # noqa: F811
+) -> None:
+    client, cid = chat_client
+    report = _run(client, cid, "permission-queued-closed")
+    assert report["after"] is None
+    assert report["answered"] == []
+    assert report["open"] is False and report["backdrops"] == 0

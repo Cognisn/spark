@@ -30,7 +30,8 @@ import json
 import logging
 import threading
 import uuid
-from typing import Any, AsyncGenerator
+from collections.abc import AsyncGenerator
+from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
@@ -294,7 +295,11 @@ async def _chat_send(request: Request) -> dict[str, Any] | JSONResponse:
     raw_attachments = data.get("attachments")
     if raw_attachments is not None and not isinstance(raw_attachments, (list, str)):
         return _bad_body("attachments must be a list of file ids.")
-    return {"conversation_id": conversation_id, "message": message, "attachments": raw_attachments}
+    return {
+        "conversation_id": conversation_id,
+        "message": message,
+        "attachments": raw_attachments,
+    }
 
 
 @router.get("/chat")
@@ -429,6 +434,8 @@ async def _chat_turn(
             The prompt is held with the turn, offered to every page of the sender's
             that has the conversation open, and answered through /permission/respond.
             """
+            from spark.core.conversation_manager import PERMISSION_UNANSWERED
+
             request_id = str(uuid.uuid4())[:8]
 
             # Viewers see that the sender is answering a tool prompt (never its input).
@@ -455,10 +462,15 @@ async def _chat_turn(
                 {"tool_name": tool_name, "params": _fitting(tool_input)},
             )
             if answer is None:
+                # Not a deny: the call is refused and nothing is stored (the user may
+                # never have seen the prompt), so the next call asks again.
                 logger.warning(
-                    "Permission request %s for tool %s ended unanswered", request_id, tool_name
+                    "Permission request %s for tool %s in conversation %s ended unanswered",
+                    request_id,
+                    tool_name,
+                    conversation_id,
                 )
-            decision = answer or "denied"
+            decision = answer or PERMISSION_UNANSWERED
             logger.info("Permission for %s: %s", tool_name, decision)
             return decision
 
@@ -807,13 +819,18 @@ class RunningTurn:
 
         if turn._server:
             holder = await conversation_members.acquire_turn(
-                turn._db, user_guid, conversation_id, turn.stream_id, turn.bus.replica_id
+                turn._db,
+                user_guid,
+                conversation_id,
+                turn.stream_id,
+                turn.bus.replica_id,
             )
             if holder is not None:
                 guid = str(holder["user_guid"])
                 name = (await display_names(request, [guid]))[guid]["name"]
                 raise TurnRefused(
-                    f"Waiting for {name}'s turn to finish", {"user_guid": guid, "name": name}
+                    f"Waiting for {name}'s turn to finish",
+                    {"user_guid": guid, "name": name},
                 )
         elif turn.bus.turn(conversation_id) is not None:
             # Personal mode: one turn at a time per conversation, on this process.
@@ -877,7 +894,10 @@ class RunningTurn:
         }.get(event_type)
         if phase is None:
             return
-        event: dict[str, Any] = {"phase": phase, "tool_name": str(data.get("tool_name", ""))}
+        event: dict[str, Any] = {
+            "phase": phase,
+            "tool_name": str(data.get("tool_name", "")),
+        }
         if data.get("tool_use_id"):
             event["tool_use_id"] = str(data.get("tool_use_id"))
         if phase == "start":
@@ -1022,7 +1042,11 @@ class RunningTurn:
                 await self.bus.publish(
                     self.conversation_id,
                     "turn_finished",
-                    {"status": status, "user_guid": self.user_guid, "stream_id": self.stream_id},
+                    {
+                        "status": status,
+                        "user_guid": self.user_guid,
+                        "stream_id": self.stream_id,
+                    },
                 )
             finally:
                 self._ended.set()
@@ -1201,6 +1225,10 @@ async def typing_signal(request: Request) -> Response:
     await bus_for(request.app).publish(
         conversation_id,
         "typing",
-        {"user_guid": guid, "name": name, "typing": data.get("typing", True) is not False},
+        {
+            "user_guid": guid,
+            "name": name,
+            "typing": data.get("typing", True) is not False,
+        },
     )
     return Response(status_code=204)

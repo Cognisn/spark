@@ -8,6 +8,12 @@
 * ``GET /charts/api/{file_id}/data.csv`` answers a chart's data snapshot as CSV, with
   no cell that a spreadsheet would run as a formula. Each download is audited
   (``spark.file.downloaded``) in server mode.
+* ``POST /charts/api/{file_id}/drawn`` takes the page's report of drawing a diagram,
+  once per file per page load: ``{"conversation_id", "status": "drawn" | "failed",
+  "error"}``. It is kept (:mod:`spark.charts.draw_reports`) so the conversation's next
+  turn tells the model about a diagram Mermaid could not draw. Only a diagram of the
+  named conversation, reported by someone who may read it, is accepted (404 otherwise);
+  the answer is 204 with no body, and neither the error nor the source is echoed.
 
 A file is reached as the document preview reaches one: one of the caller's own files,
 or a file of a conversation they may read, and then only through that conversation's
@@ -26,6 +32,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 
 from spark import files as files_pkg
+from spark.charts import draw_reports
 from spark.charts.artefact import Chart, Diagram, csv_bytes, payload, read_artefact
 from spark.charts.theme import theme_named
 from spark.charts.validate import ChartRefused
@@ -142,3 +149,42 @@ async def chart_data(request: Request, file_id: int) -> Response:
             "Content-Security-Policy": "sandbox; default-src 'none'",
         },
     )
+
+
+_OUTCOMES: Final = frozenset({"drawn", "failed"})
+
+
+@router.post("/api/{file_id}/drawn")
+async def diagram_drawn(request: Request, file_id: int) -> Response:
+    """The page drew (or could not draw) a diagram of a conversation the caller may read."""
+    try:
+        body = await request.json()
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        return JSONResponse({"error": "A JSON object is required."}, status_code=400)
+    conversation = body.get("conversation_id")
+    status = body.get("status")
+    error = body.get("error", "")
+    if (
+        isinstance(conversation, bool)
+        or not isinstance(conversation, int)
+        or status not in _OUTCOMES
+        or not isinstance(error, str)
+    ):
+        return JSONResponse(
+            {"error": "conversation_id, status (drawn or failed) and error are required."},
+            status_code=400,
+        )
+    row = await _readable(request, file_id)
+    if isinstance(row, Response):
+        return row
+    if row["kind"] != "diagram" or row["conversation_id"] is None:
+        return not_found()
+    if int(row["conversation_id"]) != conversation:
+        return not_found()
+    access = await conversation_access(request, conversation, Capability.READ)
+    if not isinstance(access, ConversationAccess):
+        return access
+    draw_reports.record(conversation, file_id, str(row["title"]), status == "drawn", error)
+    return Response(status_code=204, headers=dict(_HEADERS))
