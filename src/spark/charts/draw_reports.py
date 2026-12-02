@@ -125,7 +125,8 @@ def take_failures(conversation_id: int) -> list[Failure]:
 def outcome(conversation_id: int, file_id: int) -> tuple[bool, str] | None:
     """The latest outcome kept for a diagram: (drawn, error), or None."""
     with _lock:
-        item = _outcomes.get(conversation_id, {}).get(file_id)
+        files = _outcomes.get(conversation_id)
+        item = files.get(file_id) if files is not None else None
         return None if item is None else (item.drawn, item.error)
 
 
