@@ -402,6 +402,11 @@ def start_browser(
     """Start a headless browser on ``url``, in a group of its own so that it, and every
     helper it starts, can be stopped together by :func:`stop_browser` and nothing else.
 
+    The browser is hermetic: every request to a host other than this machine is answered
+    from the local copies in ``tests/browser_assets/`` (see :func:`asset_manifest`) or
+    refused, so a page never waits for the internet. The refused URLs are kept in
+    ``browser.blocked``. The browser is also told to resolve no name but this machine's.
+
     ``viewport`` sizes the page itself (device-metrics emulation over the DevTools
     protocol, before the page loads), so the page sees exactly that width and height
     whatever the platform's headless window allows: Chrome on Linux keeps a window at
@@ -415,12 +420,11 @@ def start_browser(
         "--no-first-run",
         "--no-default-browser-check",
         f"--user-data-dir={profile}",
+        "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost",
         *args,
+        "--remote-debugging-port=0",
+        "about:blank",
     ]
-    if viewport is not None:
-        argv += ["--remote-debugging-port=0", "about:blank"]
-    else:
-        argv.append(url)
     group: dict[str, Any] = (
         {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}  # type: ignore[attr-defined]
         if os.name == "nt"
@@ -428,18 +432,32 @@ def start_browser(
     )
     browser = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **group)
     browser.devtools = None  # type: ignore[attr-defined]
-    if viewport is not None:
-        try:
-            browser.devtools = _emulate_viewport(Path(profile), url, viewport)  # type: ignore[attr-defined]
-        except BaseException:
-            stop_browser(browser)
-            raise
+    browser.blocked = []  # type: ignore[attr-defined]
+    try:
+        browser.devtools = _attach(  # type: ignore[attr-defined]
+            Path(profile), url, viewport, browser.blocked  # type: ignore[attr-defined]
+        )
+    except BaseException:
+        stop_browser(browser)
+        raise
     return browser
 
 
-def _emulate_viewport(profile: Path, url: str, viewport: tuple[int, int]) -> Any:
-    """Size the first tab with device-metrics emulation, then open ``url`` in it. The
-    override lasts while the returned connection (an ExitStack) stays open."""
+ASSETS = Path(__file__).parent / "browser_assets"
+LOCAL_HOSTS = ("127.0.0.1", "localhost")
+
+
+def asset_manifest() -> dict[str, dict[str, Any]]:
+    """The external URLs the pages load and the local copy that answers each (query
+    strings ignored), from ``tests/browser_assets/manifest.json``."""
+    entries = json.loads((ASSETS / "manifest.json").read_text(encoding="utf-8"))["assets"]
+    return {entry["url"].split("?", 1)[0]: entry for entry in entries}
+
+
+def _attach(profile: Path, url: str, viewport: tuple[int, int] | None, blocked: list[str]) -> Any:
+    """Connect to the first tab, answer its outside requests from the local copies,
+    size it with device-metrics emulation when ``viewport`` is given, then open ``url``
+    in it. Both last while the returned connection (an ExitStack) stays open."""
     import itertools
     import urllib.request
 
@@ -473,16 +491,70 @@ def _emulate_viewport(profile: Path, url: str, viewport: tuple[int, int]) -> Any
                 assert "error" not in message, f"{method}: {message['error']}"
                 return
 
+    if viewport is not None:
+        call(
+            "Emulation.setDeviceMetricsOverride",
+            {
+                "width": viewport[0],
+                "height": viewport[1],
+                "deviceScaleFactor": 1,
+                "mobile": False,
+            },
+        )
     call(
-        "Emulation.setDeviceMetricsOverride",
-        {
-            "width": viewport[0],
-            "height": viewport[1],
-            "deviceScaleFactor": 1,
-            "mobile": False,
-        },
+        "Fetch.enable",
+        {"patterns": [{"urlPattern": "http://*"}, {"urlPattern": "https://*"}]},
     )
-    call("Page.navigate", {"url": url})
+    manifest = asset_manifest()
+
+    def answer() -> None:
+        # Runs on its own thread until the connection closes (recv then raises).
+        while True:
+            try:
+                message = json.loads(socket.recv())
+            except Exception:  # noqa: BLE001 - the connection was closed
+                return
+            if message.get("method") != "Fetch.requestPaused":
+                continue
+            params = message["params"]
+            request_id = params["requestId"]
+            address = params["request"]["url"]
+            host = address.split("/", 3)[2].rsplit("@", 1)[-1].rsplit(":", 1)[0]
+            entry = manifest.get(address.split("?", 1)[0])
+            try:
+                if host.strip("[]") in LOCAL_HOSTS:
+                    reply = ("Fetch.continueRequest", {"requestId": request_id})
+                elif entry is not None:
+                    body = (ASSETS / entry["file"]).read_bytes()
+                    reply = (
+                        "Fetch.fulfillRequest",
+                        {
+                            "requestId": request_id,
+                            "responseCode": 200,
+                            "responseHeaders": [
+                                {"name": "Content-Type", "value": entry["type"]},
+                                {"name": "Access-Control-Allow-Origin", "value": "*"},
+                            ],
+                            "body": base64.b64encode(body).decode("ascii"),
+                        },
+                    )
+                else:
+                    blocked.append(address)
+                    reply = (
+                        "Fetch.failRequest",
+                        {"requestId": request_id, "errorReason": "BlockedByClient"},
+                    )
+                socket.send(
+                    json.dumps({"id": next(numbers), "method": reply[0], "params": reply[1]})
+                )
+            except Exception:  # noqa: BLE001 - the connection was closed
+                return
+
+    threading.Thread(target=answer, daemon=True).start()
+    # From here the reader thread owns the socket: navigate without waiting for the reply.
+    socket.send(
+        json.dumps({"id": next(numbers), "method": "Page.navigate", "params": {"url": url}})
+    )
     return connection
 
 

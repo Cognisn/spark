@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Tests
+
+- **Browser tests no longer depend on the internet (wave 43).** `start_browser` answers every request to a host other than this machine from the local copies in `tests/browser_assets/` (Bootstrap 5.3.3, Bootstrap Icons 1.11.3 and highlight.js 11.9.0, the exact files the templates name, each with its licence; the Google Fonts stylesheet is answered with an empty one) and refuses anything else, and the browser resolves no name but this machine's, so a slow or failed CDN fetch can no longer break a page under test (`ReferenceError: bootstrap is not defined`). `tests/test_browser_assets.py` fails when a template or script gains an external URL with no local copy, and loads the pages' own URLs in a browser with every other host blocked. Product templates and static files are unchanged; the copies are not in the wheel.
+
 ## [0.3.0rc100] - 2026-12-02
 
 ### Fixed
