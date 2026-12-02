@@ -1219,6 +1219,7 @@ function showPermissionPrompt(data) {
         typeof params === 'string' ? params : JSON.stringify(params || {}, null, 2);
     sparkShowDialog('permissionModal');
     _promptCue(true);
+    if (window.SparkPromptNotification) SparkPromptNotification.prompt(data.tool_name);
 }
 
 // The next prompt waiting behind the one just answered or closed, if any
@@ -1236,6 +1237,7 @@ function closePrompt(requestId) {
         pendingPermissionRequestId = null;
         pendingPermissionStreamId = null;
         sparkHideDialog('permissionModal');
+        if (window.SparkPromptNotification) SparkPromptNotification.close();
         _nextPermissionPrompt();
     }
     if (requestId && _pendingAgentModelRequestId === requestId) {
@@ -1264,6 +1266,7 @@ async function respondPermission(decision) {
         pendingPermissionStreamId = null;
     }
     sparkHideDialog('permissionModal');
+    if (window.SparkPromptNotification) SparkPromptNotification.close();
     _nextPermissionPrompt();
 }
 

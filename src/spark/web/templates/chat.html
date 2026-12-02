@@ -56,6 +56,7 @@
                 <i class="bi bi-people-fill" aria-hidden="true"></i><span class="toolbar-label">Shared</span>
                 <span id="shared-people" class="shared-people"></span>
             </span>
+            <span id="prompt-notify-status" class="ms-2" role="status" aria-live="polite" style="font-size: 0.8125rem; color: var(--app-text-muted);" hidden></span>
         </div>
         <div class="d-flex flex-wrap gap-1">
             <button class="btn btn-app-ghost btn-sm" id="btn-favourite" title="Favourite" aria-label="Favourite" onclick="toggleFavourite()"
@@ -70,6 +71,7 @@
                 <i class="bi bi-layout-sidebar-inset-reverse" aria-hidden="true"></i><span class="toolbar-label">Panel</span>
                 <span id="sidecar-dot" class="sidecar-dot" hidden><span class="visually-hidden">New items</span></span>
             </button>
+            <button type="button" class="btn btn-app-ghost btn-sm" id="btn-prompt-notify" aria-pressed="false" title="Show a notification when a permission prompt is waiting and this page is hidden (this browser only)" aria-label="Notify me when a permission prompt is waiting"><i class="bi bi-bell" aria-hidden="true"></i><span class="toolbar-label">Alerts</span></button>
             {% if not my_role or my_role == 'owner' %}
             <button class="btn btn-app-ghost btn-sm" id="btn-move-conversation" title="Move to a project" aria-label="Move this conversation to a project"><i class="bi bi-folder-symlink" aria-hidden="true"></i><span class="toolbar-label">Move</span></button>
             {% endif %}
@@ -543,6 +545,7 @@
 <script src="/static/js/sidecar.js"></script>
 <script src="/static/js/projects.js"></script>
 <script src="/static/js/working_status.js"></script>
+<script src="/static/js/prompt-notification.js"></script>
 <script src="/static/js/chat.js"></script>
 <script src="/static/js/mcp_sign_in.js"></script>
 <script src="/static/js/sse-client.js"></script>
