@@ -1444,9 +1444,39 @@ class MCPManager:
         maker = getattr(self._user_client_factory(client.config, store), "oauth_client", None)
         if maker is None:
             return SignInStarted("failed", reason="sign_in_failed")
-        return await self.sign_ins.start(
+        from spark.mcp_integration.relay import relay_for
+
+        relay = relay_for(self)
+        await relay.ensure_listening()
+        started = await self.sign_ins.start(
             name, maker, redirect_uri, store=store, actor=actor, user_guid=user_guid
         )
+        if started.state == "redirect" and started.nonce:
+            await self._record_pending(name, user_guid, started.nonce, relay.replica_id)
+        return started
+
+    async def _record_pending(self, name: str, user_guid: str, nonce: str, replica: str) -> None:
+        """Record the sign-in for a callback reaching another replica (no secret)."""
+        from datetime import UTC, datetime, timedelta
+
+        from spark.database import mcp_tokens as repo
+        from spark.mcp_integration.oauth import SIGN_IN_SECONDS, binding_of
+
+        users = self.user_stores()
+        if users is None:
+            return
+        expires = datetime.now(UTC) + timedelta(seconds=SIGN_IN_SECONDS)
+        try:
+            await users.run(
+                repo.put_pending,
+                user_guid,
+                name,
+                binding=binding_of(nonce),
+                replica=replica,
+                expires_at=repo.stamp(expires),
+            )
+        except Exception as e:  # noqa: BLE001 - the callback can still come back here
+            logger.warning("MCP sign-in for %s not recorded (%s)", name, type(e).__name__)
 
     async def signed_in_users(self, name: str) -> list[dict[str, Any]]:
         """Who is signed in to per-user server ``name``: guid, times and state (no token).

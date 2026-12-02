@@ -147,6 +147,10 @@ class ActionExecutor:
         references, and the same store holds the OAuth tokens an administrator's
         sign-in left there (one token store per server, shared with every client
         of the server in this process).
+
+        In server mode the manager reads each person's per-user tokens from the
+        database, and lists a per-user server's tools only through the owner's own
+        connection, never through anyone else's sign-in.
         """
         from spark.mcp_integration.manager import MCPManager
 
@@ -156,7 +160,11 @@ class ActionExecutor:
             from conduit.integrations.konfig import KonfigSecretResolver
 
             resolver = KonfigSecretResolver(store)
-        return MCPManager(secrets=resolver, tokens=store)
+        manager = MCPManager(secrets=resolver, tokens=store, discover_with_others=False)
+        database = getattr(self._db, "database", None)
+        if database is not None:
+            manager.attach_database(database)
+        return manager
 
     def _init_mcp(self) -> None:
         """Connect this run's MCP servers on a loop of its own.
@@ -206,6 +214,20 @@ class ActionExecutor:
                     name,
                     failure or "unreachable",
                 )
+            for name in [n for n in manager.servers if manager.per_user(n)]:
+                state = asyncio.run_coroutine_threadsafe(
+                    manager.connect_user(name, self._user_guid), self._mcp_loop
+                ).result(timeout=60)
+                results[name] = state == "connected"
+                if state == "connected":
+                    logger.info("Executor MCP: %s connected as the action's owner", name)
+                else:
+                    logger.warning(
+                        "Executor MCP: %s not connected for the action's owner (%s); the "
+                        "action runs without it",
+                        name,
+                        state,
+                    )
             connected = sum(1 for v in results.values() if v)
             logger.info(
                 "Executor MCP: %d connected, %d failed", connected, len(results) - connected

@@ -651,6 +651,13 @@ class SignIns:
                 return self._pending.pop(key)
         return None
 
+    def holds_binding(self, binding: str) -> bool:
+        """Whether a sign-in of this process has the nonce whose digest is ``binding``."""
+        return any(
+            hmac.compare_digest(binding_of(p.nonce).encode(), binding.encode())
+            for p in self._pending.values()
+        )
+
     def holds(self, nonce: str | None) -> bool:
         """Whether a sign-in of this process is waiting for ``nonce``'s callback."""
         if not nonce:

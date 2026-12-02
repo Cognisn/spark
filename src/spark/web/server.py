@@ -566,6 +566,7 @@ def _start_mcp(
         app.state.mcp_runtime = runtime
         app.state._mcp_loop = runtime.loop  # turn threads dispatch MCP calls onto it (conduit's)
         app.state.mcp_manager = manager
+        manager.attach_app(app.state)  # per-user MCP tokens: database, secrets, warden
         runtime.connect_all()
     except Exception as e:
         logger.warning("MCP server init failed (non-fatal): %s", e)
