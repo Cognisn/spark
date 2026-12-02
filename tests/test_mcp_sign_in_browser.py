@@ -30,6 +30,8 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from conduit import ModelRequest, ToolResultBlock
+from conduit.providers.stub import StubToolCall, StubTurn
 from fastapi.testclient import TestClient
 
 from spark.identity.permissions import ADMINISTRATOR, USER
@@ -462,3 +464,93 @@ def test_the_page_script_logs_nothing_and_builds_no_address_with_a_secret() -> N
     for forbidden in ("history.", "window.location =", "localStorage", "sessionStorage"):
         assert forbidden not in source, forbidden
     assert not any(dash in source for dash in LONG_DASHES)
+
+
+# -- The card through a real turn ---------------------------------------------------------
+
+
+class FindScript(Script):
+    """The stub model: each prompt calls docs' ``find`` once, then answers."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.results: list[str] = []
+
+    def __call__(self, request: ModelRequest, index: int) -> StubTurn:
+        last = request.messages[-1]
+        answered = [b for b in last.content if isinstance(b, ToolResultBlock)]
+        if answered:
+            self.results.append(str(answered[0].content))
+            return StubTurn(text="Done with docs.")
+        return StubTurn(tool_calls=(StubToolCall(name="find", input={"q": "plan"}),))
+
+
+TURN_PROBE = r"""
+(async () => {
+  const p = window.__probe;
+  const out = {};
+  try {
+    const input = await p.wait(() => document.getElementById('chat-input'), 30000);
+    // The history is drawn first, so drawing it does not clear the turn's card.
+    await p.wait(() => document.querySelector('#chat-messages .chat-empty-state'), 30000);
+    input.value = 'Find the plan in docs';
+    document.getElementById('chat-form').dispatchEvent(new Event('submit'));
+    const card = await p.wait(() => document.querySelector('#chat-messages .mcp-sign-in-card'), 90000);
+    out.card = !!card;
+    out.server = card && card.querySelector('.mcp-sign-in-server').textContent;
+    out.text = card && card.querySelector('.mcp-sign-in-text').textContent;
+    await p.wait(() => !isRequestInProgress(), 60000);
+    card.querySelector('.mcp-card-sign-in').click();
+    const retry = await p.wait(() => card.querySelector('.mcp-card-retry'), 60000);
+    retry.click();
+    out.answers = await p.wait(() => {
+      const found = [...document.querySelectorAll('#chat-messages .chat-message.assistant')]
+        .filter(m => m.textContent.includes('Done with docs.'));
+      return found.length >= 2 && !isRequestInProgress() ? found.length : null;
+    }, 90000);
+    out.users = [...document.querySelectorAll('#chat-messages .chat-message.user')]
+      .map(m => m.textContent.replace(/\s+/g, ' ').trim());
+    out.cards = document.querySelectorAll('#chat-messages .mcp-sign-in-card').length;
+    out.html = document.documentElement.outerHTML;
+    out.location = String(window.location.href);
+  } catch (err) {
+    out.errors = [String(err && err.stack || err)];
+  }
+  await p.report(out);
+})();
+"""
+
+
+def test_a_turn_that_needs_a_sign_in_shows_the_card_and_tries_again(
+    site: TestClient, auth: SyntheticAuthServer
+) -> None:
+    from spark.core.conversation_manager import ConversationManager
+    from spark.database import tool_permissions
+
+    app: Any = site.app
+    script = FindScript()
+    install_runtime(app, script, (USER, ADMINISTRATOR))
+    app.state.conversation_manager = ConversationManager(
+        app.state.sync_db,
+        app.state.connections,
+        user_guid="process-guid",
+        mcp_manager=app.state.mcp_manager,
+        mcp_loop=app.state._mcp_loop,
+    )
+    _signed_in(site, auth, "bob@example.com")  # the shared tool list is read through Bob's
+    ada, ada_guid = _person(site, "ada@example.com", USER)
+    app.state.sync_db.call(tool_permissions.set_global_tool_permission, ada_guid, "find", "allowed")
+    cid = _conversation(ada)
+    page = SignInPage(ada, f"/chat/{cid}", TURN_PROBE, auth)
+    out = run_page(page, RUN_BUDGET_S)
+    assert not out.get("errors"), out.get("errors")
+    assert out["card"] and out["server"] == "docs"
+    assert out["text"] == "docs needs you to sign in before Spark can use its tools for you."
+    assert out["answers"] == 2
+    assert any("I have signed in to docs. Please try that step again." in u for u in out["users"])
+    assert out["cards"] == 1
+    # The first call was refused for want of a sign-in; the retried one ran as Ada.
+    assert len(script.results) == 2
+    assert "sign in" in script.results[0] and "ok" in script.results[1]
+    assert _tokens(site, ada_guid) is not None
+    _assert_nothing_secret(out, auth, page)
