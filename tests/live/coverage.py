@@ -26,6 +26,10 @@ SUITES: dict[str, str] = {
         "test/0.3.0-projects-charts-verification: projects, charts, the panel and the "
         "built-in skills (scopes 1 to 5)."
     ),
+    "tables-buttons": (
+        "test/0.3.0-tables-buttons-verification: tables and buttons end to end with a synthetic "
+        "KVASIR-shaped MCP server, every role and both modes (scopes 1 to 6)."
+    ),
 }
 
 RC1 = "tests/live/test_rc1.py::"
@@ -35,6 +39,8 @@ CHARTS = "tests/live/test_charts_live.py::"
 PERSONAL = "tests/live/test_personal_live.py::"
 SKILLS = "tests/live/test_skills_live.py::"
 SCREENS = "tests/live/test_screens_live.py::"
+TABLES = "tests/live/test_tables_buttons_live.py::"
+TABLES_PERSONAL = "tests/live/test_tables_buttons_personal_live.py::"
 
 
 @dataclass(frozen=True)
@@ -432,7 +438,7 @@ CASES: tuple[Case, ...] = (
         "scope 4",
         "PC21",
         SKILLS + "test_the_built_in_skills_are_offered_and_load",
-        "The three built-in skills are offered to every user and load.",
+        "The four built-in skills are offered to every user and load.",
     ),
     Case(
         "PCV-4.02",
@@ -457,6 +463,160 @@ CASES: tuple[Case, ...] = (
         "PC4, PC16",
         SCREENS + "test_the_screens_in_both_themes_at_desktop_and_phone_width",
         "The projects, chat and skills screens draw in both themes at desktop and phone width.",
+    ),
+    # -- tables and buttons (wave 42) -------------------------------------------------
+    Case(
+        "TBV-1.01",
+        "tables-buttons",
+        "scope 1",
+        "TB2, TB3, TB4, TB11",
+        TABLES + "test_a_table_is_filled_from_a_search_and_read_by_role",
+        "A table filled from the synthetic server's search; hidden id kept back; read by every member role, 404 to a non-member.",
+        "server",
+    ),
+    Case(
+        "TBV-1.02",
+        "tables-buttons",
+        "scope 1",
+        "TB2, TB4, TB5",
+        TABLES + "test_every_column_type_sorts_and_filters_on_the_server",
+        "Sort both ways and a filter per cell type, run on the server over every row.",
+        "server",
+    ),
+    Case(
+        "TBV-1.03",
+        "tables-buttons",
+        "scope 1",
+        "TB2, TB4, TB5",
+        TABLES + "test_csv_and_excel_downloads_of_the_view_and_of_all_rows",
+        "CSV and Excel of the view and of all rows opened as files: hidden columns on request, no formula, audited.",
+        "server",
+    ),
+    Case(
+        "TBV-1.04",
+        "tables-buttons",
+        "scope 1",
+        "TB5",
+        TABLES + "test_paging_and_the_row_limits_at_their_edge",
+        "5,000 rows paged to the last row and 5,001 refused; 500 rows with buttons made and 501 refused.",
+        "server",
+    ),
+    Case(
+        "TBV-2.01",
+        "tables-buttons",
+        "scope 2",
+        "TB7, Q115",
+        TABLES + "test_the_mcp_hints_class_the_synthetic_tools",
+        "MCP hints class the tools (strict xfail while conduit drops annotations, Q115).",
+        "server",
+    ),
+    Case(
+        "TBV-2.02",
+        "tables-buttons",
+        "scope 2",
+        "TB7",
+        TABLES + "test_a_tool_without_hints_is_refused_until_an_administrator_classes_it",
+        "Tools without hints refused for buttons until an administrator classes them; Users cannot class.",
+        "server",
+    ),
+    Case(
+        "TBV-2.03",
+        "tables-buttons",
+        "scope 2",
+        "TB12",
+        TABLES + "test_open_buttons_show_the_native_file_and_the_pdf_rendition_and_keep_them",
+        "View native and View PDF (a rendition job waited on) open in the preview pane, kept and reused.",
+        "server",
+    ),
+    Case(
+        "TBV-2.04",
+        "tables-buttons",
+        "scope 2",
+        "TB9",
+        TABLES + "test_tag_toggles_show_live_state_and_keep_the_other_tags",
+        "Tag toggles read live state, keep other tags, and see a change made directly in the library.",
+        "server",
+    ),
+    Case(
+        "TBV-2.05",
+        "tables-buttons",
+        "scope 2",
+        "TB8",
+        TABLES + "test_a_bulk_tag_confirms_its_count_once",
+        "A bulk tag over ticked rows, the view or all rows confirms its count once; the token works once.",
+        "server",
+    ),
+    Case(
+        "TBV-2.06",
+        "tables-buttons",
+        "scope 2",
+        "TB11",
+        TABLES + "test_each_role_clicks_as_itself_and_a_non_member_is_refused",
+        "Read-only sees states and opens but cannot write; a Contributor toggles; a non-member gets 404.",
+        "server",
+    ),
+    Case(
+        "TBV-2.07",
+        "tables-buttons",
+        "scope 2",
+        "TB7",
+        TABLES + "test_a_destructive_tool_never_runs_from_a_button",
+        "A destructive tool is refused on a button, and at the click once reclassed destructive.",
+        "server",
+    ),
+    Case(
+        "TBV-2.08",
+        "tables-buttons",
+        "scope 2",
+        "TB7",
+        TABLES + "test_a_tool_switched_off_for_buttons_is_refused_until_switched_on",
+        "A tool switched off for buttons is shown disabled and refused until switched on.",
+        "server",
+    ),
+    Case(
+        "TBV-2.09",
+        "tables-buttons",
+        "scope 2",
+        "TB10, TB11",
+        TABLES + "test_reply_buttons_lock_after_one_choice_and_a_member_may_choose",
+        "Reply buttons lock after one choice, multi-select, a Contributor chooses, older sets lock.",
+        "server",
+    ),
+    Case(
+        "TBV-3.01",
+        "tables-buttons",
+        "scope 3",
+        "TB13",
+        TABLES + "test_the_next_turn_is_told_what_the_clicks_did",
+        "The next turn's context names the clicks since the last reply, once, with document ids.",
+        "server",
+    ),
+    Case(
+        "TBV-4.01",
+        "tables-buttons",
+        "scope 4",
+        "TB2 to TB14",
+        TABLES_PERSONAL + "test_personal_mode_codes_documents_from_a_table_and_offers_the_skill",
+        "Personal mode: classes, the coding table, toggles, open, bulk, reply, the click note and the skill.",
+        "personal",
+    ),
+    Case(
+        "TBV-5.01",
+        "tables-buttons",
+        "scope 5",
+        "TB14",
+        TABLES + "test_the_skill_is_offered_switched_off_by_an_administrator_and_on_again",
+        "The tables-and-buttons skill is offered and loads, switched off for everyone and on again.",
+        "server",
+    ),
+    Case(
+        "TBV-6.01",
+        "tables-buttons",
+        "scope 6",
+        "TB2, TB6, TB9, TB10",
+        TABLES + "test_a_coding_table_and_reply_buttons_in_both_themes_at_desktop_and_phone_width",
+        "The coding table and reply buttons in Chromium in both themes at desktop and phone width.",
+        "server",
     ),
 )
 

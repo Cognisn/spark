@@ -63,7 +63,9 @@ def signed(model: dict[str, Any], repository: str, digest: str, key: str = "rele
 
 def shim(directory: Path, tool: str, stub: str) -> None:
     path = directory / tool
-    python = Path(shutil.which("python") or "python").resolve().as_posix()
+    # Not resolved: a virtual environment's python is a symlink to its base interpreter,
+    # and the base interpreter does not see the environment's packages.
+    python = Path(shutil.which("python") or "python").absolute().as_posix()
     path.write_text(
         f'#!/usr/bin/env bash\nexec "{python}" "{(HERE / stub).as_posix()}" {tool} "$@"\n',
         newline="\n",

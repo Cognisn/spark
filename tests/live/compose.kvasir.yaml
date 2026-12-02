@@ -1,0 +1,29 @@
+# The synthetic KVASIR-shaped MCP server for the live tables and buttons suite (test
+# only). Layered by tests/live/tables_buttons.py over deploy/compose.yaml and
+# deploy/live/compose.live.yaml, with the stack's own env file; KVASIR_TOOLS is this
+# folder, given by the suite. It runs from the SPARK image (which carries the mcp SDK)
+# in the mail catcher's network namespace, which web shares, so web reaches it on
+# loopback at 127.0.0.1:8766 (conduit allows plain http only there). Nothing is
+# published. Synthetic documents only.
+
+services:
+  kvasir:
+    image: ${SPARK_IMAGE}
+    entrypoint: ["python", "-I", "/opt/kvasir/kvasir_synthetic.py"]
+    command: []
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    network_mode: "service:mailpit"
+    environment:
+      KVASIR_SYNTHETIC_PORT: "8766"
+    volumes:
+      - ${KVASIR_TOOLS}:/opt/kvasir:ro
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
