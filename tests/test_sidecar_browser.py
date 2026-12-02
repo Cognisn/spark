@@ -28,7 +28,6 @@ from __future__ import annotations
 import json
 import mimetypes
 import re
-import subprocess
 import tempfile
 import threading
 from collections.abc import Iterator
@@ -41,7 +40,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from spark.web.endpoints.preview import FRAME_POLICY
 from tests.browser_server import BrowserTestServer
-from tests.test_preview_renderers import BROWSER, stop_browser
+from tests.test_preview_renderers import BROWSER, start_browser, stop_browser
 
 WEB = Path(__file__).resolve().parents[1] / "src" / "spark" / "web"
 STATIC = WEB / "static"
@@ -364,19 +363,10 @@ def run(mode: str, size: str, theme: str = "light") -> tuple[dict[str, Any], lis
         with tempfile.TemporaryDirectory(
             prefix="spark-sidecar-", ignore_cleanup_errors=True
         ) as profile:
-            browser = subprocess.Popen(
-                [
-                    BROWSER,
-                    "--headless",
-                    "--disable-gpu",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    f"--window-size={size}",
-                    f"--user-data-dir={profile}",
-                    f"http://127.0.0.1:{harness.port}/harness",
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+            browser = start_browser(
+                [f"--window-size={size}"],
+                f"http://127.0.0.1:{harness.port}/harness",
+                profile=profile,
             )
             try:
                 finished = harness.reported.wait(RUN_BUDGET_S)

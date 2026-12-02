@@ -27,7 +27,7 @@ from fastapi.testclient import TestClient
 
 from spark.web.live import Subscription, bus_for
 from tests.browser_server import BrowserTestServer
-from tests.test_preview_renderers import BROWSER, stop_browser
+from tests.test_preview_renderers import BROWSER, start_browser, stop_browser
 
 # Helpers every probe can use: wait(check, ms), flag(name), waitFlag(name, ms), report(out).
 PROBE_HEAD = r"""
@@ -261,19 +261,10 @@ def run_pages(pages: list[MemberPage], budget_s: float) -> list[dict[str, Any]]:
             )
             profiles.append(profile)
             browsers.append(
-                subprocess.Popen(
-                    [
-                        BROWSER,
-                        "--headless",
-                        "--disable-gpu",
-                        "--no-first-run",
-                        "--no-default-browser-check",
-                        "--window-size=1280,900",
-                        f"--user-data-dir={profile.name}",
-                        f"http://127.0.0.1:{page.port}{page.url}",
-                    ],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
+                start_browser(
+                    ["--window-size=1280,900"],
+                    f"http://127.0.0.1:{page.port}{page.url}",
+                    profile=profile.name,
                 )
             )
         for page in pages:

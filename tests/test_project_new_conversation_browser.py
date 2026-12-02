@@ -22,7 +22,6 @@ Chromium the tests are skipped, as the other browser tests are.
 from __future__ import annotations
 
 import json
-import subprocess
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler
@@ -32,7 +31,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from tests.browser_server import BrowserTestServer
-from tests.test_preview_renderers import BROWSER, stop_browser
+from tests.test_preview_renderers import BROWSER, start_browser, stop_browser
 from tests.test_projects_personal import personal  # noqa: F401  (a fixture)
 
 RUN_BUDGET_S = 240
@@ -249,19 +248,10 @@ def run_page(
         with tempfile.TemporaryDirectory(
             prefix="spark-newconv-", ignore_cleanup_errors=True
         ) as profile:
-            browser = subprocess.Popen(
-                [
-                    BROWSER,
-                    "--headless",
-                    "--disable-gpu",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    f"--window-size={size}",
-                    f"--user-data-dir={profile}",
-                    f"http://127.0.0.1:{served.port}{served.url}",
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+            browser = start_browser(
+                [f"--window-size={size}"],
+                f"http://127.0.0.1:{served.port}{served.url}",
+                profile=profile,
             )
             try:
                 if scenario == "choose":

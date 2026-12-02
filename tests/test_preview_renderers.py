@@ -32,10 +32,13 @@ import mimetypes
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
+import time
 from collections.abc import Iterator
+from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
@@ -377,21 +380,165 @@ def run_browser(url: str, *extra: str) -> str:
     return done.stdout
 
 
+# The process calls as they were when this module was imported. Some tests replace
+# ``os.kill`` for their whole run (the ``host`` fixture of ``test_user_scoping_web``
+# records the signal instead of sending it), and ``Popen.terminate`` and ``Popen.kill``
+# go through ``os.kill``: a browser stopped in such a test would never be signalled,
+# and ``wait`` would block for ever. These are the real ones.
+_REAL_KILL = os.kill
+_REAL_KILLPG = getattr(os, "killpg", None)
+
+# How long a browser has to leave after each signal before the next, stronger one.
+STOP_GRACE_S = 10.0
+
+
+def start_browser(
+    args: list[str],
+    url: str,
+    *,
+    profile: str | Path,
+    viewport: tuple[int, int] | None = None,
+) -> subprocess.Popen[bytes]:
+    """Start a headless browser on ``url``, in a group of its own so that it, and every
+    helper it starts, can be stopped together by :func:`stop_browser` and nothing else.
+
+    ``viewport`` sizes the page itself (device-metrics emulation over the DevTools
+    protocol, before the page loads), so the page sees exactly that width and height
+    whatever the platform's headless window allows: Chrome on Linux keeps a window at
+    least 500 px wide, so ``--window-size=390,844`` alone gives a 500 px page.
+    """
+    assert BROWSER is not None
+    argv = [
+        BROWSER,
+        "--headless",
+        "--disable-gpu",
+        "--no-first-run",
+        "--no-default-browser-check",
+        f"--user-data-dir={profile}",
+        *args,
+    ]
+    if viewport is not None:
+        argv += ["--remote-debugging-port=0", "about:blank"]
+    else:
+        argv.append(url)
+    group: dict[str, Any] = (
+        {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}  # type: ignore[attr-defined]
+        if os.name == "nt"
+        else {"start_new_session": True}
+    )
+    browser = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **group)
+    browser.devtools = None  # type: ignore[attr-defined]
+    if viewport is not None:
+        try:
+            browser.devtools = _emulate_viewport(Path(profile), url, viewport)  # type: ignore[attr-defined]
+        except BaseException:
+            stop_browser(browser)
+            raise
+    return browser
+
+
+def _emulate_viewport(profile: Path, url: str, viewport: tuple[int, int]) -> Any:
+    """Size the first tab with device-metrics emulation, then open ``url`` in it. The
+    override lasts while the returned connection (an ExitStack) stays open."""
+    import itertools
+    import urllib.request
+
+    from websockets.sync.client import connect
+
+    port_file = profile / "DevToolsActivePort"
+    deadline = time.monotonic() + 60
+    while not port_file.is_file() and time.monotonic() < deadline:
+        time.sleep(0.1)
+    port = int(port_file.read_text(encoding="utf-8").splitlines()[0])
+    target: dict[str, Any] | None = None
+    while target is None and time.monotonic() < deadline:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=10) as answer:
+            pages = [t for t in json.load(answer) if t.get("type") == "page"]
+        target = pages[0] if pages else None
+        if target is None:
+            time.sleep(0.1)
+    assert target is not None, "the browser opened no tab"
+    connection = ExitStack()
+    socket = connection.enter_context(
+        connect(target["webSocketDebuggerUrl"], max_size=None, open_timeout=30)
+    )
+    numbers = itertools.count(1)
+
+    def call(method: str, params: dict[str, Any]) -> None:
+        number = next(numbers)
+        socket.send(json.dumps({"id": number, "method": method, "params": params}))
+        while True:
+            message = json.loads(socket.recv(timeout=30))
+            if message.get("id") == number:
+                assert "error" not in message, f"{method}: {message['error']}"
+                return
+
+    call(
+        "Emulation.setDeviceMetricsOverride",
+        {
+            "width": viewport[0],
+            "height": viewport[1],
+            "deviceScaleFactor": 1,
+            "mobile": False,
+        },
+    )
+    call("Page.navigate", {"url": url})
+    return connection
+
+
+def _stopped(browser: subprocess.Popen[bytes], seconds: float) -> bool:
+    try:
+        browser.wait(seconds)
+    except subprocess.TimeoutExpired:
+        return False
+    return True
+
+
 def stop_browser(browser: subprocess.Popen[bytes]) -> None:
-    """Stop the browser and the helper processes it started (this one only, by its pid)."""
+    """Stop the browser and the helper processes it started (this one only: its own
+    process group, by the pid this run was given). Never waits without a bound."""
+    devtools = getattr(browser, "devtools", None)
+    if devtools is not None:
+        try:
+            devtools.close()
+        except Exception:  # noqa: BLE001 - the browser may already be gone
+            pass
     if os.name == "nt":
         subprocess.run(
             ["taskkill", "/T", "/F", "/PID", str(browser.pid)],
             capture_output=True,
             check=False,
         )
-    else:
-        browser.terminate()
+        _stopped(browser, STOP_GRACE_S)
+        return
+    # The group is the browser's own only when it was started by start_browser; a
+    # browser from any other start is signalled alone, as before.
+    own_group = _REAL_KILLPG is not None and _own_group(browser.pid)
+
+    def send(signal_number: int) -> None:
+        try:
+            if own_group:
+                assert _REAL_KILLPG is not None
+                _REAL_KILLPG(browser.pid, signal_number)
+            else:
+                _REAL_KILL(browser.pid, signal_number)
+        except ProcessLookupError:
+            pass
+
+    send(signal.SIGTERM)
+    if not _stopped(browser, STOP_GRACE_S):
+        send(signal.SIGKILL)
+        if not _stopped(browser, STOP_GRACE_S):
+            raise RuntimeError(f"the browser (pid {browser.pid}) did not exit after SIGKILL")
+    elif own_group:
+        send(signal.SIGKILL)  # a helper that outlived the browser itself
+
+
+def _own_group(pid: int) -> bool:
     try:
-        browser.wait(15)
-    except subprocess.TimeoutExpired:
-        browser.kill()
-        browser.wait()
+        return os.getpgid(pid) == pid
+    except ProcessLookupError:
+        return False
 
 
 def run_harness(harness: Harness) -> dict[str, Any]:
@@ -400,19 +547,10 @@ def run_harness(harness: Harness) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(
         prefix="spark-preview-", ignore_cleanup_errors=True
     ) as profile:
-        browser = subprocess.Popen(
-            [
-                BROWSER,
-                "--headless",
-                "--disable-gpu",
-                "--no-first-run",
-                "--no-default-browser-check",
-                "--window-size=1400,900",
-                f"--user-data-dir={profile}",
-                f"http://127.0.0.1:{harness.port}/harness",
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+        browser = start_browser(
+            ["--window-size=1400,900"],
+            f"http://127.0.0.1:{harness.port}/harness",
+            profile=profile,
         )
         try:
             finished = harness.reported.wait(RUN_BUDGET_S)

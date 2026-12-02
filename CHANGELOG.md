@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Tests
+
+- **Browser tests run on Linux Chrome (wave 42).** The phone cases (`test_the_phone_overlay_fits_the_screen`, the tool permission dialogue at phone width) are sized by device-metrics emulation over the DevTools protocol instead of `--window-size`, because headless Chrome on Linux will not open a window narrower than 500 px. The MCP refresh test waits for the browser to scroll the section into view before it measures the control, which Chrome on Linux does a frame or more after the link click.
+- **A browser a test starts can always be stopped.** `tests/test_preview_renderers.py` gains `start_browser` (the browser and its helpers in a group of their own, optionally sized by emulation) and a bounded `stop_browser` (terminate, then kill the group, each with a limit; it raises if the browser will not exit). It signals with the `os.kill` captured at import: the `host` fixture of `tests/test_user_scoping_web.py` replaces `os.kill` for the whole test, so `Popen.terminate` and `Popen.kill` did nothing and `wait()` blocked for ever, hanging the PostgreSQL step in `tests/test_shared_presence_browser.py` and leaving headless Chrome processes behind. Every browser test now starts its browser through `start_browser`.
+
 ## [0.3.0rc98] - 2026-12-02
 
 ### Tests
