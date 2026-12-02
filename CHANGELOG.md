@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc99] - 2026-12-02
+
 ### Tests
 
 - **Browser tests run on Linux Chrome (wave 42).** The phone cases (`test_the_phone_overlay_fits_the_screen`, the tool permission dialogue at phone width) are sized by device-metrics emulation over the DevTools protocol instead of `--window-size`, because headless Chrome on Linux will not open a window narrower than 500 px. The MCP refresh test waits for the browser to scroll the section into view before it measures the control, which Chrome on Linux does a frame or more after the link click.
