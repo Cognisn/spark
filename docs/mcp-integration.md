@@ -235,6 +235,12 @@ When the AI calls an MCP tool:
 
 MCP tool execution respects the server's configured timeout, which applies to connecting, listing and calling. A failed call is reported to the model as `MCP server '<name>' could not complete the call (<class>)`, with conduit's failure class (`timeout`, `closed`, `rejected` or `protocol`), never the server's own error text. A server that cannot be reached at start-up is logged by name and left disconnected while the others connect; it is tried again when its settings change.
 
+### After a server restarts
+
+A streamable HTTP server that restarts or redeploys (or expires a session) no longer knows Spark's session and answers it with 404 Not Found. Spark then opens a new session for that server by itself, with the same settings, credentials and OAuth tokens, and no administrator needs to save the server's settings again. The same happens when a connection's transport has ended (an HTTP stream or a stdio process). Calls that find the old session dead at the same moment share one new session, and the Spark log records one WARNING naming the server (never arguments or results). Nothing new is audited.
+
+A tool is never run twice. A listing is simply repeated on the new session. A tool call is repeated once only when the server cannot have run it: its own request was answered 404 for the old session, or refused before it was sent. If the server may have run it (an answer was lost, or a stream broke after the request went out), the call fails as before, with `closed` or `rejected`, and the next call uses the new session. If the new session cannot be opened (the server is still down), the call fails as before and the next listing or call tries again.
+
 ## Troubleshooting
 
 ### Server fails to connect
@@ -243,6 +249,7 @@ MCP tool execution respects the server's configured timeout, which applies to co
 - **HTTP/SSE:** Verify the URL is reachable and the server is running. A server on another host needs `https`: plain `http` is accepted only on loopback
 - **Test Connection** reports a failure class (timeout, closed, rejected, protocol), not the server's text: check the server's own log for the detail
 - Check the Spark log files for detailed error messages
+- A server that stopped answering after a restart is re-opened at the next call (see [After a server restarts](#after-a-server-restarts)); a WARNING naming the server marks each new session
 - Ensure environment variables are correctly set (especially for secret:// URIs)
 
 ### Tools not appearing
