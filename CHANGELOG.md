@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Plan alerts and applied plan requests in a deployed worker.** The worker's plan watch failed on every tick because the settings accessor was configured only in the web process, so no plan alert was sent and no applied plan request was recognised (Q141). The active worker now installs the instance settings as the web does, before its other duties start: loaded from the database and kept current by the settings listener, so a change saved on the Plan dialog or the settings page reaches it without a restart, with the keys the deployment locks read from the deployment. The mail transport the alerts use now reads the same settings. Stepping down stops the listener.
+
+### Tests
+
+- **Worker plan watch.** The worker's own start-up on PostgreSQL, with nothing passed by the test, sends an alert crossing its threshold once and clears an applied top-up request; a setting saved from another connection reaches the active worker; a locked key is read from the deployment. The live checks for the alerts at 50, 75, 90 and 100% and for the worker clearing an applied request are no longer expected failures, and `docs/live-integration-coverage.md` is regenerated.
+
 ## [0.3.0rc116] - 2026-12-03
 
 ### Tests

@@ -150,7 +150,15 @@ class TestRegistration:
         worker.register_service("warden-pruning", _noop_service)
         worker.register_periodic("audit-purge", 86400, _noop)
         services, periodic = worker.default_duties()
-        assert [s.name for s in services] == ["scheduled-actions", "warden-pruning"]
+        # The instance settings come first, so every other duty can read them (Q141).
+        assert [s.name for s in services] == [
+            "instance-settings",
+            "scheduled-actions",
+            "warden-pruning",
+        ]
+        for reserved in ("instance-settings", "scheduled-actions"):
+            with pytest.raises(ValueError, match=reserved):
+                worker.register_service(reserved, _noop_service)
         assert [p.name for p in periodic] == ["audit-purge"]
 
 
