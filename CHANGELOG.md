@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc118] - 2026-12-04
+
 ### Fixed
 
 - **Plan alerts and applied plan requests in a deployed worker.** The worker's plan watch failed on every tick because the settings accessor was configured only in the web process, so no plan alert was sent and no applied plan request was recognised (Q141). The active worker now installs the instance settings as the web does, before its other duties start: loaded from the database and kept current by the settings listener, so a change saved on the Plan dialog or the settings page reaches it without a restart, with the keys the deployment locks read from the deployment. The mail transport the alerts use now reads the same settings. Stepping down stops the listener.
