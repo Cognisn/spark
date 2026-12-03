@@ -212,7 +212,7 @@ def register_periodic(name: str, every_seconds: float, fn: PeriodicFn) -> None:
 
 def register_service(name: str, factory: ServiceFactory) -> None:
     """Hold ``factory(ctx)`` open on the active worker."""
-    if name in _services or name == _SCHEDULED_ACTIONS:
+    if name in _services or name in (_INSTANCE_SETTINGS, _SCHEDULED_ACTIONS):
         raise ValueError(f"a service named {name!r} is already registered")
     _services[name] = Service(name, factory)
 
@@ -231,7 +231,64 @@ def clear_registrations() -> None:
     _services.clear()
 
 
+_INSTANCE_SETTINGS: Final = "instance-settings"
 _SCHEDULED_ACTIONS: Final = "scheduled-actions"
+
+
+@asynccontextmanager
+async def _instance_settings(ctx: WorkerContext) -> AsyncIterator[None]:
+    """While active: the process's settings accessor reads the instance settings (Q141).
+
+    Installed as the web lifespan installs it (:func:`spark.instance_settings.attach`):
+    a :class:`~spark.instance_settings.ServerSettings` over the worker's database and
+    start-up configuration, kept current by the settings listener, so a change saved on
+    any web replica (the Plan dialog, the settings page) reaches the worker's duties,
+    and a secret saved there refreshes this process's secrets store. Keys the deployment
+    locks are read from the deployment (:func:`_lock_deployment_keys`, at start-up).
+    Every duty entered after this one, and the code it calls (the plan watch, the mail
+    transport), reads :func:`spark.instance_settings.get`. Stepping down stops the
+    listener and puts back whatever source the process had before.
+
+    A worker without an application context (tests) has no start-up configuration to
+    read, so nothing is installed.
+    """
+    if ctx.app is None:
+        yield
+        return
+    from spark.instance_settings import ServerSettings, accessor, start_listener, stop_listener
+    from spark.instance_settings.secrets import refresher
+
+    try:
+        previous: accessor.SettingsSource | None = accessor.current()
+    except RuntimeError:
+        previous = None
+    source = ServerSettings(ctx.database, ctx.app.settings)
+    await source.reload()
+    store = getattr(ctx.app, "secrets", None)
+    listener = await start_listener(source, refresh_secrets=refresher(store))
+    accessor.configure(source)
+    try:
+        yield
+    finally:
+        await stop_listener(listener)
+        if previous is None:
+            accessor.reset()
+        else:
+            accessor.configure(previous)
+
+
+def _lock_deployment_keys(settings: Any, secrets: Any) -> None:
+    """Install the keys ``deployment.locked_keys`` locks (MP13), as the web's start-up does.
+
+    Raises :class:`WorkerRefused` naming the problem keys, never a value, when the list
+    or a locked key's deployment value is not valid.
+    """
+    from spark.instance_settings import locks, startup
+
+    try:
+        locks.configure(startup.locked_keys(settings, secrets, server=True))
+    except startup.StartupConfigError as exc:
+        raise WorkerRefused(str(exc)) from None
 
 
 @asynccontextmanager
@@ -289,8 +346,12 @@ async def _scheduled_actions(ctx: WorkerContext) -> AsyncIterator[None]:
 
 
 def default_duties() -> tuple[list[Service], list[PeriodicJob]]:
-    """The scheduled actions, then every registered service and periodic job."""
-    services = [Service(_SCHEDULED_ACTIONS, _scheduled_actions), *registered_services()]
+    """The instance settings, the scheduled actions, then every registered service and job."""
+    services = [
+        Service(_INSTANCE_SETTINGS, _instance_settings),
+        Service(_SCHEDULED_ACTIONS, _scheduled_actions),
+        *registered_services(),
+    ]
     return services, registered_periodic()
 
 
@@ -577,6 +638,7 @@ def _serve(runtime: RuntimeSettings) -> None:
             from spark.plans import alerts as plan_alerts
             from spark.plans import polling as plan_polling
 
+            _lock_deployment_keys(settings, getattr(app, "secrets", None))
             purge_database = audit_purge_database(settings, getattr(app, "secrets", None))
             pruning.register(settings, purge_database=purge_database)
             build_jobs.register(settings)

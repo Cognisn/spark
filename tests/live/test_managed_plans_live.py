@@ -81,13 +81,6 @@ LOCKED = (
     "mail.ses.instance_id",
     "mail.ses.external_id",
 )
-#: Q141: the worker's plan watch never runs (the settings accessor is not configured in
-#: the worker), so no alert is sent and no applied request is recognised. Strict, so the
-#: checks fail as soon as it is fixed and the mark must go.
-WORKER_PLAN_WATCH = pytest.mark.xfail(
-    strict=True,
-    reason="Q141: the worker's plan watch fails: the settings accessor is not configured",
-)
 #: Set to keep the managed instance running after the module (to look at it); the next
 #: run builds it from nothing again either way.
 KEEP_ENV = "SPARK_LIVE_PLANS_KEEP"
@@ -514,7 +507,6 @@ def test_the_alert_settings_are_set_from_the_plan_dialog_routes(
     assert _alerts(managed) == []
 
 
-@WORKER_PLAN_WATCH
 def test_the_alerts_at_50_75_and_90_percent_go_out_once_each(
     managed: mp.Managed, plans_admin: Person, ledger: dict[str, Decimal]
 ) -> None:
@@ -598,7 +590,6 @@ def test_a_turn_started_at_99_percent_finishes_and_the_next_is_refused(
     assert refusals and refusals[-1]["resource_type"] == "plan", refusals
 
 
-@WORKER_PLAN_WATCH
 def test_the_100_percent_alert_goes_once_and_none_is_sent_twice(
     managed: mp.Managed, plans_admin: Person
 ) -> None:
@@ -677,7 +668,6 @@ def test_a_top_up_request_is_emailed_applied_in_the_document_and_cleared(
     assert _plan(plans_admin)["used"] == str(ledger["used"])
 
 
-@WORKER_PLAN_WATCH
 def test_the_worker_marks_the_applied_request_and_tells_the_requester(
     managed: mp.Managed, plans_admin: Person, requested: dict[str, str]
 ) -> None:

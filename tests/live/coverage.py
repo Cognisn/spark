@@ -678,7 +678,7 @@ CASES: tuple[Case, ...] = (
         "scope 1",
         "MP10, Q141",
         PLANS + "test_the_alerts_at_50_75_and_90_percent_go_out_once_each",
-        "The alerts at 50, 75 and 90% go to the administrators once each (strict xfail while the worker's plan watch fails, Q141).",
+        "The alerts at 50, 75 and 90% go to the administrators once each.",
         "server",
     ),
     Case(
@@ -696,7 +696,7 @@ CASES: tuple[Case, ...] = (
         "scope 1",
         "MP10, Q141",
         PLANS + "test_the_100_percent_alert_goes_once_and_none_is_sent_twice",
-        "The 100% alert goes once and no threshold is sent twice (strict xfail, Q141).",
+        "The 100% alert goes once and no threshold is sent twice.",
         "server",
     ),
     Case(
@@ -714,7 +714,7 @@ CASES: tuple[Case, ...] = (
         "scope 1",
         "MP11, Q141",
         PLANS + "test_the_worker_marks_the_applied_request_and_tells_the_requester",
-        "The worker marks the request applied, tells the requester and audits it (strict xfail, Q141).",
+        "The worker marks the request applied, tells the requester and audits it.",
         "server",
     ),
     Case(
