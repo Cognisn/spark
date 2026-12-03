@@ -1233,8 +1233,8 @@
     "semantic_hash": ""
   },
   "tests/live/conftest.py": {
-    "mtime": 1796203678.502672,
-    "ast_hash": "c60259e9297d1da2dbf4f7e8b06fce65",
+    "mtime": 1796299300.6495152,
+    "ast_hash": "633198149e2966d8b905a1e053dd674d",
     "semantic_hash": ""
   },
   "tests/live/personal_export.py": {
@@ -2315,8 +2315,8 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796291805.1410723,
-    "ast_hash": "7403f50f2a2cb539c09e06b0b6eee639",
+    "mtime": 1796299306.5603223,
+    "ast_hash": "b0d0916863b44f1bbff2a82a2713b8c5",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": "4de009412d83575c16d793c2c8b20b19"
   },
   "src/spark/_version.txt": {
-    "mtime": 1796291805.1409245,
-    "ast_hash": "b386e4bef84b6e5fcc5c807c57a95000",
+    "mtime": 1796299306.560184,
+    "ast_hash": "2d613ed7661c4fbc580da5321c0ad527",
     "semantic_hash": ""
   },
   "src/spark/resources/skills/skill-creator/SKILL.md": {
@@ -4471,8 +4471,8 @@
     "semantic_hash": ""
   },
   "tests/live/coverage.py": {
-    "mtime": 1796203678.5028017,
-    "ast_hash": "15a5608ddeeadb762548aef3fab127e5",
+    "mtime": 1796299300.6496494,
+    "ast_hash": "093e243e5113aae41720b5ba44d81be0",
     "semantic_hash": ""
   },
   "tests/live/live_helpers.py": {
@@ -4526,8 +4526,8 @@
     "semantic_hash": ""
   },
   "docs/live-integration-coverage.md": {
-    "mtime": 1796203678.5024807,
-    "ast_hash": "6ddf50231731d83c89648bcaa273dec7",
+    "mtime": 1796299300.6482038,
+    "ast_hash": "a8bcee008dff34ee03f7163f225dcf0c",
     "semantic_hash": ""
   },
   "tests/test_mcp_refresh_browser.py": {
@@ -5578,6 +5578,36 @@
   "tests/test_plan_alert_settings_web.py": {
     "mtime": 1796291798.6432214,
     "ast_hash": "211211251baaaf9900f7d82e7e91459f",
+    "semantic_hash": ""
+  },
+  "tests/live/aws_stub.py": {
+    "mtime": 1796299300.6493032,
+    "ast_hash": "48172a14db5d5fc47698500257900a7c",
+    "semantic_hash": ""
+  },
+  "tests/live/managed_plans.py": {
+    "mtime": 1796299300.6496494,
+    "ast_hash": "d9825c4098502a025747715ccb684619",
+    "semantic_hash": ""
+  },
+  "tests/live/test_aws_stub.py": {
+    "mtime": 1796299300.6499412,
+    "ast_hash": "aa3ffa9f61d9ab568753f9d7fafce0c7",
+    "semantic_hash": ""
+  },
+  "tests/live/test_managed_plans_live.py": {
+    "mtime": 1796299300.6500916,
+    "ast_hash": "b2bec3fe30c9299796d23f0a581f6c79",
+    "semantic_hash": ""
+  },
+  "tests/test_managed_plans_month_turn.py": {
+    "mtime": 1796299300.650341,
+    "ast_hash": "4a42accc81c069e7befbe27fbc137d65",
+    "semantic_hash": ""
+  },
+  "tests/live/compose.plans.yaml": {
+    "mtime": 1796299300.6493764,
+    "ast_hash": "9f70a8b6002a2dba13401d76714defed",
     "semantic_hash": ""
   }
 }
