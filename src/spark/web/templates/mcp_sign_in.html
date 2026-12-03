@@ -2,13 +2,40 @@
 {% block title %}MCP server sign-in{% endblock %}
 {% block heading %}MCP server sign-in{% endblock %}
 {% block content %}
+{% if per_user %}
 {% if signed_in %}
-<p class="auth-help">
+<p class="auth-help mcp-sign-in-result" data-outcome="signed_in">
+    You are signed in to the MCP server <strong>{{ server }}</strong> as yourself. Its tools
+    are now available to you in Spark.
+</p>
+<p class="auth-help auth-help-muted">
+    You can close this window and return to Spark.
+</p>
+{# The sign-in window the tools panel or a conversation opened closes itself after a
+   short pause, so the person is back in Spark. That window has no opener (the page cuts
+   it off before the authorisation server loads), so its own close is tried: browsers
+   ignore it for a window no script opened, which therefore stays open. #}
+<script>setTimeout(function () { window.close(); }, 1500);</script>
+{% else %}
+<p class="auth-help mcp-sign-in-result" data-outcome="failed">
+    Your sign-in{% if server %} to the MCP server <strong>{{ server }}</strong>{% endif %}
+    did not succeed.
+</p>
+{% if message %}
+<div class="alert-app alert-app-danger mb-3" role="alert">{{ message }}</div>
+{% endif %}
+<p class="auth-help auth-help-muted">
+    You can close this window, return to Spark and choose Sign in again.
+</p>
+{% endif %}
+{% else %}
+{% if signed_in %}
+<p class="auth-help mcp-sign-in-result" data-outcome="signed_in">
     Signed in to the MCP server <strong>{{ server }}</strong>. Its tools are available
     to the roles it is granted to.
 </p>
 {% else %}
-<p class="auth-help">
+<p class="auth-help mcp-sign-in-result" data-outcome="failed">
     The sign-in{% if server %} to the MCP server <strong>{{ server }}</strong>{% endif %}
     did not succeed.
 </p>
@@ -19,4 +46,5 @@
 <p class="auth-help auth-help-muted">
     You can close this window and return to the settings page.
 </p>
+{% endif %}
 {% endblock %}

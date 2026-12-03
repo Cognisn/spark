@@ -516,6 +516,20 @@ class MCPManager:
             t for t in (self._tools_cache or []) if self._granted(str(t.get("server")), permissions)
         ]
 
+    def tools_of(self, name: str, *, permissions: Scope = UNSCOPED) -> list[dict[str, Any]]:
+        """Server ``name``'s tools as already listed, when ``permissions`` grant it.
+
+        Nothing is listed now. A per-user server's tools are its shared list (listed
+        through a signed-in person's connection), so someone not yet signed in still
+        sees what they would get; a server not granted gives nothing.
+        """
+        if name not in self._clients or not self._granted(name, permissions):
+            return []
+        cached = [dict(t) for t in (self._tools_cache or []) if t.get("server") == name]
+        if cached or not self.per_user(name):
+            return cached
+        return [dict(t, server=name) for t in self._server_tools.get(name, [])]
+
     # -- Connection states -----------------------------------------------------------
 
     def _link(self, name: str) -> Link:
@@ -1264,11 +1278,14 @@ class MCPManager:
         """Call a tool, optionally on a named server, for a caller with ``permissions``.
 
         Raises :class:`MCPToolRefused` when the server is not granted (server
-        mode), ``RuntimeError`` when a shared server is not connected (naming its
-        state) and ``ValueError`` when no server has the tool. A per-user server is
-        called with ``user_guid``'s own connection; when they are not signed in, or
-        it is not connected, the result says so (``isError``, ``mcpStatus`` and, for a
-        sign-in, ``signInRequired``). Every outcome is audited.
+        mode) and ``ValueError`` when no server has the tool. A shared server that is
+        not connected (reconnecting, failed, or its connection lost with the call,
+        which is noted first) answers a result saying so (``isError`` and
+        ``mcpStatus``); a call that fails on a connection still open raises. A
+        per-user server is called with ``user_guid``'s own connection; when they are
+        not signed in, their sign-in was refused (also during the call), or it is not
+        connected, the result says so (``isError``, ``mcpStatus`` and, for a sign-in,
+        ``signInRequired``). Every outcome is audited.
         """
         return await run_on(
             self._loop,
@@ -1335,17 +1352,22 @@ class MCPManager:
                 self._kick((server_name, ""), link)
                 state = link.state
             report("unavailable", server_name)
-            raise RuntimeError(
-                f"MCP server '{server_name}' not connected ({state.replace('_', ' ')}). "
-                + model_text(server_name, state, per_user=False)
-            )
+            return unavailable_result(server_name, state, per_user=False)
         try:
             result = await client.call_tool(tool_name, arguments)
+        except Exception:
+            report("failed", server_name)
+            if client.connected:
+                raise  # the server is still there: the call itself failed
+            # The connection went with the call: note the loss, and say so.
+            link = self._links.get(server_name)
+            state = "failed"
+            if link is not None:
+                self._note_lost((server_name, ""), link)
+                state = link.state
+            return unavailable_result(server_name, state, per_user=False)
         except BaseException:
             report("failed", server_name)
-            link = self._links.get(server_name)
-            if link is not None and not client.connected:
-                self._note_lost((server_name, ""), link)
             raise
         report("error" if result.get("isError") else "success", server_name)
         return result
@@ -1372,10 +1394,9 @@ class MCPManager:
         link.last_used = self._clock()
         try:
             result: dict[str, Any] = await link.client.call_tool(tool_name, arguments)
-        except BaseException:
+        except BaseException as exc:
             link.in_use -= 1
-            failure = getattr(link.client, "last_failure", None)
-            if failure in SIGN_IN_FAILURES:
+            if isinstance(exc, Exception) and await self._refused_during(key, link):
                 self._expired.add(key)
                 report("sign_in_required", name)
                 await self._close_user(key)
@@ -1388,6 +1409,24 @@ class MCPManager:
         self._touch(name, user_guid)
         report("error" if result.get("isError") else "success", name)
         return result
+
+    async def _refused_during(self, key: _Key, link: Link) -> bool:
+        """Whether a failed per-user call failed because the person's sign-in was refused.
+
+        Either the client recorded conduit's sign-in failure, or the failure surfaced as
+        a lost connection: conduit refused the refresh inside the call's request, which
+        ends the session, and dropped the person's tokens. Tokens gone after a call
+        made with them mean the sign-in was refused (question 129).
+        """
+        if getattr(link.client, "last_failure", None) in SIGN_IN_FAILURES:
+            return True
+        if not getattr(link.client, "is_oauth", False):
+            return False
+        try:
+            return not await self._has_tokens(key[0], key[1])
+        except Exception as e:  # noqa: BLE001 - unknown: reported as the failure it was
+            logger.warning("MCP server %s: sign-in not checked (%s)", key[0], type(e).__name__)
+            return False
 
     def _touch(self, name: str, user_guid: str) -> None:
         users = self.user_stores()

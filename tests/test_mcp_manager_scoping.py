@@ -332,11 +332,12 @@ class TestAudit:
         manager = await _manager("search")
         await manager.list_all_tools(permissions=GRANT_SEARCH)
         FakeClient.instances[0].connected = False
-        with pytest.raises(RuntimeError):
-            await manager.call_tool(
-                "search_lookup", {}, server_name="search", permissions=GRANT_SEARCH, user_guid="u"
-            )
-        assert recorder.events[-1][2]["details"]["result"] == "unavailable"
+        result = await manager.call_tool(
+            "search_lookup", {}, server_name="search", permissions=GRANT_SEARCH, user_guid="u"
+        )
+        assert result["isError"] is True
+        called = [e for e in recorder.events if e[0] == audit.MCP_TOOL_CALLED]
+        assert called[-1][2]["details"]["result"] == "unavailable"
 
     def test_actions_are_registered(self) -> None:
         assert audit.MCP_TOOL_CALLED in audit.ACTIONS

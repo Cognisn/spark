@@ -417,9 +417,10 @@ class TestSharedServers:
         client = manager.servers["search"]
         client.down = 1  # type: ignore[attr-defined]
         await manager.connect_all()
-        with pytest.raises(RuntimeError, match="not connected") as caught:
-            await manager.call_tool("look", {}, server_name="search")
-        assert "failed" in str(caught.value) and "do not guess" in str(caught.value)
+        result = await manager.call_tool("look", {}, server_name="search")
+        assert result["isError"] is True
+        assert result["mcpStatus"] == {"server": "search", "status": "failed"}
+        assert "not connected" in _text(result) and "do not guess" in _text(result)
         assert manager.server_status("search")["state"] == "failed"
 
     async def test_personal_mode_never_treats_a_server_as_per_user(
@@ -465,8 +466,8 @@ class TestReconnection:
         await manager.connect_all()
         client = manager.servers["search"]
         client.connected = False  # type: ignore[misc]
-        with pytest.raises(RuntimeError):
-            await manager.call_tool("look", {}, server_name="search")
+        result = await manager.call_tool("look", {}, server_name="search")
+        assert result["mcpStatus"] == {"server": "search", "status": "reconnecting"}
         await self._settle(manager, "search", "connected")
         assert audit.MCP_CONNECTION_RESTORED in recorder.actions()
         await manager.disconnect_all()
