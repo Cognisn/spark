@@ -1,0 +1,14 @@
+{# The plan request section of the Plan dialog on the Connections page (MP11). #}
+<template id="plan-requests-template">
+    <section class="plan-requests mt-3" aria-labelledby="plan-requests-title">
+        <h3 id="plan-requests-title" class="h6">Ask your provider for more</h3>
+        <p class="text-muted small" data-role="intro">A top-up adds to this month's plan. A plan change takes effect from next month. Your provider is emailed the request and applies it by updating your plan.</p>
+        <div data-role="message" role="status"></div>
+        <div data-role="form" class="d-flex flex-wrap gap-2 align-items-end">
+            <label class="form-label mb-0" for="plan-request-option">Option</label>
+            <select id="plan-request-option" class="form-select form-select-sm w-auto" data-role="option"></select>
+            <button type="button" class="btn btn-sm btn-primary" data-role="send">Send request</button>
+        </div>
+        <div class="mt-3" data-role="history"></div>
+    </section>
+</template>

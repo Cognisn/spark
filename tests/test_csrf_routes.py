@@ -52,6 +52,7 @@ ROUTERS_WITH_STATE_CHANGES = {
     "panel",
     "password_feedback",
     "password_policies",
+    "plans",
     "project_cards",
     "projects",
     "settings",
