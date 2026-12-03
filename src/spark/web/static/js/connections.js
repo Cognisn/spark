@@ -224,7 +224,8 @@
             ? h('div', { class: 'alert-app alert-app-danger mb-3', text: 'New requests on ' + item.name + ' are refused.' })
             : null;
         dialog('Plan for ' + item.name, h('div', {}, state,
-            h('table', { class: 'app-table conn-table' }, h('tbody', {}, rows))));
+            h('div', { class: 'app-table-responsive' },
+                h('table', { class: 'app-table conn-table' }, h('tbody', {}, rows)))));
     }
 
     async function toggle(item) {
