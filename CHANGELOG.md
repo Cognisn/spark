@@ -16,6 +16,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The SES sending role, stubbed.** botocore's Stubber for STS and SES v2: the request each message makes, the session name and external id, credentials reused until five minutes before expiry and refreshed once under eight concurrent senders, dropped when SES refuses them, every refusal's fixed reason, the timeout, and the test message and notices through the role. A run with botocore signing and logging real requests at DEBUG on every logger finds no credential, signature, address, subject or body in any record. Through the app on PostgreSQL, an invitation and the test message go through the role and are audited without the address, and `spark bootstrap` invites the first administrator through it. Every guard was mutation-checked.
 
+## [0.3.0rc108] - 2026-12-03
+
+### Added
+
+- **Settings managed by the deployment (server mode).** A hosted deployment lists the instance settings it owns in its start-up configuration, `deployment.locked_keys` (exact keys, or group prefixes ending in `.*` such as `mail.smtp.*`; `SPARK__DEPLOYMENT__LOCKED_KEYS` comma-separated). Spark takes a locked setting's value from the same start-up configuration at the key's own dotted path (a secret from the konfig secrets store), ignores any value stored in the database for it (listed once at start-up, by name), and lets its own code read it through the settings accessor as before. No page or API shows a locked setting or which locked secrets are set: the Administration settings pages show "Managed by your provider" in its place. Any request naming a locked key is refused 403, for every role including administrators, nothing in it is saved, and each refused key is audited as a failed settings or secret change naming the key, never a value; the repository, the instance settings cache and the secrets writer refuse a locked key as well. Start-up stops, naming every problem by key and never a value, on an unknown, malformed or unlockable entry, a prefix that matches nothing, a locked setting with no or an invalid value, or a lock in personal mode. `mcp.servers`, `skills.disabled_builtin` and the two `buttons.*` settings cannot be locked in this release. `spark.instance_settings.is_locked(key)` and `locked_keys()` answer for other code. See `docs/configuration.md` (Settings Managed by the Deployment).
+
+### Tests
+
+- **The deployment lock.** Start-up validation and the helpers; the accessor, repository and secrets writer on SQLite and PostgreSQL; every settings-area route, enumerated so a new one fails until it is listed with its guard, checked on PostgreSQL for no locked value or control in any read and no locked key changed by any write, for every role; the pages' notices; bundles; personal mode unchanged. Every guard mutation-checked.
+
+## [0.3.0rc107] - 2026-12-03
+
+### Added
+
+- **Managed plan rates (`spark.plans`).** A Cognisn-hosted instance's managed Bedrock connection can be priced in its monthly plan's currency (AUD or USD). Two versioned documents, a shared rate document (AWS's USD price per million tokens for each base model, inference profile type and Region, for input, output, cache read and cache write tokens; the USD to AUD rate, buffer and margin; the plan catalogue) and a per-client document (plan amount and currency, top-ups by month, negotiated and hidden options, and margin, buffer or price overrides), are defined as pydantic models with `schema_version` 1 and exported as JSON Schema to `docs/schemas/` for the spark-plans repository (`python -m spark.plans.schema export|check`). Money is a decimal string in both. The active worker reads both from Secrets Manager by full ARN in the ARN's Region (start-up, daily, and every five minutes while `Plans.refresh_soon` is set), validates them together (schema, this client, absolute bounds, every enabled model priced, no value beyond twice or half the last good copy unless confirmed) and keeps the last good copies in the database (`plan_documents`); a failure keeps them, and is logged and audited once (`spark.plans.read_failed`) without any document value. The cost of a call is `usd x (1 + margin)`, and for AUD `x usd_aud x (1 + buffer)`, exact and rounded once, half up, to millionths; a call with no price is priced at the highest applicable price and reported once a day per key (`spark.plans.price_missing`), never refused. `aws_equivalent` gives a plan amount's AWS cost (truncated). The rates, plan amount and currency in force on the first day of each plan month (the calendar month in Australia/Sydney) are locked once in `plan_month_locks` (revision `plan_rates`); top-ups are read live. Three start-up settings, `plans.rates_secret_arn`, `plans.client_secret_arn` and `plans.client_id`, switch it on; unset, nothing runs. See `docs/managed-plans-rates.md`.
+
+### Tests
+
+- **Managed plan rates.** Worked examples for AUD and USD plans, each profile type and a per-client override; seeded property tests that the cost of the inverse and the inverse of the cost agree within the rounding bound; the Sydney month across the hour the UTC month has not turned and both daylight saving changes; the lock written once under racing writers on SQLite and PostgreSQL; the reader through botocore's Stubber (cross-account ARNs, refusals, an unreachable endpoint, malformed and out-of-bounds documents, a missing price), each keeping the last good copy and never logging a value; the polling schedule; and the migration's upgrade and downgrade on both engines. Every guard is mutation-checked.
+
+## [0.3.0rc106] - 2026-12-03
+
+### Added
+
+- **An opt-in notification for a waiting permission prompt.** A new **Alerts** button in a conversation's toolbar asks the browser for notification permission when it is clicked (never on load, and never because a prompt arrived) and keeps the choice in that browser only. When it is on, a permission prompt that arrives while the page is hidden shows one notification, "Permission needed", carrying the tool's name and nothing else; clicking it focuses the tab, and it closes when the prompt is answered or ends, or when the page is seen again. A blocked or unavailable Notification API is said plainly and changes nothing else. A new script, `static/js/prompt-notification.js`; no server change. See `docs/security.md` (Notifications for a waiting prompt).
+
+### Tests
+
+- **The notification in a real browser.** A hidden page notifies once and closes on answer, a queued prompt adds none, a visible page never notifies, nothing is asked without a click, a notification carries only the tool's name, and denied and unsupported browsers are told so; each rule mutation-checked.
+
 ## [0.3.0rc105] - 2026-12-03
 
 ### Added

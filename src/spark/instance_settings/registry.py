@@ -27,6 +27,7 @@ from urllib.parse import urlsplit
 __all__ = [
     "BOOTSTRAP_BEDROCK_MARKER",
     "INTERNAL_KEYS",
+    "NOT_LOCKABLE",
     "RETIRED_PREFIXES",
     "InvalidSettingError",
     "Kind",
@@ -317,6 +318,8 @@ _SPECS: tuple[SettingSpec, ...] = (
     _int_spec("logging.retention_runs", 10, 1, None, _S),
     _toggle("daemon.enabled", _S),
     _int_spec("daemon.heartbeat_interval", 30, 1, None, _S),
+    # The instance settings a hosted deployment owns (MP13; spark.instance_settings.locks)
+    SettingSpec("deployment.locked_keys", Kind.STR_LIST, _S, []),
     # Default model (administrator); models come from named connections (M3)
     _pick("default_model.mode", ("default", "mandatory"), "default"),
     # MCP servers and tool policy (administrator)
@@ -453,6 +456,12 @@ _SPECS: tuple[SettingSpec, ...] = (
         "listen_along",
         _U,
     ),
+    # begin feat/0.3.0-plan-rates: managed Bedrock plans (spark.plans.settings). Start-up
+    # configuration set by the deployment; locked on hosted instances (MP13).
+    _text("plans.rates_secret_arn", "", _S),
+    _text("plans.client_secret_arn", "", _S),
+    _text("plans.client_id", "", _S),
+    # end feat/0.3.0-plan-rates
 )
 
 _REGISTRY: dict[str, SettingSpec] = {s.key: s for s in _SPECS}
@@ -479,6 +488,14 @@ BOOTSTRAP_BEDROCK_MARKER: Final = "bootstrap.bedrock.seeded"
 #: administration page and the exports never list, read or set them. A stored row of
 #: one is skipped quietly on load, with no warning.
 INTERNAL_KEYS: Final[frozenset[str]] = frozenset({BOOTSTRAP_BEDROCK_MARKER})
+
+
+#: Instance settings a deployment may not lock (MP13): pages other than the settings
+#: pages show and change them as features (the MCP servers, built-in skills and
+#: buttons pages), so :mod:`spark.instance_settings.locks` refuses them at start-up.
+NOT_LOCKABLE: Final[frozenset[str]] = frozenset(
+    {"mcp.servers", "skills.disabled_builtin", "buttons.tool_classes", "buttons.disabled_tools"}
+)
 
 
 def is_internal(key: str) -> bool:

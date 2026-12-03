@@ -3,7 +3,8 @@
 * Personal mode: :class:`FileSettings` reads ``config.yaml`` through konfig.
 * Server mode: :class:`ServerSettings` holds the administrator's instance settings
   from the database in memory (refreshed by the listener), and reads start-up keys
-  from konfig.
+  from konfig. A key the deployment has locked (:mod:`spark.instance_settings.locks`)
+  is read from konfig too, whatever the database holds, and cannot be set or cleared.
 
 Code calls :func:`get` once :func:`configure` has installed the source for the
 mode; per-user preferences come from :func:`preferences`. Secrets are never read
@@ -18,7 +19,7 @@ from typing import Any, Protocol
 
 from spark import mode
 from spark.db.engine import Connection, Executor
-from spark.instance_settings import audit, registry, repository
+from spark.instance_settings import audit, locks, registry, repository
 from spark.instance_settings.audit import SettingChange
 from spark.instance_settings.registry import InvalidSettingError, Scope, SettingsError
 
@@ -90,6 +91,7 @@ class ServerSettings:
         self._startup = startup
         self._values: dict[str, Any] = {}
         self._observers: list[Callable[[], None]] = []
+        self._reported_locked = False
         self.generation = 0
 
     def get(self, key: str) -> Any:
@@ -98,6 +100,9 @@ class ServerSettings:
             return _from_konfig(self._startup, key)
         if spec.scope is Scope.USER:
             return spec.default
+        if locks.is_locked(key):
+            # The deployment's value, validated at start-up; never the database's.
+            return _from_konfig(self._startup, key)
         return self._values.get(key, spec.default)
 
     def on_change(self, observer: Callable[[], None]) -> None:
@@ -114,10 +119,22 @@ class ServerSettings:
                 logger.exception("A settings observer failed")
 
     async def reload(self) -> None:
-        self._changed(await repository.load_instance(self._db))
+        values = await repository.load_instance(self._db)
+        locked = sorted(key for key in values if locks.is_locked(key))
+        if locked and not self._reported_locked:
+            self._reported_locked = True
+            logger.warning(
+                "Ignoring stored instance settings managed by the deployment: %s", ", ".join(locked)
+            )
+        # A locked key's row stays in the cache unused: get() answers it from konfig.
+        self._changed(values)
 
     async def set(self, key: str, value: Any, *, actor: str) -> Any:
-        """Store an instance setting; its audit event joins the write's transaction if it can."""
+        """Store an instance setting; its audit event joins the write's transaction if it can.
+
+        A locked key raises :class:`~spark.instance_settings.locks.LockedSettingError`.
+        """
+        locks.check(key)
         change = SettingChange(key, Scope.INSTANCE.value, actor, "set", False)
         joined = _audit_within(change)
         stored = await repository.save_instance(self._db, key, value, actor=actor, within=joined)
@@ -127,6 +144,7 @@ class ServerSettings:
         return stored
 
     async def clear(self, key: str, *, actor: str) -> None:
+        locks.check(key)
         change = SettingChange(key, Scope.INSTANCE.value, actor, "clear", False)
         joined = _audit_within(change)
         await repository.delete_instance(self._db, key, actor=actor, within=joined)

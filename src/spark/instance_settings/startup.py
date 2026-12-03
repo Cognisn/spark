@@ -12,7 +12,11 @@ settings document) and its secrets store:
   SPARK's to derive (:func:`spark.identity.runtime.warden_config`);
 * the secrets store itself: in server mode konfig's encrypted store with
   ``KONFIG_MASTER_KEY`` (one key shared by every replica) or AWS Secrets Manager,
-  never the OS keychain.
+  never the OS keychain;
+* ``deployment.locked_keys``: the instance settings a hosted deployment owns
+  (:mod:`spark.instance_settings.locks`), server mode only, each with its value in
+  this configuration (or the secrets store, for a secret). :func:`validate` installs
+  the lock for the process.
 
 Every refusal is a :class:`StartupConfigError` (a :class:`spark.mode.ModeConfigError`)
 whose message names the setting and never contains a secret.
@@ -28,7 +32,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 from urllib.parse import urlsplit
 
 from spark import mode
-from spark.instance_settings import registry
+from spark.instance_settings import locks, registry
 from spark.instance_settings.registry import SettingsError
 from spark.instance_settings.secrets import SECRET_PREFIX, SecretsLike
 from spark.mode import Mode, ModeConfigError, RuntimeSettings
@@ -40,6 +44,7 @@ __all__ = [
     "StartupConfig",
     "StartupConfigError",
     "database_view",
+    "locked_keys",
     "public_base_url",
     "secrets_backend",
     "validate",
@@ -66,6 +71,8 @@ class StartupConfig:
     # warden's validated configuration (server mode only).
     warden: WardenConfig | None = None
     warnings: tuple[str, ...] = ()
+    # The instance settings the deployment owns (MP13), exact keys.
+    locked_keys: frozenset[str] = frozenset()
 
 
 class _DatabaseView:
@@ -187,6 +194,45 @@ def public_base_url(value: object) -> str:
     return text.rstrip("/")
 
 
+def _locked_value_problem(settings: KonfigLike, store: SecretsLike, key: str) -> str | None:
+    """Why the deployment's value for a locked key is missing or invalid (never the value)."""
+    if registry.spec(key).secret:
+        return None if store.get(registry.secret_name(key)) else f"{key} has no value"
+    raw = settings.get(key, None)
+    if raw is None:
+        return f"{key} has no value"
+    try:
+        registry.coerce(key, raw)
+    except SettingsError as exc:
+        return str(exc)
+    return None
+
+
+def locked_keys(settings: KonfigLike, store: SecretsLike, *, server: bool) -> frozenset[str]:
+    """The keys ``deployment.locked_keys`` locks, each with a valid deployment value.
+
+    Raises one :class:`StartupConfigError` listing every problem by key, never a value.
+    """
+    setting = locks.LOCKED_KEYS_SETTING
+    found = locks.entries(settings.get(setting, None))
+    if found is None:
+        raise StartupConfigError(f"{setting} must be a list of setting keys")
+    if not any(entry.strip() for entry in found):
+        return frozenset()
+    if not server:
+        raise StartupConfigError(
+            f"{setting} is server mode only: personal mode keeps every setting in config.yaml"
+        )
+    keys, problems = locks.expand(found)
+    for key in sorted(keys):
+        problem = _locked_value_problem(settings, store, key)
+        if problem is not None:
+            problems.append(problem)
+    if problems:
+        raise StartupConfigError(f"{setting}: " + "; ".join(problems))
+    return keys
+
+
 def validate(
     settings: KonfigLike,
     store: SecretsLike,
@@ -196,6 +242,7 @@ def validate(
 ) -> StartupConfig:
     """Validate the start-up configuration; return it, or raise :class:`StartupConfigError`."""
     env = os.environ if environ is None else environ
+    locks.reset()
     runtime = mode.resolve(database_view(settings, store), default_sqlite_path=default_sqlite_path)
     server = runtime.mode is Mode.SERVER
     backend = secrets_backend(settings, env, server)
@@ -206,9 +253,12 @@ def validate(
 
         base_url = public_base_url(base_url)
         warden = warden_config(settings, store, base_url)
+    locked = locked_keys(settings, store, server=server)
+    locks.configure(locked)
     return StartupConfig(
         runtime=runtime,
         secrets_backend=backend,
         public_base_url=base_url,
         warden=warden,
+        locked_keys=locked,
     )

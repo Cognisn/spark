@@ -58,6 +58,27 @@ connections:
 
 When Spark encounters a `secret://` URI, it resolves the value from the keychain. Secrets entered via the Settings UI are automatically stored in the keychain: a connection's credential as `connections.<id>.<field>`.
 
+## Settings Managed by the Deployment (Server Mode)
+
+A hosted deployment can own some instance settings, so that no one in Spark can see or change them, administrators included. It lists them in its start-up configuration as `deployment.locked_keys`, in `config.yaml` or the AWS settings document:
+
+```yaml
+deployment:
+  locked_keys:
+    - mail.smtp.*            # every instance setting under mail.smtp.
+    - conversation.max_tool_iterations
+```
+
+or as `SPARK__DEPLOYMENT__LOCKED_KEYS=mail.smtp.*,conversation.max_tool_iterations`. Each entry is an exact instance setting key or a group prefix ending in `.*`. Entries are matched against the settings Spark knows, so a setting added in a later release can be locked without a code change.
+
+**Where a locked value comes from.** A plain setting is read from the same start-up configuration, at its own dotted path (`mail.smtp.host` under `mail: smtp: host:`, or `SPARK__MAIL__SMTP__HOST`). A secret is read from the konfig secrets store under its usual name (`mail.smtp.password` as `mail_smtp_password`). A value stored in the database for a locked key is ignored; start-up logs the ignored keys once, by name.
+
+**Start-up checks.** Spark refuses to start, naming every problem by key and never showing a value, when an entry is not a setting, names a setting that cannot be locked, is malformed, or is a prefix that matches no instance setting; when a locked setting has no value or an invalid one (a locked value is never replaced by the default); and when `deployment.locked_keys` is set in personal mode. Start-up settings, user preferences and the settings other pages manage (`mcp.servers`, `skills.disabled_builtin`, `buttons.tool_classes`, `buttons.disabled_tools`) cannot be locked. An empty or absent list locks nothing.
+
+**What people see.** The Administration settings pages leave a locked setting out and show "Managed by your provider" in its place (a group or section whose settings are all locked shows only that line). The settings API leaves locked keys out of what it returns, including which secrets are set. A request that names a locked key, from any role, is refused with `403 {"detail": "managed by your provider", "keys": [...]}`, nothing in it is saved, and each refused key is audited as a failed `spark.settings.instance.changed` or `spark.settings.secret.changed` event naming the key, never a value. User bundles carry user preferences only, so a locked setting never travels in one.
+
+**For Spark code.** Read a locked setting through the settings accessor as any other (`spark.instance_settings.get(key)`): it answers with the deployment's value. To ask about the lock, use `spark.instance_settings.is_locked(key)` (whether the deployment owns a key) and `spark.instance_settings.locked_keys()` (every locked key, exact, as a frozenset; empty in personal mode). Every writer of instance settings and secrets refuses a locked key with `spark.instance_settings.locks.LockedSettingError`.
+
 ## Complete Configuration Reference
 
 ### Logging

@@ -118,7 +118,8 @@ mypy_strict() {
         src/spark/settings_values.py src/spark/bootstrap \
         src/spark/charts src/spark/projects src/spark/preview \
         src/spark/tools/charts.py src/spark/tools/diagrams.py \
-        src/spark/web/endpoints/charts.py src/spark/web/endpoints/projects.py
+        src/spark/web/endpoints/charts.py src/spark/web/endpoints/projects.py \
+        src/spark/plans
 }
 
 postgres_suites() {
