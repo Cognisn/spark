@@ -149,8 +149,8 @@ class TestExpand:
         assert problems == [f"{key} cannot be locked"]
 
     def test_a_prefix_matching_nothing(self) -> None:
-        _keys, problems = locks.expand(["mail.ses.*"])
-        assert problems == ["mail.ses.* matches no instance setting"]
+        _keys, problems = locks.expand(["mail.imap.*"])
+        assert problems == ["mail.imap.* matches no instance setting"]
 
     def test_a_prefix_reaching_an_unlockable_key_is_refused(self) -> None:
         _keys, problems = locks.expand(["buttons.*"])
@@ -205,8 +205,8 @@ class TestStartup:
             _validate(_locked(["mail.smtp.hots"]))
 
     def test_a_prefix_matching_nothing_stops_start_up(self) -> None:
-        with pytest.raises(StartupConfigError, match=r"mail\.ses\.\* matches no instance setting"):
-            _validate(_locked(["mail.ses.*"]))
+        with pytest.raises(StartupConfigError, match=r"mail\.imap\.\* matches no instance setting"):
+            _validate(_locked(["mail.imap.*"]))
 
     def test_an_unlockable_key_stops_start_up(self) -> None:
         with pytest.raises(StartupConfigError, match="mcp.servers cannot be locked"):
