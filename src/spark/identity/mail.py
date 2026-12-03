@@ -1,19 +1,26 @@
-"""warden's mail in SPARK: delivered over SMTP when ``mail.smtp`` is set, links shown otherwise.
+"""warden's mail in SPARK, and the SMTP transport of SPARK's system mail.
 
 warden mails invitation and password reset links, and a notice when a second
 factor is enrolled, through a ``MailSender`` the product supplies, and refuses
 to invite anyone without one. A server's sender is :class:`InstanceMail`. At
-each message it reads the ``mail.smtp`` instance settings (administrators edit
-them on the instance page; every replica sees a change through the settings
-listener) and the password from the secrets store (A9):
+each message it asks :mod:`spark.mail` for the transport the instance settings
+choose (administrators edit them on the instance page; every replica sees a
+change through the settings listener):
 
-* with ``mail.smtp.host`` set, :class:`SmtpSender` delivers the message, off
-  the event loop and within :data:`SEND_TIMEOUT`. STARTTLS or implicit TLS
-  with the system's certificate authorities is required; plain text only to a
-  loopback host (:func:`is_loopback`), such as a relay beside SPARK. A message
-  that cannot be delivered raises :class:`SmtpRefused` with a fixed reason,
-  which warden reports as ``MailDeliveryError``;
-* with no host, :class:`LinkCapture` is the sender, as before. Inside
+* ``mail.transport`` ``ses_role``: Amazon SES after assuming the sending role
+  (:mod:`spark.mail.ses`), with no stored mail credential;
+* ``smtp`` (the default) with ``mail.smtp.host`` set: :class:`SmtpTransport`,
+  which delivers through :class:`SmtpSender` off the event loop and within
+  :data:`SEND_TIMEOUT`, the password read from the secrets store (A9).
+  STARTTLS or implicit TLS with the system's certificate authorities is
+  required; plain text only to a loopback host (:func:`is_loopback`), such as
+  a relay beside SPARK.
+
+Either way a message that cannot be delivered raises :class:`SmtpRefused` (the
+system mail's :class:`~spark.mail.MailRefused`) with a fixed reason, which
+warden reports as ``MailDeliveryError``, and each message is audited by
+:mod:`spark.mail` by kind and outcome. With no transport:
+* :class:`LinkCapture` is the sender, as before. Inside
   :func:`captured`, a block an administrator's request opens around
   ``invitations.create``, ``invitations.resend`` or ``resets.request``, each
   message is kept for that block alone, so the screen can show the
@@ -22,8 +29,10 @@ listener) and the password from the secrets store (A9):
   was enrolled) the message is dropped. A reset request therefore keeps its
   neutral answer and no link leaves the server.
 
-:func:`settings_problem` checks a combination of ``mail.smtp`` values before
-they are saved; :func:`send_test_mail` sends an administrator's test message.
+:func:`settings_problem` checks a combination of ``mail.transport``,
+``mail.smtp`` and ``mail.ses`` values before they are saved;
+:func:`send_test_mail` sends an administrator's test message through the
+transport in force, and :func:`send_share_notice` a conversation's sharing notice.
 Nothing here logs a message, a link, a token, an address or a credential, and
 no reason echoes a server's reply.
 """
@@ -48,6 +57,8 @@ from typing import Any, Protocol
 from warden.identity import MailMessage, MailSender
 
 from spark.instance_settings import accessor, registry
+from spark.mail import ses, system
+from spark.mail.message import MailNotConfigured, MailRefused, SystemMessage
 
 __all__ = [
     "MAIL_SMTP_KEYS",
@@ -59,6 +70,12 @@ __all__ = [
     "SmtpRefused",
     "SmtpSender",
     "SmtpSettings",
+    "SmtpTransport",
+    "TEST_SUBJECT",
+    "TEST_TEXT",
+    "TRANSPORT",
+    "TransportSender",
+    "system_message_of",
     "build_test_mail",
     "captured",
     "is_loopback",
@@ -121,6 +138,8 @@ SENDER_NAME = "mail.smtp.sender_name"
 USERNAME = "mail.smtp.username"
 PASSWORD = "mail.smtp.password"  # noqa: S105 - a setting's key, not a password
 MAIL_SMTP_KEYS = (HOST, PORT, TLS, SENDER_ADDRESS, SENDER_NAME, USERNAME, PASSWORD)
+#: ``smtp`` (the default) or ``ses_role`` (:mod:`spark.mail.ses`).
+TRANSPORT = ses.TRANSPORT
 
 # Seconds a message (connection, TLS, sign-in and sending) may take.
 SEND_TIMEOUT = 30.0
@@ -165,9 +184,13 @@ def _has_line_break(text: str) -> bool:
 def settings_problem(values: Mapping[str, Any]) -> tuple[str, str] | None:
     """The first ``(key, reason)`` this ``mail.smtp`` combination is refused for, or None.
 
-    ``values`` holds the settings as they would be once saved. No reason
-    contains a value.
+    ``values`` holds the settings as they would be once saved. With
+    ``mail.transport`` ``ses_role`` the ``mail.ses`` settings are checked
+    (:func:`spark.mail.ses.settings_problem`) and ``mail.smtp`` is not. No
+    reason contains a value.
     """
+    if values.get(TRANSPORT) == ses.SES_ROLE:
+        return ses.settings_problem(values)
     host = str(values.get(HOST) or "")
     if not host.strip():
         return None
@@ -214,16 +237,9 @@ def smtp_settings(secrets: SecretReader | None) -> SmtpSettings | None:
 # -- Delivery -------------------------------------------------------------------------------
 
 
-class MailNotConfigured(Exception):
-    """``mail.smtp.host`` is not set."""
-
-
-class SmtpRefused(Exception):
-    """A message was not delivered; ``reason`` says why without a credential or reply."""
-
-    def __init__(self, reason: str) -> None:
-        super().__init__(reason)
-        self.reason = reason
+#: A message was not delivered; ``reason`` says why without a credential or reply. The
+#: system mail's own refusal, so a caller catches SMTP and Amazon SES failures alike.
+SmtpRefused = MailRefused
 
 
 _PLAIN_REFUSED = "TLS is required unless the host is loopback"
@@ -363,11 +379,62 @@ class SmtpSender:
         raise SmtpRefused(reason) from None
 
 
-class InstanceMail:
-    """warden's ``MailSender`` on a server: ``mail.smtp`` when a host is set, else ``fallback``.
+class SmtpTransport:
+    """The system mail's ``smtp`` transport: one :class:`SmtpSender` copy per recipient."""
 
-    The settings and the password are read at each message, so a change by an
-    administrator applies to the next one without a restart.
+    name = "smtp"
+    label = "SMTP"
+
+    def __init__(
+        self,
+        smtp: SmtpSettings,
+        *,
+        timeout: float = SEND_TIMEOUT,
+        context: ssl.SSLContext | None = None,
+    ) -> None:
+        self.smtp = smtp
+        self._timeout = timeout
+        self._context = context
+
+    async def deliver(self, message: SystemMessage, to: str) -> None:
+        email = _envelope(
+            self.smtp, to, message.subject, name=message.from_name or "", reply_to=message.reply_to
+        )
+        email.set_content(message.text)
+        if message.html is not None:
+            email.add_alternative(message.html, subtype="html")
+        sender = SmtpSender(self.smtp, timeout=self._timeout, context=self._context)
+        await sender.deliver(email, message.kind)
+
+
+def system_message_of(message: MailMessage) -> SystemMessage:
+    """warden's rendered message as a system message of the same kind."""
+    return SystemMessage(
+        kind=message.kind.value,
+        to=(message.to,),
+        subject=message.subject,
+        text=message.text,
+        html=message.html,
+        reply_to=message.reply_to,
+        from_name=message.from_name,
+    )
+
+
+class TransportSender:
+    """warden's ``MailSender`` over one fixed transport (bootstrap's first invitation)."""
+
+    def __init__(self, transport: system.Transport) -> None:
+        self.transport = transport
+
+    async def send(self, message: MailMessage) -> None:
+        await system.send(system_message_of(message), None, transport=self.transport)
+
+
+class InstanceMail:
+    """warden's ``MailSender`` on a server: the transport in force, else ``fallback``.
+
+    The settings (and any password or external id) are read at each message, so
+    a change by an administrator applies to the next one without a restart.
     """
 
     def __init__(self, secrets: SecretReader | None, fallback: MailSender) -> None:
@@ -375,18 +442,17 @@ class InstanceMail:
         self.fallback = fallback
 
     async def send(self, message: MailMessage) -> None:
-        # The secrets store may be remote (AWS Secrets Manager): read it off the loop.
-        smtp = await asyncio.to_thread(smtp_settings, self._secrets)
-        if smtp is None:
+        transport = await system.current_transport(self._secrets)
+        if transport is None:
             await self.fallback.send(message)
             return
-        await SmtpSender(smtp).send(message)
+        await system.send(system_message_of(message), self._secrets, transport=transport)
 
 
 # -- The administrator's test message -------------------------------------------------------
 
 TEST_SUBJECT = "Spark test message"
-_TEST_TEXT = (
+TEST_TEXT = (
     "This message was sent from Spark's instance settings to check its mail settings.\n\n"
     "If you received it, invitations and password reset links will be delivered.\n"
 )
@@ -395,7 +461,7 @@ _TEST_TEXT = (
 def build_test_mail(smtp: SmtpSettings, to: str) -> EmailMessage:
     """The test message to ``to`` from the configured sender."""
     email = _envelope(smtp, to, TEST_SUBJECT)
-    email.set_content(_TEST_TEXT)
+    email.set_content(TEST_TEXT)
     return email
 
 
@@ -405,22 +471,26 @@ async def send_test_mail(
     *,
     timeout: float = SEND_TIMEOUT,
     context: ssl.SSLContext | None = None,
-) -> None:
-    """Send the test message to ``to`` with the current settings.
+) -> str:
+    """Send the test message to ``to`` through the transport in force; its label.
 
-    Raises :class:`MailNotConfigured` without a host and :class:`SmtpRefused`
-    when it was not delivered.
+    The label (``SMTP`` or ``Amazon SES``) names nothing of the configuration.
+    Raises :class:`MailNotConfigured` without a transport and
+    :class:`SmtpRefused` when it was not delivered.
     """
-    smtp = await asyncio.to_thread(smtp_settings, secrets)
-    if smtp is None:
-        raise MailNotConfigured("mail.smtp.host is not set")
-    problem = settings_problem(
-        {HOST: smtp.host, TLS: smtp.tls, SENDER_ADDRESS: smtp.sender_address}
-    )
-    if problem is not None:
-        raise SmtpRefused(problem[1])
-    sender = SmtpSender(smtp, timeout=timeout, context=context)
-    await sender.deliver(build_test_mail(smtp, to), "test")
+    transport = await system.current_transport(secrets)
+    if transport is None:
+        raise MailNotConfigured("no mail transport is configured")
+    if isinstance(transport, SmtpTransport):
+        smtp = transport.smtp
+        problem = settings_problem(
+            {HOST: smtp.host, TLS: smtp.tls, SENDER_ADDRESS: smtp.sender_address}
+        )
+        if problem is not None:
+            raise SmtpRefused(problem[1])
+        transport = SmtpTransport(smtp, timeout=timeout, context=context)
+    message = SystemMessage(kind="test", to=(to,), subject=TEST_SUBJECT, text=TEST_TEXT)
+    return await system.send(message, secrets, transport=transport)
 
 
 # -- Conversation sharing notices -----------------------------------------------------------
@@ -434,18 +504,16 @@ def _clean(text: str, limit: int = 200) -> str:
 
 
 def build_share_notice(
-    smtp: SmtpSettings,
-    to: str,
     *,
     kind: str,
     sharer: str,
     conversation: str,
     role: str,
     link: str,
-) -> EmailMessage:
-    """The notice that a conversation was shared with ``to`` (``kind`` ``shared``) or
-    transferred to them (``transferred``). It names the person, the conversation and its
-    link, never anything said in it."""
+) -> tuple[str, str]:
+    """The subject and text of the notice that a conversation was shared with someone
+    (``kind`` ``shared``) or transferred to them (``transferred``). It names the person,
+    the conversation and its link, never anything said in it."""
     if kind not in SHARE_KINDS:
         raise ValueError(f"unknown notice: {kind}")
     who, name = _clean(sharer), _clean(conversation)
@@ -455,12 +523,11 @@ def build_share_notice(
     else:
         subject = f"{who} made you the owner of a conversation"
         lead = f'{who} made you the owner of the conversation "{name}" in Spark.'
-    email = _envelope(smtp, to, subject)
-    email.set_content(
+    text = (
         f"{lead}\n\nOpen it: {link}\n\n"
         "Everything already in the conversation is visible to everyone it is shared with.\n"
     )
-    return email
+    return subject, text
 
 
 async def send_share_notice(
@@ -473,26 +540,17 @@ async def send_share_notice(
     role: str,
     link: str,
 ) -> bool:
-    """Mail a sharing notice when a mail sender is configured. Returns whether it was sent.
+    """Mail a sharing notice through the transport in force. Returns whether it was sent.
 
-    Never raises: a notice that cannot be delivered is logged (without the address) and
-    the share stands.
+    Never raises: a notice that cannot be delivered is logged and audited (without the
+    address) and the share stands.
     """
     try:
-        smtp = await asyncio.to_thread(smtp_settings, secrets)
-        if smtp is None:
-            return False
-        email = build_share_notice(
-            smtp,
-            to,
-            kind=kind,
-            sharer=sharer,
-            conversation=conversation,
-            role=role,
-            link=link,
+        subject, text = build_share_notice(
+            kind=kind, sharer=sharer, conversation=conversation, role=role, link=link
         )
-        await SmtpSender(smtp).deliver(email, f"conversation {kind}")
+        message = SystemMessage(kind=f"conversation_{kind}", to=(to,), subject=subject, text=text)
+        return await system.send_quietly(message, secrets) > 0
     except Exception:  # noqa: BLE001 - a notice never undoes a share
         logger.warning("A conversation %s notice was not delivered", kind)
         return False
-    return True

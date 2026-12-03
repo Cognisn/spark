@@ -104,6 +104,7 @@ __all__ = [
     "USAGE_REFUSED",
     "USAGE_VIEWED",
     "USAGE_BUDGET_CHANGED",
+    "MAIL_SENT",
     "MAIL_TEST_SENT",
     "PROJECT_CREATED",
     "PROJECT_UPDATED",
@@ -157,6 +158,7 @@ MCP_OAUTH_USER_SIGNED_OUT: Final = "spark.mcp.oauth.user_signed_out"
 MCP_OAUTH_USER_REVOKED: Final = "spark.mcp.oauth.user_revoked"
 BUNDLE_IMPORTED: Final = "spark.bundle.imported"
 MAIL_TEST_SENT: Final = "spark.mail.test_sent"
+MAIL_SENT: Final = "spark.mail.sent"
 CONVERSATION_SHARED: Final = "spark.conversation.shared"
 CONVERSATION_ROLE_CHANGED: Final = "spark.conversation.role_changed"
 CONVERSATION_MEMBER_REMOVED: Final = "spark.conversation.member_removed"
@@ -262,6 +264,7 @@ ACTIONS: Final[Mapping[str, ActionDef]] = {
     MAIL_TEST_SENT: ActionDef(
         Severity.NOTICE, "{actor} sent a test message through {resource_id}: {outcome}"
     ),
+    MAIL_SENT: ActionDef(Severity.INFO, "System mail ({resource_id} message): {outcome}"),
     CONVERSATION_SHARED: ActionDef(Severity.NOTICE, "{actor} shared conversation {resource_id}"),
     CONVERSATION_ROLE_CHANGED: ActionDef(
         Severity.NOTICE, "{actor} changed a role in conversation {resource_id}"

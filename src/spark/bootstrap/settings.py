@@ -12,9 +12,12 @@ every problem by its dotted and ``SPARK__`` names, never a value:
   passwords are created from them. Neither keeps the one-owner arrangement;
 * ``worker.audit_purge_database_url``: the purge's own login, needed with restricted
   logins and an audit retention (``warden.audit.retention_days``);
-* ``mail.smtp.*``: instance settings that bootstrap fills in from the start-up
-  values while the database holds none (:func:`mail_to_seed`), so the invitation
-  can be sent; a host and a sender address are required from one or the other;
+* ``mail.transport``, ``mail.smtp.*`` and ``mail.ses.*``: instance settings that
+  bootstrap fills in from the start-up values while the database holds no
+  transport (:func:`mail_to_seed`), so the invitation can be sent. One or the
+  other must give a transport: an SMTP host and a sender address, or
+  ``mail.transport`` ``ses_role`` with complete ``mail.ses`` settings (Amazon SES
+  through the sending role, :mod:`spark.mail.ses`);
 * ``bootstrap.bedrock.region``, ``name``, ``residency_regions`` and ``models``: an optional
   Amazon Bedrock connection that uses the task's IAM role, added once by bootstrap
   (:mod:`spark.bootstrap.connections`); a Region turns it on, and ``models`` (model ids,
@@ -42,6 +45,7 @@ from spark.identity import mail
 from spark.instance_settings import registry
 from spark.instance_settings.registry import SettingsError
 from spark.instance_settings.startup import StartupConfigError
+from spark.mail import ses
 
 __all__ = [
     "ADMIN_EMAIL",
@@ -94,7 +98,8 @@ DEFAULT_BEDROCK_NAME: Final = "Amazon Bedrock (task role)"
 
 DATABASE_URL: Final = "database.url"
 RETENTION: Final = "warden.audit.retention_days"
-#: The ``mail.smtp`` instance settings bootstrap may fill in (the password is a secret).
+#: The mail instance settings bootstrap may fill in (the SMTP password and the SES
+#: external id are secrets).
 MAIL_KEYS: Final = (
     mail.HOST,
     mail.PORT,
@@ -102,6 +107,13 @@ MAIL_KEYS: Final = (
     mail.SENDER_ADDRESS,
     mail.SENDER_NAME,
     mail.USERNAME,
+    mail.TRANSPORT,
+    ses.ROLE_ARN,
+    ses.REGION,
+    ses.SENDER_ADDRESS,
+    ses.SENDER_NAME,
+    ses.CONFIGURATION_SET,
+    ses.INSTANCE_ID,
 )
 _SECRET_PREFIX: Final = "secret://"
 _POSTGRES: Final = frozenset({"postgresql", "postgres"})
@@ -185,7 +197,7 @@ class BedrockSeed:
 class BootstrapSettings:
     administrator: Administrator
     logins: Logins | None
-    #: The ``mail.smtp`` values in force once bootstrap has run (stored, or seeded).
+    #: The mail values in force once bootstrap has run (stored, or seeded).
     mail: Mapping[str, Any] = field(default_factory=dict)
     #: The values bootstrap writes to the instance settings (empty when some are stored).
     mail_seed: Mapping[str, Any] = field(default_factory=dict)
@@ -377,11 +389,19 @@ def _startup_mail(settings: KonfigLike, problems: list[str]) -> dict[str, Any]:
     return values
 
 
+def _has_transport(values: Mapping[str, Any]) -> bool:
+    """Whether ``values`` choose a transport: the SES sending role, or an SMTP host."""
+    return values.get(mail.TRANSPORT) == ses.SES_ROLE or bool(
+        str(values.get(mail.HOST) or "").strip()
+    )
+
+
 def mail_to_seed(stored: Mapping[str, Any], startup: Mapping[str, Any]) -> dict[str, Any]:
-    """The start-up ``mail.smtp`` values to store: all of them while no host is stored, else none."""
-    if str(stored.get(mail.HOST) or "").strip():
-        return {}
-    if not str(startup.get(mail.HOST) or "").strip():
+    """The start-up mail values to store: all of them while no transport is stored, else none.
+
+    A transport is ``mail.transport`` ``ses_role`` or an SMTP host.
+    """
+    if _has_transport(stored) or not _has_transport(startup):
         return {}
     return dict(startup)
 
@@ -392,16 +412,23 @@ def _effective_mail(stored: Mapping[str, Any], seed: Mapping[str, Any]) -> dict[
 
 
 def _mail_problems(values: Mapping[str, Any], secrets: SecretReader, problems: list[str]) -> None:
-    if not str(values.get(mail.HOST) or "").strip():
+    if not _has_transport(values):
         problems.append(
-            f"{named(mail.HOST)} and {named(mail.SENDER_ADDRESS)} are not set (nor stored on the "
-            "instance settings page): the first administrator's invitation is sent by mail"
+            f"{named(mail.HOST)} and {named(mail.SENDER_ADDRESS)}, or {named(mail.TRANSPORT)} "
+            "ses_role with the mail.ses settings, are not set (nor stored on the instance "
+            "settings page): the first administrator's invitation is sent by mail"
         )
         return
     found = mail.settings_problem(values)
     if found is not None:
         key, reason = found
         problems.append(f"{named(key)}: {reason}")
+    if values.get(mail.TRANSPORT) == ses.SES_ROLE:
+        secret = registry.secret_name(ses.EXTERNAL_ID)
+        reason_found = ses.external_id_problem(secrets.get(secret) or "")
+        if reason_found is not None:
+            problems.append(f"{ses.EXTERNAL_ID} (the secret {secret!r}): {reason_found}")
+        return
     if str(values.get(mail.USERNAME) or "").strip():
         secret = registry.secret_name(mail.PASSWORD)
         if not secrets.get(secret):
@@ -421,6 +448,18 @@ def smtp_of(values: Mapping[str, Any], secrets: SecretReader) -> mail.SmtpSettin
         username=str(values.get(mail.USERNAME) or "").strip(),
         password=secrets.get(registry.secret_name(mail.PASSWORD)) or "",
     )
+
+
+def sender_of(
+    values: Mapping[str, Any], secrets: SecretReader, *, context: Any = None
+) -> mail.SmtpSender | mail.TransportSender:
+    """warden's sender for the invitation, through the transport the mail values choose.
+
+    ``context`` replaces the system's certificate authorities for SMTP (tests).
+    """
+    if values.get(mail.TRANSPORT) == ses.SES_ROLE:
+        return mail.TransportSender(ses.SesRoleTransport(ses.settings_from(values.get, secrets)))
+    return mail.SmtpSender(smtp_of(values, secrets), context=context)
 
 
 def _region_list(raw: Any) -> list[str] | None:

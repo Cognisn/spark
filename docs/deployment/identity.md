@@ -28,7 +28,8 @@ complete and valid, and its refusal lists every problem by both names, never a v
 | `bootstrap.database.web_url` | `SPARK__BOOTSTRAP__DATABASE__WEB_URL` | With [restricted roles](database.md#restricted-roles), with the next |
 | `bootstrap.database.worker_url` | `SPARK__BOOTSTRAP__DATABASE__WORKER_URL` | With restricted roles, with the previous |
 | `worker.audit_purge_database_url` | `SPARK__WORKER__AUDIT_PURGE_DATABASE_URL` | With restricted roles and an audit retention |
-| `mail.smtp.host`, `port`, `tls`, `sender_address`, `sender_name`, `username` | `SPARK__MAIL__SMTP__HOST` and so on | A host and a sender address, unless already stored ([Mail](#mail)) |
+| `mail.smtp.host`, `port`, `tls`, `sender_address`, `sender_name`, `username` | `SPARK__MAIL__SMTP__HOST` and so on | A host and a sender address, unless already stored or the next row applies ([Mail](#mail)) |
+| `mail.transport`, and `mail.ses.role_arn`, `region`, `sender_address`, `sender_name`, `configuration_set`, `instance_id` | `SPARK__MAIL__TRANSPORT`, `SPARK__MAIL__SES__ROLE_ARN` and so on | Instead of an SMTP host: `mail.transport` `ses_role` with the `mail.ses` settings ([Amazon SES through a sending role](#amazon-ses-through-a-sending-role)) |
 | `bootstrap.bedrock.region` | `SPARK__BOOTSTRAP__BEDROCK__REGION` | No: an AWS Region such as `ap-southeast-2`; set, bootstrap adds an Amazon Bedrock connection that uses the task role ([AWS](aws.md#bedrock-through-the-task-role)) |
 | `bootstrap.bedrock.name` | `SPARK__BOOTSTRAP__BEDROCK__NAME` | No: its display name (Amazon Bedrock (task role)) |
 | `bootstrap.bedrock.residency_regions` | `SPARK__BOOTSTRAP__BEDROCK__RESIDENCY_REGIONS` | No: comma-separated Regions it may process in, including its own, for the cross-Region inference profiles |
@@ -50,9 +51,9 @@ In one PostgreSQL advisory lock, so two copies started together agree:
    configured ([Database roles](database.md#restricted-roles));
 3. creates the instance identity in the secrets store: warden's signing key, the TOTP
    key and Spark's CSRF key ([Secrets](secrets.md#what-the-store-holds));
-4. stores the start-up `mail.smtp` values as the instance's mail settings, while the
-   database holds none (audited as `spark.settings.instance.changed` by
-   `spark-bootstrap`);
+4. stores the start-up mail values (`mail.transport`, `mail.smtp` and `mail.ses`) as the
+   instance's mail settings, while the database holds no transport (audited as
+   `spark.settings.instance.changed` by `spark-bootstrap`);
 5. invites the first administrator through warden, as "First Last", with the
    `administrator` role granted when they accept. warden sends the invitation by mail
    inside its own transaction, so if delivery fails nothing is written and bootstrap
@@ -490,11 +491,22 @@ For a Spark server:
 ## Mail
 
 warden sends invitations, resends, password reset links, signed-out reset requests and
-second factor notices by email once an SMTP server is set. Mail is set on
-**Administration > Mail** (`/admin/mail`). On a new server,
-bootstrap stores the `SPARK__MAIL__SMTP__...` start-up values there first, because the
-first administrator's invitation is sent by mail; after that, the page's values are the
-ones used and the start-up values are ignored:
+second factor notices by email once a mail transport is set, and Spark sends its own
+notices (a conversation or project shared or transferred, a project deleted) the same
+way. `mail.transport` chooses the transport:
+
+- `smtp` (the default): an SMTP server, below;
+- `ses_role`: Amazon SES, after assuming a sending role, with no mail credential stored
+  ([below](#amazon-ses-through-a-sending-role)).
+
+Mail is set on **Administration > Mail** (`/admin/mail`). On a new server, bootstrap
+stores the `SPARK__MAIL__...` start-up values there first, because the first
+administrator's invitation is sent by mail; after that, the page's values are the ones
+used and the start-up values are ignored. Each message is audited as `spark.mail.sent`
+with its kind, the transport and whether it was sent (with the reason when it was
+not), never an address, a subject or content.
+
+### SMTP
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -511,14 +523,95 @@ later, and each message must be delivered within 30 seconds. The page refuses pl
 text to any host that is not loopback, and a host without a sender address. Changes
 apply to the next message on every replica, without a restart.
 
-Press **Send test message** to send one to your own address. If it fails, the page
-says why (for example, the server refused the username or password) without echoing
-the credential or the server's reply. Each test is audited as `spark.mail.test_sent`.
+Press **Send test message** to send one to your own address, through the transport in
+force. If it fails, the page says why (for example, the server refused the username or
+password) without echoing the credential or the server's reply. Each test is audited as
+`spark.mail.test_sent`.
+
+### Amazon SES through a sending role
+
+With `mail.transport` set to `ses_role`, Spark stores no mail credential. Its own AWS
+credentials (on AWS, the task's IAM role) assume a sending role, which may be in
+another account, and send each message with the Amazon SES v2 `SendEmail` call in
+that role's account:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `mail.transport` | `smtp` | `ses_role` sends through Amazon SES |
+| `mail.ses.role_arn` | empty | The sending role, such as `arn:aws:iam::111122223333:role/example-spark-mail-sender` |
+| `mail.ses.region` | empty | The Region SES is used in, such as `ap-southeast-2`; STS is called at that Region's endpoint too |
+| `mail.ses.sender_address` | empty | The From address: a verified SES identity in the role's account, or an address in a verified domain |
+| `mail.ses.sender_name` | empty | The From name |
+| `mail.ses.configuration_set` | empty | An SES configuration set for every message, for event publishing; empty means none |
+| `mail.ses.instance_id` | empty | This instance's short name (letters, digits and `_+=,.@-`, at most 58). Spark's sessions with the role are named `spark-<instance_id>`, so CloudTrail in the role's account shows which instance sent a message |
+| `mail.ses.external_id` | | Optional. A secret, kept in the secrets store as `mail_ses_external_id`, passed to AssumeRole when the role's trust policy asks for an external id |
+
+The role's temporary credentials are kept in the process's memory only, for an hour,
+and the role is assumed again five minutes before they expire, or as soon as these
+settings change. Each message must be sent within 30 seconds. Every message is tagged
+in SES with its kind (`kind`, for example `invitation`). A failure gives a fixed reason
+(for example, the sending role could not be assumed, or the sender address is not set
+up in Amazon SES), never AWS's own message, an account id or an ARN.
+
+What the sending role must allow (in the account that holds the SES identity):
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "ses:SendEmail",
+      "Resource": [
+        "arn:aws:ses:ap-southeast-2:111122223333:identity/example.com",
+        "arn:aws:ses:ap-southeast-2:111122223333:configuration-set/example-system-mail"
+      ]
+    }
+  ]
+}
+```
+
+(The configuration set's ARN is needed only when `mail.ses.configuration_set` names one.)
+Its trust policy names the principals that may assume it, for example the instance's
+task role in another account, with the external id as a condition when one is used:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::444455556666:role/COG-SparkTask" },
+      "Action": "sts:AssumeRole",
+      "Condition": { "StringEquals": { "sts:ExternalId": "example-external-id" } }
+    }
+  ]
+}
+```
+
+What the instance's task role must allow:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": "arn:aws:iam::111122223333:role/example-spark-mail-sender"
+    }
+  ]
+}
+```
+
+On an instance whose provider manages these settings, they are shown as managed by
+the provider and cannot be changed on the page; **Send test message** still works.
 
 ### Without mail
 
-While `mail.smtp.host` is empty, nothing is sent and warden hands each link to
-Spark's link capture instead:
+While no transport is set (`mail.transport` is `smtp` and `mail.smtp.host` is empty),
+nothing is sent: Spark's own notices are dropped (audited as not configured) and warden
+hands each link to Spark's link capture instead:
 
 - an administrator who invites a user, resends an invitation or resets a password
   sees the link once, on screen, to pass on privately;
@@ -527,9 +620,10 @@ Spark's link capture instead:
 
 A server can run like this, but users cannot reset their own passwords.
 
-> Not run for this guide: delivery to a real mail server. Spark's tests deliver to a
-> local SMTP server over STARTTLS, implicit TLS and plain text, and the release's
-> live suite checks invitation mail through a mail catcher.
+> Not run for this guide: delivery to a real mail server or to Amazon SES. Spark's tests
+> deliver to a local SMTP server over STARTTLS, implicit TLS and plain text, and send
+> through the SES sending role against stubbed AWS responses; the release's live suite
+> checks invitation mail through a mail catcher.
 
 ## Connections, credits and usage
 

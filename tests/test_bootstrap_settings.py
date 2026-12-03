@@ -337,6 +337,95 @@ class TestMailPrecedence:
         assert "smtp-dev-only" not in repr(smtp)
 
 
+SES_ROLE_ARN = "arn:aws:iam::111122223333:role/example-spark-mail-sender"
+
+
+def _ses(**extra: Any) -> dict[str, Any]:
+    """Complete settings that send through Amazon SES's sending role, with no SMTP host."""
+    base = {
+        "bootstrap__admin__email": ADMIN,
+        "bootstrap__admin__first_name": "Ada",
+        "bootstrap__admin__last_name": "Example",
+        "mail__transport": "ses_role",
+        "mail__ses__role_arn": SES_ROLE_ARN,
+        "mail__ses__region": "ap-southeast-2",
+        "mail__ses__sender_address": "noreply@example.com",
+        "mail__ses__instance_id": "acme01",
+    }
+    base.update(extra)
+    return base
+
+
+class TestSesRoleMail:
+    def test_the_ses_role_needs_no_smtp_host_and_is_seeded(self) -> None:
+        found = _collect(_konfig(**_ses()))
+        assert found.mail_seed == {
+            "mail.transport": "ses_role",
+            "mail.ses.role_arn": SES_ROLE_ARN,
+            "mail.ses.region": "ap-southeast-2",
+            "mail.ses.sender_address": "noreply@example.com",
+            "mail.ses.instance_id": "acme01",
+        }
+        assert found.mail["mail.transport"] == "ses_role"
+        assert found.mail["mail.smtp.host"] == ""
+
+    def test_a_stored_ses_role_wins_and_nothing_is_seeded(self) -> None:
+        stored = {
+            "mail.transport": "ses_role",
+            "mail.ses.role_arn": SES_ROLE_ARN,
+            "mail.ses.region": "ap-southeast-4",
+            "mail.ses.sender_address": "spark@example.org",
+            "mail.ses.instance_id": "acme01",
+        }
+        found = _collect(_konfig(**_complete()), stored=stored)
+        assert found.mail_seed == {}
+        assert found.mail["mail.ses.region"] == "ap-southeast-4"
+
+    def test_a_stored_smtp_host_wins_over_a_start_up_ses_role(self) -> None:
+        stored = {
+            "mail.smtp.host": "relay.example.org",
+            "mail.smtp.sender_address": "a@example.org",
+        }
+        assert _collect(_konfig(**_ses()), stored=stored).mail_seed == {}
+
+    def test_an_incomplete_ses_role_is_refused_by_name(self) -> None:
+        problems = _problems(_konfig(**_ses(mail__ses__instance_id="")))
+        assert len(problems) == 1 and problems[0].startswith(bs.named("mail.ses.instance_id"))
+        problems = _problems(_konfig(**_ses(mail__ses__role_arn="not-an-arn")))
+        assert len(problems) == 1 and problems[0].startswith(bs.named("mail.ses.role_arn"))
+        assert "111122223333" not in problems[0]
+
+    def test_an_unknown_transport_is_refused(self) -> None:
+        problems = _problems(_konfig(**_ses(mail__transport="pigeon")))
+        assert f"{bs.named('mail.transport')} is not valid" in problems
+
+    def test_a_bad_external_id_secret_is_refused_without_its_value(self) -> None:
+        secrets = MemorySecrets({"mail_ses_external_id": "has space"})
+        problems = _problems(_konfig(**_ses()), secrets)
+        assert len(problems) == 1 and "mail_ses_external_id" in problems[0]
+        assert "has space" not in problems[0]
+        _collect(_konfig(**_ses()), MemorySecrets({"mail_ses_external_id": "external-dev-only"}))
+
+    def test_no_transport_at_all_is_refused(self) -> None:
+        settings = _konfig(
+            bootstrap__admin__email=ADMIN,
+            bootstrap__admin__first_name="Ada",
+            bootstrap__admin__last_name="Example",
+        )
+        [problem] = _problems(settings)
+        assert bs.named("mail.smtp.host") in problem and bs.named("mail.transport") in problem
+
+    def test_the_invitation_sender_follows_the_transport(self) -> None:
+        from spark.identity.mail import SmtpSender
+        from spark.mail.ses import SesRoleTransport
+
+        found = _collect(_konfig(**_ses()))
+        sender = bs.sender_of(found.mail, MemorySecrets())
+        assert isinstance(sender.transport, SesRoleTransport)
+        smtp = _collect(_konfig(**_complete()))
+        assert isinstance(bs.sender_of(smtp.mail, MemorySecrets()), SmtpSender)
+
+
 class TestWaitLimits:
     def test_defaults(self) -> None:
         assert bs.wait_limits(_konfig()) == (600.0, 5.0)
