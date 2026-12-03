@@ -78,6 +78,10 @@ A prompt waits for the user who sent the message, and only that user's pages cou
 
 Each page tells Spark whether it can be seen: with the message it sends, when it opens the conversation's live view, and whenever that changes (`POST /stream/presence`, behind CSRF, for a conversation the user may read; nothing is stored or audited). In a shared conversation another member's pages never count, even when they report. A page that cannot say whether it can be seen (one opened before this release, or one whose script fails) counts as seen while it is open, as before. A prompt that times out refuses that one call, as above.
 
+#### Notifications for a waiting prompt
+
+A person who is working in another application can ask the browser to tell them when a prompt is waiting. It is off until they choose it: the **Alerts** button in the conversation's toolbar asks the browser for notification permission when it is clicked, and never on load or because a prompt arrived. The choice is kept in that browser (local storage) and nowhere on the server. When it is on and the browser has allowed it, a prompt that arrives while the page is hidden shows one notification titled "Permission needed" whose text is the tool's name and nothing else: never the tool's arguments, results, or any conversation text, so a lock screen or shared display shows no more than the tab's own title does. Clicking it brings the page forward. It closes when the prompt is answered or ends (on any of the person's pages) and when the page is seen again. Prompts queued behind another do not each notify while one notification is showing. Only the sender's pages are offered a prompt, so only they notify, in a shared conversation as in any other. If the browser blocks notifications, or does not have them (or the page is not on a secure connection), the button says so and nothing else changes.
+
 ### Category-Based Approval
 
 Approving a tool with "Always Allow" also approves all tools in the same category:
