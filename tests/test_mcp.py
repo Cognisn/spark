@@ -209,5 +209,7 @@ class TestMCPManagerAsync:
     async def test_call_tool_server_not_connected(self) -> None:
         mgr = MCPManager()
         mgr.add_server(MCPServerConfig(name="srv"))
-        with pytest.raises(RuntimeError, match="not connected"):
-            await mgr.call_tool("tool", {}, server_name="srv")
+        result = await mgr.call_tool("tool", {}, server_name="srv")
+        assert result["isError"] is True
+        assert result["mcpStatus"] == {"server": "srv", "status": "failed"}
+        assert "not connected" in result["content"][0]["text"]
