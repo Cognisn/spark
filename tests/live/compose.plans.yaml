@@ -1,0 +1,114 @@
+# A managed SPARK instance and a local AWS stub for the live managed plans suite (test
+# only). Layered by tests/live/managed_plans.py over deploy/compose.yaml and
+# deploy/live/compose.live.yaml, with the stack's own env files. It adds a second,
+# separate instance to the stack: its own database (spark_managed, in the stack's
+# PostgreSQL), its own konfig store and files, its own web and worker, started with
+# bootstrap.bedrock.managed, the plans.* settings and a deployment lock on the mail
+# transport. The stack's own web, web2 and workers stay unmanaged, so the suite
+# compares the two.
+#
+# Every AWS call the managed instance makes (Secrets Manager, Bedrock, STS, SES v2)
+# goes to aws-stub through AWS_ENDPOINT_URL, with synthetic credentials: nothing
+# reaches AWS. PLANS_ENV_FILE (the managed settings, written into the sandbox by the
+# suite), PLANS_TOOLS (this folder), PLANS_WEB_PORT and PLANS_AWS_PORT come from the
+# suite's environment. Published ports bind to 127.0.0.1 inside the slot's block.
+
+x-managed-hardening: &managed-hardening
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
+x-managed: &managed
+  <<: *managed-hardening
+  image: ${SPARK_IMAGE}
+  # Its own settings only (not the stack's spark.env): a managed deployment configures
+  # SES and no SMTP server.
+  env_file:
+    - path: ${PLANS_ENV_FILE}
+      required: true
+  environment:
+    SPARK__MODE: server
+    SPARK__SECRETS__BACKEND: encrypted_file
+    SPARK__SECRETS__FILE_PATH: /var/lib/spark/data/spark/secrets.enc
+    SPARK__FILES__ROOT: /var/lib/spark-files
+    SSL_CERT_FILE: /etc/spark-live/ca-bundle.pem
+  volumes:
+    - managed-data:/var/lib/spark
+    - managed-files:/var/lib/spark-files
+    - spark-models:/var/cache/spark/huggingface
+    - ${LIVE_CERTS}:/etc/spark-live:ro
+    - ${LIVE_TOOLS}:/opt/spark-live:ro
+  network_mode: !reset null
+  restart: unless-stopped
+
+services:
+  aws-stub:
+    image: python:${LIVE_PYTHON_VERSION}
+    command: ["python", "-I", "/opt/plans/aws_stub.py"]
+    volumes:
+      - ${PLANS_TOOLS}:/opt/plans:ro
+    ports:
+      - "127.0.0.1:${PLANS_AWS_PORT}:4566"
+    restart: unless-stopped
+
+  # The managed instance's own database in the stack's PostgreSQL.
+  managed-db:
+    image: pgvector/pgvector:pg16
+    env_file:
+      - path: ${SPARK_ENV_FILE}
+        required: true
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        export PGPASSWORD="$$POSTGRES_PASSWORD";
+        psql -h postgres -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc
+        "SELECT 1 FROM pg_database WHERE datname = 'spark_managed'" | grep -q 1
+        || psql -h postgres -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+        -c "CREATE DATABASE spark_managed"
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  managed-migrate:
+    <<: *managed
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["spark migrate && spark bootstrap"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    restart: "no"
+    healthcheck:
+      disable: true
+    depends_on:
+      managed-db:
+        condition: service_completed_successfully
+      aws-stub:
+        condition: service_started
+
+  managed-web:
+    <<: *managed
+    command: ["web"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=2g
+    ports:
+      - "127.0.0.1:${PLANS_WEB_PORT}:8000"
+    depends_on:
+      managed-migrate:
+        condition: service_completed_successfully
+
+  managed-worker:
+    <<: *managed
+    command: ["worker"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=256m
+    healthcheck:
+      disable: true
+    depends_on:
+      managed-migrate:
+        condition: service_completed_successfully
+
+volumes:
+  managed-data:
+  managed-files:

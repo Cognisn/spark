@@ -30,6 +30,13 @@ SUITES: dict[str, str] = {
         "test/0.3.0-tables-buttons-verification: tables and buttons end to end with a synthetic "
         "KVASIR-shaped MCP server, every role and both modes (scopes 1 to 6)."
     ),
+    "managed-plans": (
+        "test/0.3.0-managed-plans-verification: a managed instance in the stack with a local "
+        "AWS stub (no AWS), plans, alerts, requests and the deployment lock (scope 1). The "
+        "month turning at midnight Sydney time and a switched-off alert staying silent are "
+        "proved in process on PostgreSQL with a set clock "
+        "(`tests/test_managed_plans_month_turn.py`)."
+    ),
 }
 
 RC1 = "tests/live/test_rc1.py::"
@@ -41,6 +48,7 @@ SKILLS = "tests/live/test_skills_live.py::"
 SCREENS = "tests/live/test_screens_live.py::"
 TABLES = "tests/live/test_tables_buttons_live.py::"
 TABLES_PERSONAL = "tests/live/test_tables_buttons_personal_live.py::"
+PLANS = "tests/live/test_managed_plans_live.py::"
 
 
 @dataclass(frozen=True)
@@ -616,6 +624,124 @@ CASES: tuple[Case, ...] = (
         "TB2, TB6, TB9, TB10",
         TABLES + "test_a_coding_table_and_reply_buttons_in_both_themes_at_desktop_and_phone_width",
         "The coding table and reply buttons in Chromium in both themes at desktop and phone width.",
+        "server",
+    ),
+    # -- managed plans (wave 49) -------------------------------------------------------
+    Case(
+        "MPV-1.01",
+        "managed-plans",
+        "scope 1",
+        "MP6, MP7, MP14",
+        PLANS + "test_the_worker_reads_the_documents_and_the_plan_view_shows_the_plan",
+        "The worker alone reads the synthetic shared and per-client documents; the plan view shows the plan and the locked month.",
+        "server",
+    ),
+    Case(
+        "MPV-1.02",
+        "managed-plans",
+        "scope 1",
+        "MP12, MP13",
+        PLANS + "test_the_deployment_lock_holds_on_every_settings_route_for_an_administrator",
+        "Every locked key refused (403) on every settings route for an administrator, audited; the mail test still goes through the SES sending role.",
+        "server",
+    ),
+    Case(
+        "MPV-1.03",
+        "managed-plans",
+        "scope 1",
+        "MP14",
+        PLANS + "test_the_managed_connection_is_locked_and_cannot_be_deleted",
+        "The managed connection refuses edits, regions and delete (409) and keeps its flag when bootstrap runs again.",
+        "server",
+    ),
+    Case(
+        "MPV-1.04",
+        "managed-plans",
+        "scope 1",
+        "MP4, MP5",
+        PLANS + "test_calls_are_priced_and_the_plan_view_is_right_to_the_cent",
+        "Two calls priced to the micro-unit against a hand-worked example, in the ledger and the plan view; a User cannot see the plan.",
+        "server",
+    ),
+    Case(
+        "MPV-1.05",
+        "managed-plans",
+        "scope 1",
+        "MP10",
+        PLANS + "test_the_alert_settings_are_set_from_the_plan_dialog_routes",
+        "The alert settings set and read back through the Plan dialog's routes (wave 48); a User is refused both.",
+        "server",
+    ),
+    Case(
+        "MPV-1.06",
+        "managed-plans",
+        "scope 1",
+        "MP10, Q141",
+        PLANS + "test_the_alerts_at_50_75_and_90_percent_go_out_once_each",
+        "The alerts at 50, 75 and 90% go to the administrators once each (strict xfail while the worker's plan watch fails, Q141).",
+        "server",
+    ),
+    Case(
+        "MPV-1.07",
+        "managed-plans",
+        "scope 1",
+        "MP9",
+        PLANS + "test_a_turn_started_at_99_percent_finishes_and_the_next_is_refused",
+        "A turn started at 99% finishes; the next is refused before any model call with the plan message, audited.",
+        "server",
+    ),
+    Case(
+        "MPV-1.08",
+        "managed-plans",
+        "scope 1",
+        "MP10, Q141",
+        PLANS + "test_the_100_percent_alert_goes_once_and_none_is_sent_twice",
+        "The 100% alert goes once and no threshold is sent twice (strict xfail, Q141).",
+        "server",
+    ),
+    Case(
+        "MPV-1.09",
+        "managed-plans",
+        "scope 1",
+        "MP11",
+        PLANS + "test_a_top_up_request_is_emailed_applied_in_the_document_and_cleared",
+        "A top-up request is emailed to the provider through SES, a second refused, the top-up read from the document and the plan open again.",
+        "server",
+    ),
+    Case(
+        "MPV-1.10",
+        "managed-plans",
+        "scope 1",
+        "MP11, Q141",
+        PLANS + "test_the_worker_marks_the_applied_request_and_tells_the_requester",
+        "The worker marks the request applied, tells the requester and audits it (strict xfail, Q141).",
+        "server",
+    ),
+    Case(
+        "MPV-1.11",
+        "managed-plans",
+        "scope 1",
+        "MP7",
+        PLANS + "test_a_malformed_document_keeps_the_last_good_copy",
+        "A malformed document is refused and audited; the last good copy stays in force and calls are still priced.",
+        "server",
+    ),
+    Case(
+        "MPV-1.12",
+        "managed-plans",
+        "scope 1",
+        "MP15",
+        PLANS + "test_bedrocks_refusal_shows_the_suspended_message",
+        "Bedrock's access refusal shows the suspended message, audited; access restored, calls work again.",
+        "server",
+    ),
+    Case(
+        "MPV-1.13",
+        "managed-plans",
+        "scope 1",
+        "MP3",
+        PLANS + "test_an_instance_without_the_managed_flag_is_unchanged",
+        "The stack's own instance, without the managed flag, is unchanged: no lock, no plan, no ledger row.",
         "server",
     ),
 )

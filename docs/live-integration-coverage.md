@@ -11,6 +11,7 @@ This page is generated from the registry in `tests/live/coverage.py` with `pytho
 - `live-provider`: test/0.3.0-live-e2e: one live chat through a real service (item 6).
 - `projects-charts`: test/0.3.0-projects-charts-verification: projects, charts, the panel and the built-in skills (scopes 1 to 5).
 - `tables-buttons`: test/0.3.0-tables-buttons-verification: tables and buttons end to end with a synthetic KVASIR-shaped MCP server, every role and both modes (scopes 1 to 6).
+- `managed-plans`: test/0.3.0-managed-plans-verification: a managed instance in the stack with a local AWS stub (no AWS), plans, alerts, requests and the deployment lock (scope 1). The month turning at midnight Sydney time and a switched-off alert staying silent are proved in process on PostgreSQL with a set clock (`tests/test_managed_plans_month_turn.py`).
 
 ## rc1
 
@@ -103,3 +104,21 @@ This page is generated from the registry in `tests/live/coverage.py` with `pytho
 | TBV-4.01 | scope 4 | TB2 to TB14 | personal | Personal mode: classes, the coding table, toggles, open, bulk, reply, the click note and the skill. | `test_tables_buttons_personal_live.py::test_personal_mode_codes_documents_from_a_table_and_offers_the_skill` |
 | TBV-5.01 | scope 5 | TB14 | server | The tables-and-buttons skill is offered and loads, switched off for everyone and on again. | `test_tables_buttons_live.py::test_the_skill_is_offered_switched_off_by_an_administrator_and_on_again` |
 | TBV-6.01 | scope 6 | TB2, TB6, TB9, TB10 | server | The coding table and reply buttons in Chromium in both themes at desktop and phone width. | `test_tables_buttons_live.py::test_a_coding_table_and_reply_buttons_in_both_themes_at_desktop_and_phone_width` |
+
+## managed-plans
+
+| Case | Scope | Rulings | Mode | Proves | Test |
+|---|---|---|---|---|---|
+| MPV-1.01 | scope 1 | MP6, MP7, MP14 | server | The worker alone reads the synthetic shared and per-client documents; the plan view shows the plan and the locked month. | `test_managed_plans_live.py::test_the_worker_reads_the_documents_and_the_plan_view_shows_the_plan` |
+| MPV-1.02 | scope 1 | MP12, MP13 | server | Every locked key refused (403) on every settings route for an administrator, audited; the mail test still goes through the SES sending role. | `test_managed_plans_live.py::test_the_deployment_lock_holds_on_every_settings_route_for_an_administrator` |
+| MPV-1.03 | scope 1 | MP14 | server | The managed connection refuses edits, regions and delete (409) and keeps its flag when bootstrap runs again. | `test_managed_plans_live.py::test_the_managed_connection_is_locked_and_cannot_be_deleted` |
+| MPV-1.04 | scope 1 | MP4, MP5 | server | Two calls priced to the micro-unit against a hand-worked example, in the ledger and the plan view; a User cannot see the plan. | `test_managed_plans_live.py::test_calls_are_priced_and_the_plan_view_is_right_to_the_cent` |
+| MPV-1.05 | scope 1 | MP10 | server | The alert settings set and read back through the Plan dialog's routes (wave 48); a User is refused both. | `test_managed_plans_live.py::test_the_alert_settings_are_set_from_the_plan_dialog_routes` |
+| MPV-1.06 | scope 1 | MP10, Q141 | server | The alerts at 50, 75 and 90% go to the administrators once each (strict xfail while the worker's plan watch fails, Q141). | `test_managed_plans_live.py::test_the_alerts_at_50_75_and_90_percent_go_out_once_each` |
+| MPV-1.07 | scope 1 | MP9 | server | A turn started at 99% finishes; the next is refused before any model call with the plan message, audited. | `test_managed_plans_live.py::test_a_turn_started_at_99_percent_finishes_and_the_next_is_refused` |
+| MPV-1.08 | scope 1 | MP10, Q141 | server | The 100% alert goes once and no threshold is sent twice (strict xfail, Q141). | `test_managed_plans_live.py::test_the_100_percent_alert_goes_once_and_none_is_sent_twice` |
+| MPV-1.09 | scope 1 | MP11 | server | A top-up request is emailed to the provider through SES, a second refused, the top-up read from the document and the plan open again. | `test_managed_plans_live.py::test_a_top_up_request_is_emailed_applied_in_the_document_and_cleared` |
+| MPV-1.10 | scope 1 | MP11, Q141 | server | The worker marks the request applied, tells the requester and audits it (strict xfail, Q141). | `test_managed_plans_live.py::test_the_worker_marks_the_applied_request_and_tells_the_requester` |
+| MPV-1.11 | scope 1 | MP7 | server | A malformed document is refused and audited; the last good copy stays in force and calls are still priced. | `test_managed_plans_live.py::test_a_malformed_document_keeps_the_last_good_copy` |
+| MPV-1.12 | scope 1 | MP15 | server | Bedrock's access refusal shows the suspended message, audited; access restored, calls work again. | `test_managed_plans_live.py::test_bedrocks_refusal_shows_the_suspended_message` |
+| MPV-1.13 | scope 1 | MP3 | server | The stack's own instance, without the managed flag, is unchanged: no lock, no plan, no ledger row. | `test_managed_plans_live.py::test_an_instance_without_the_managed_flag_is_unchanged` |
