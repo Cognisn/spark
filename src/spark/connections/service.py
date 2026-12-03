@@ -19,6 +19,17 @@ made, so conduit's ``model_call_finished`` event becomes a usage record for the
 right user, connection, model and task. conduit's refusals (an undeclared model,
 a model outside the connection's residency policy, an output budget above the
 model's limit) surface as :class:`ModelRefused` carrying conduit's reason.
+
+On the deployment's managed connection (MP14, MP15) a rejected call may mean the
+provider has suspended the account's access to Amazon Bedrock (its AWS Budgets
+action denies the task role). conduit reports every rejection alike, without the
+AWS error code, so the service asks Bedrock once more with an empty request
+(:func:`access_denied`): IAM refuses a denied role before it looks at the request,
+so ``AccessDeniedException`` means suspended, while a usable role gets a validation
+error and nothing is billed. The answer is kept for five minutes. A suspended
+connection raises :class:`ProviderSuspended`, and the plan meter is told
+(:func:`spark.usage.plan.suspended`: the plan documents are read soon, and it is
+audited). Other connections and other failures are unchanged.
 """
 
 from __future__ import annotations
@@ -28,6 +39,7 @@ import binascii
 import hashlib
 import logging
 import re
+import threading
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -66,6 +78,8 @@ from spark.core.reasoning import block_reasoning
 __all__ = [
     "ConnectionService",
     "ModelCallFailed",
+    "ProviderSuspended",
+    "access_denied",
     "ModelRefused",
     "ModelUnavailable",
     "ServiceHost",
@@ -107,6 +121,59 @@ class ModelCallFailed(RuntimeError):
             ProviderFailure.PROTOCOL: "the model provider's response was malformed",
         }
         super().__init__(reasons.get(failure, f"the model call failed ({failure.value})"))
+
+
+class ProviderSuspended(ModelCallFailed):
+    """The provider has suspended the managed connection (Bedrock denies its role, MP15)."""
+
+    def __init__(self, connection_name: str) -> None:
+        super().__init__(ProviderFailure.REJECTED)
+        self.args = (
+            f"{connection_name} has been suspended by your provider. "
+            "Ask your administrator to contact your provider.",
+        )
+
+    def __str__(self) -> str:
+        return str(self.args[0])
+
+
+#: How long a probe's answer is kept, per connection and model.
+PROBE_SECONDS: Final = 300.0
+_probe_lock = threading.Lock()
+_probed: dict[tuple[str, str], tuple[float, bool]] = {}
+
+
+def _bedrock_runtime(region: str) -> Any:
+    import boto3
+
+    return boto3.client("bedrock-runtime", region_name=region or None)
+
+
+#: Builds the Bedrock runtime client a probe uses (the task role's credentials).
+probe_client: Callable[[str], Any] = _bedrock_runtime
+
+
+def access_denied(region: str, model_id: str) -> bool:
+    """Whether Bedrock refuses the role outright for ``model_id`` in ``region``.
+
+    One request with an empty body: a denied role gets ``AccessDeniedException``
+    before the request is read; an allowed one gets a validation error, unbilled.
+    """
+    try:
+        probe_client(region).invoke_model(
+            modelId=model_id, body=b"{}", contentType="application/json", accept="application/json"
+        )
+    except Exception as exc:  # noqa: BLE001 - only the error code matters
+        response = getattr(exc, "response", None)
+        code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
+        return code == "AccessDeniedException"
+    return False
+
+
+def forget_probes() -> None:
+    """Drop every kept probe answer (tests)."""
+    with _probe_lock:
+        _probed.clear()
 
 
 class ServiceHost(Protocol):
@@ -555,12 +622,40 @@ class ConnectionService:
                         )
                         time.sleep(_RETRY_DELAY_S * attempt)
                         continue
+                    if error.failure is ProviderFailure.REJECTED and self._suspended():
+                        raise ProviderSuspended(self.get_provider_name()) from None
                     raise ModelCallFailed(error.failure) from None
                 except ConfigurationError as refused:
                     raise ModelRefused(str(refused)) from None
         finally:
             if usage is not None and correlation is not None:
                 usage.release(correlation)
+
+    def _suspended(self) -> bool:
+        """Whether this rejected call means the provider suspended the managed connection."""
+        find = getattr(self._host, "connection", None)
+        connection = find(self._ref.connection_id) if callable(find) else None
+        if connection is None or not getattr(connection, "managed", False):
+            return False
+        key = (self._ref.connection_id, self._ref.model_id)
+        now = time.monotonic()
+        with _probe_lock:
+            kept = _probed.get(key)
+        if kept is not None and now - kept[0] < PROBE_SECONDS:
+            denied = kept[1]
+        else:
+            denied = access_denied(str(connection.region or ""), self._ref.model_id)
+            with _probe_lock:
+                _probed[key] = (now, denied)
+        if denied:
+            from spark.usage import plan
+
+            logger.warning(
+                "Amazon Bedrock refused the managed connection %s: suspended by the provider",
+                self._ref.connection_id,
+            )
+            plan.suspended(self._ref.connection_id, self._ref.model_id)
+        return denied
 
     def _stream(
         self,

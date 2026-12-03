@@ -9,6 +9,9 @@ both documents through one :class:`~spark.plans.reader.PlanReader`:
   (:meth:`spark.plans.service.Plans.refresh_soon`; a pending request or the plan at
   100%), until the flag's end passes, when it is cleared.
 
+Each read checks that every enabled model of the managed connection has a price
+(:func:`spark.usage.plan.enabled_models`, read on the tick's database).
+
 Web replicas never read Secrets Manager: they read the last good copies from the
 database. Only one worker is active at a time (the worker's advisory lock), so one
 process refreshes for the whole deployment.
@@ -17,7 +20,7 @@ process refreshes for the whole deployment.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Iterable
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
@@ -47,6 +50,23 @@ def _parse(value: str | None) -> datetime | None:
         return None
 
 
+#: The enabled models of the managed connection, with its Region, on a database.
+ModelsOn = Callable[[Executor], Awaitable[Iterable[tuple[str, str]]]]
+
+
+class _BoundModels:
+    """The reader's enabled-models callable, asking on the database of the current tick."""
+
+    def __init__(self, models_on: ModelsOn) -> None:
+        self._models_on = models_on
+        self.db: Executor | None = None
+
+    async def __call__(self) -> Iterable[tuple[str, str]]:
+        if self.db is None:
+            return ()
+        return await self._models_on(self.db)
+
+
 class PlansRefresh:
     """The worker duty: read the documents when they are due."""
 
@@ -57,8 +77,10 @@ class PlansRefresh:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         daily: timedelta = DAILY,
         soon: timedelta = SOON,
+        models: _BoundModels | None = None,
     ) -> None:
         self._reader = reader
+        self._models = models
         self._clock = clock
         self._daily = daily
         self._soon = soon
@@ -89,12 +111,22 @@ class PlansRefresh:
         if not await self.due(db):
             return False
         self._started = True
+        if self._models is not None:
+            self._models.db = db
         await self._reader.refresh(db)
         return True
 
 
-def register(settings: Any, *, source: SecretSource | None = None) -> bool:
+def register(
+    settings: Any,
+    *,
+    source: SecretSource | None = None,
+    enabled_models: ModelsOn | None = None,
+) -> bool:
     """Register the refresh on the worker when the plan settings are set (idempotent).
+
+    ``enabled_models`` (the managed connection's, :func:`spark.usage.plan.enabled_models`,
+    by default) is what every read must find a price for.
 
     Incomplete or invalid settings are logged (naming the key, never a value) and
     nothing is registered.
@@ -108,6 +140,11 @@ def register(settings: Any, *, source: SecretSource | None = None) -> bool:
         return False
     if JOB_NAME in {job.name for job in worker.registered_periodic()}:
         return True
-    reader = PlanReader(plan, source=source)
-    worker.register_periodic(JOB_NAME, TICK_SECONDS, PlansRefresh(reader))
+    if enabled_models is None:
+        from spark.usage.plan import enabled_models as managed_models
+
+        enabled_models = managed_models
+    models = _BoundModels(enabled_models)
+    reader = PlanReader(plan, source=source, enabled_models=models)
+    worker.register_periodic(JOB_NAME, TICK_SECONDS, PlansRefresh(reader, models=models))
     return True

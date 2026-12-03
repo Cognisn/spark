@@ -103,6 +103,7 @@ __all__ = [
     "submit",
     "PLANS_PRICE_MISSING",
     "PLANS_READ_FAILED",
+    "PLANS_SUSPENDED",
     "USAGE_REFUSED",
     "USAGE_VIEWED",
     "USAGE_BUDGET_CHANGED",
@@ -190,6 +191,10 @@ BUTTON_REPLY_CHOSEN: Final = "spark.buttons.reply_chosen"
 # Managed Bedrock plans (spark.plans): a plan document refused, a call with no price.
 PLANS_READ_FAILED: Final = "spark.plans.read_failed"
 PLANS_PRICE_MISSING: Final = "spark.plans.price_missing"
+# begin feat/0.3.0-managed-plan-meter: Amazon Bedrock refused the managed connection
+# because the provider suspended it (MP15).
+PLANS_SUSPENDED: Final = "spark.plans.suspended"
+# end feat/0.3.0-managed-plan-meter
 
 
 @dataclass(frozen=True, slots=True)
@@ -330,6 +335,11 @@ ACTIONS: Final[Mapping[str, ActionDef]] = {
     PLANS_PRICE_MISSING: ActionDef(
         Severity.WARNING, "a managed plan call had no price for {resource_id}"
     ),
+    # begin feat/0.3.0-managed-plan-meter
+    PLANS_SUSPENDED: ActionDef(
+        Severity.WARNING, "the managed connection {resource_id} was suspended by the provider"
+    ),
+    # end feat/0.3.0-managed-plan-meter
 }
 
 

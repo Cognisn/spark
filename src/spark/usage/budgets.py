@@ -26,22 +26,34 @@ turns started beside it) takes the user past the allowance.
 id) resolved through the process's connection runtime. Without either,
 :func:`status_for` answers the user's most used metered connection (the standing a
 page shows after a turn) and :func:`check` refuses nothing.
+
+On a Cognisn-hosted instance the deployment's managed connection also has a plan
+(MP9, :mod:`spark.usage.plan`): before the credit check, :func:`check` refuses a new
+request on that connection with :class:`PlanExhausted` once the plan month (the
+calendar month in Australia/Sydney) has used the plan and its top-ups, or while the
+plan documents have not been read (fail closed). Every other connection is never
+stopped by the plan, and credit allowances are unchanged.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from spark.database import usage
 from spark.db.bridge import SyncDatabase
 from spark.db.engine import Executor
 
+if TYPE_CHECKING:
+    from spark.usage.plan import PlanStanding
+
 __all__ = [
     "BudgetExceeded",
+    "PlanExhausted",
     "BudgetState",
     "BudgetStatus",
     "check",
@@ -50,6 +62,8 @@ __all__ = [
     "standings",
     "status_for",
 ]
+
+logger = logging.getLogger(__name__)
 
 BudgetState = Literal["unlimited", "ok", "warning", "exceeded"]
 
@@ -173,9 +187,18 @@ class BudgetStatus:
 class BudgetExceeded(Exception):
     """A new request refused because its user has used their allowance on its connection."""
 
-    def __init__(self, status: BudgetStatus) -> None:
+    def __init__(self, status: BudgetStatus | PlanStanding) -> None:
         super().__init__(status.refusal_message())
         self.status = status
+
+
+class PlanExhausted(BudgetExceeded):
+    """A new request on the managed connection refused: the plan month is used up, or the
+    plan documents have not been read yet (fail closed). ``status`` is the plan's standing."""
+
+    def __init__(self, standing: PlanStanding) -> None:
+        super().__init__(standing)
+        self.standing = standing
 
 
 def connection_of(model: str | None, service: object = None) -> str | None:
@@ -301,6 +324,37 @@ async def status_for(
     return max(found, key=lambda s: (_RANK[s.state], s.percent or 0.0))
 
 
+def _check_plan(db: SyncDatabase, user_guid: str, connection_id: str, now: datetime | None) -> None:
+    """Refuse a new request on the managed connection when its plan stops it (MP9)."""
+    from spark.usage import plan
+
+    standing = db.call(plan.standing, connection_id, now=now)
+    if standing is None or not standing.exhausted:
+        return
+    from spark.identity import audit
+
+    audit.submit(
+        audit.USAGE_REFUSED,
+        "failure",
+        user_guid=user_guid,
+        resource_type="plan",
+        resource_id=standing.month,
+        details={
+            "connection_id": connection_id,
+            "plan_month": standing.month,
+            "available": standing.available,
+            "used": str(standing.used),
+            "total": str(standing.total),
+            "currency": standing.currency,
+        },
+    )
+    try:
+        db.call(plan.refresh_soon, "plan at 100%" if standing.available else "plan unavailable")
+    except Exception:  # noqa: BLE001 - the refusal stands even if the flag is not written
+        logger.warning("Could not ask for the managed plan to be read soon", exc_info=True)
+    raise PlanExhausted(standing)
+
+
 def check(
     db: SyncDatabase,
     user_guid: str,
@@ -319,6 +373,8 @@ def check(
     """
     if connection_id is None and model:
         connection_id = connection_of(model)
+    if connection_id is not None and _server():
+        _check_plan(db, user_guid, connection_id, now)
     status = db.call(status_for, user_guid, roles, now=now, connection_id=connection_id)
     if connection_id is not None and status.state == "exceeded":
         from spark.identity import audit

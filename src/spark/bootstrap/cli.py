@@ -41,6 +41,8 @@ _BEDROCK = {
     "created": "bedrock connection: aws-bedrock added (task role credentials)",
     "exists": "bedrock connection: aws-bedrock already exists, left unchanged",
     "declined": "bedrock connection: aws-bedrock was deleted by an administrator, not added again",
+    "managed": "bedrock connection: aws-bedrock made to match the managed deployment",
+    "unmanaged": "bedrock connection: aws-bedrock is no longer managed, left otherwise unchanged",
 }
 
 

@@ -87,6 +87,11 @@ SAMPLE_TURN: Final[Mapping[str, int]] = {
 
 NOT_STARTED = "The model connections have not started yet. Try again in a moment."
 
+#: What a refused change to the deployment's managed connection says (MP14).
+MANAGED = "This connection is managed by your provider."
+#: What of a managed connection only the deployment changes; the page shows them read only.
+LOCKED_FIELDS: Final = ("service", "credentials", "region", "residency", "processing")
+
 
 def _server() -> bool:
     from spark import mode
@@ -697,6 +702,17 @@ def _not_found() -> JSONResponse:
     return _error("No such connection.", 404)
 
 
+def _managed_refusal() -> JSONResponse:
+    return _error(MANAGED, 409, managed=True)
+
+
+def _managed_view(connection: Connection) -> dict[str, Any]:
+    return {
+        "managed": connection.managed,
+        "locked_fields": list(LOCKED_FIELDS) if connection.managed else [],
+    }
+
+
 # -- Pages ----------------------------------------------------------------------------
 
 
@@ -765,6 +781,7 @@ async def _summary(
         "failure": failures.get(connection.id),
         "enabled_models": enabled_models,
         "discovery": record.as_dict() if record is not None else None,
+        **_managed_view(connection),
     }
     if _server():
         db = database(request)
@@ -805,6 +822,7 @@ async def get_connection(connection_id: str, request: Request) -> JSONResponse:
             "secrets": secrets,
             "residency": residency_record(connection.residency),
             "default_residency": residency_record(default_residency(connection.settings)),
+            **_managed_view(connection),
         }
     )
 
@@ -914,7 +932,10 @@ async def _save(request: Request, existing: Connection | None) -> JSONResponse:
         # conduit's refusal names fields and kinds, never a value.
         return _error(str(refused))
     await _write_secrets(request, connection_id, to_write)
-    await store.save_connection(connection)
+    try:
+        await store.save_connection(connection)
+    except repo.ManagedConnectionLocked:
+        return _managed_refusal()
     if existing is not None:
         await _drop_secrets(request, _references(existing.settings) - _references(settings))
     await _audit(
@@ -941,13 +962,22 @@ async def update_connection(connection_id: str, request: Request) -> JSONRespons
     existing = await _connection_or_404(request, connection_id)
     if existing is None:
         return _not_found()
+    if existing.managed:
+        return _managed_refusal()
     return await _save(request, existing)
 
 
-async def _replace(request: Request, before: Connection, after: Connection, change: str) -> None:
-    await _store(request).save_connection(after)
+async def _replace(
+    request: Request, before: Connection, after: Connection, change: str
+) -> JSONResponse | None:
+    """Store ``after``; a refusal (409) when it would change what the deployment owns."""
+    try:
+        await _store(request).save_connection(after)
+    except repo.ManagedConnectionLocked:
+        return _managed_refusal()
     await _audit(request, after.id, change, fields=_changed_fields(before, after))
     await _refresh(request)
+    return None
 
 
 @router.post(API + "/{connection_id}/enabled")
@@ -958,8 +988,8 @@ async def set_enabled(connection_id: str, request: Request) -> JSONResponse:
         return _not_found()
     enabled = bool((await _body(request)).get("enabled"))
     after = Connection(existing.id, existing.name, existing.settings, existing.residency, enabled)
-    await _replace(request, existing, after, "enabled" if enabled else "disabled")
-    return JSONResponse({"id": connection_id, "enabled": enabled})
+    refused = await _replace(request, existing, after, "enabled" if enabled else "disabled")
+    return refused or JSONResponse({"id": connection_id, "enabled": enabled})
 
 
 @router.post(API + "/{connection_id}/rename")
@@ -972,8 +1002,8 @@ async def rename_connection(connection_id: str, request: Request) -> JSONRespons
     if not name or len(name) > 128:
         return _error("A connection name is 1 to 128 characters.")
     after = Connection(existing.id, name, existing.settings, existing.residency, existing.enabled)
-    await _replace(request, existing, after, "renamed")
-    return JSONResponse({"id": connection_id, "name": name})
+    refused = await _replace(request, existing, after, "renamed")
+    return refused or JSONResponse({"id": connection_id, "name": name})
 
 
 @router.get(API + "/{connection_id}/regions")
@@ -1008,6 +1038,8 @@ async def set_regions(connection_id: str, request: Request) -> JSONResponse:
     existing = await _connection_or_404(request, connection_id)
     if existing is None:
         return _not_found()
+    if existing.managed:
+        return _managed_refusal()
     data = await _body(request)
     choice = data.get("choice")
     if choice is not None and not isinstance(choice, Mapping):
@@ -1021,8 +1053,8 @@ async def set_regions(connection_id: str, request: Request) -> JSONResponse:
     except ConnectionInvalid as refused:
         # conduit's refusal names fields and kinds, never a value.
         return _error(str(refused))
-    await _replace(request, existing, after, "regions")
-    return JSONResponse({"id": connection_id, "choice": regions.current(settings)})
+    refused = await _replace(request, existing, after, "regions")
+    return refused or JSONResponse({"id": connection_id, "choice": regions.current(settings)})
 
 
 async def _actions_using(request: Request, connection_id: str) -> list[dict[str, Any]]:
@@ -1049,6 +1081,8 @@ async def delete_connection(connection_id: str, request: Request) -> JSONRespons
     existing = await _connection_or_404(request, connection_id)
     if existing is None:
         return _not_found()
+    if existing.managed:
+        return _managed_refusal()
     using = await _actions_using(request, connection_id)
     if using:
         names = ", ".join(a["name"] for a in using)
@@ -1058,7 +1092,10 @@ async def delete_connection(connection_id: str, request: Request) -> JSONRespons
             409,
             actions=using,
         )
-    await _store(request).delete_connection(connection_id)
+    try:
+        await _store(request).delete_connection(connection_id)
+    except repo.ManagedConnectionLocked:
+        return _managed_refusal()
     await _drop_secrets(request, _references(existing.settings))
     discovery.RESULTS.forget(connection_id)
     await _audit(request, connection_id, "deleted")
@@ -1271,6 +1308,21 @@ async def get_metering(connection_id: str, request: Request) -> JSONResponse:
     if await _connection_or_404(request, connection_id) is None:
         return _not_found()
     return JSONResponse(_metering_dict(await repo.get_metering(database(request), connection_id)))
+
+
+@router.get(API + "/{connection_id}/plan")
+async def get_plan(connection_id: str, request: Request) -> JSONResponse:
+    """The managed connection's plan this month (MP9): the plan and its top-ups, what has
+    been used and is left, the reset in Sydney time, when the month's rates were locked
+    and the last reads of the plan documents. 404 for any other connection."""
+    if not _server():
+        return _not_found()
+    from spark.usage import plan
+
+    view = await plan.plan_view(database(request), connection_id)
+    if view is None:
+        return _not_found()
+    return JSONResponse(view)
 
 
 @router.put(API + "/{connection_id}/metering")

@@ -30,6 +30,15 @@ service does not list, or the residency policy refuses, stays stored and is not 
 and the Models dialog shows it with the reason. The rows are written with the connection
 and the marker in one transaction, so a deployment is never left half curated.
 
+``bootstrap.bedrock.managed`` (MP14) makes the deployment own the connection instead:
+every run makes it match the seed. The connection is created if it is missing (even
+when an administrator deleted it earlier), its settings and residency are set from the
+seed and it is marked managed, so its credentials, Region, residency and processing
+are locked for everyone and it cannot be deleted; its name, enabled state, models,
+metering and assignments stay with client administrators. A run without ``managed``
+clears the flag and leaves the connection as it is. Cognisn's default metering is
+then set once from the plan rates (:mod:`spark.bootstrap.metering`).
+
 The connection is built and validated by :mod:`spark.connections.model`, saved through
 :class:`spark.connections.store.DatabaseConnectionStore`, and audited as the Connections
 page audits a created connection (names and kinds only), attributed to bootstrap.
@@ -68,8 +77,9 @@ CONNECTION_ID: Final = "aws-bedrock"
 MARKER: Final = BOOTSTRAP_BEDROCK_MARKER
 
 #: ``created`` (added now), ``exists`` (one was there, left alone), ``declined`` (an
-#: administrator deleted it earlier, not added again).
-Result = Literal["created", "exists", "declined"]
+#: administrator deleted it earlier, not added again), ``managed`` (an existing one made
+#: to match a managed seed), ``unmanaged`` (the managed flag cleared).
+Result = Literal["created", "exists", "declined", "managed", "unmanaged"]
 
 _MARKER_UPSERT = upsert("instance_settings", ["key", "value", "updated_at", "updated_by"], ["key"])
 
@@ -104,7 +114,7 @@ def build(seed: BedrockSeed) -> Connection:
             ),
             regions=frozenset(seed.residency_regions),
         )
-    return Connection(CONNECTION_ID, seed.name, settings, residency, True)
+    return Connection(CONNECTION_ID, seed.name, settings, residency, True, managed=seed.managed)
 
 
 def _fields(settings: Mapping[str, Any], path: str = "") -> list[str]:
@@ -115,34 +125,114 @@ def _fields(settings: Mapping[str, Any], path: str = "") -> list[str]:
     return names
 
 
+def _flat(settings: Mapping[str, Any], path: str = "") -> dict[str, Any]:
+    found: dict[str, Any] = {}
+    for key, value in settings.items():
+        dotted = f"{path}.{key}" if path else str(key)
+        if isinstance(value, Mapping):
+            found.update(_flat(value, dotted))
+        else:
+            found[dotted] = json.dumps(value, sort_keys=True, default=str)
+    return found
+
+
 async def _mark(database: Database, actor: str) -> None:
     await database.execute(
         _MARKER_UPSERT, (MARKER, json.dumps(True), datetime.now(UTC).isoformat(), actor)
     )
 
 
-async def seed_bedrock(database: Database, seed: BedrockSeed, *, actor: str) -> Result:
-    """Add the Bedrock connection unless it exists or an administrator removed it.
+async def _manage(
+    database: Database, existing: Connection, seed: BedrockSeed, *, actor: str
+) -> Result:
+    """Make an existing connection match a managed seed (or clear the flag); audited."""
+    from spark.identity import audit
+
+    if seed.managed:
+        wanted = build(seed)
+        after = Connection(
+            existing.id,
+            existing.name,
+            wanted.settings,
+            wanted.residency,
+            existing.enabled,
+            managed=True,
+        )
+        registry = ProviderRegistry(secrets=_NoSecrets(), factories=production_factories())
+        validate(after, registry)
+    else:
+        after = Connection(
+            existing.id,
+            existing.name,
+            existing.settings,
+            existing.residency,
+            existing.enabled,
+            managed=False,
+        )
+    if after.fingerprint() == existing.fingerprint() and after.managed == existing.managed:
+        return "exists"
+    before_flat, after_flat = _flat(existing.settings), _flat(after.settings)
+    changed = sorted(
+        k for k in before_flat.keys() | after_flat.keys() if before_flat.get(k) != after_flat.get(k)
+    )
+    if existing.residency != after.residency:
+        changed.append("residency")
+    if existing.managed != after.managed:
+        changed.append("managed")
+    await DatabaseConnectionStore(database).save_connection(after, deployment=True)
+    change: Result = "managed" if seed.managed else "unmanaged"
+    await audit.emit(
+        audit.SETTING_CHANGED,
+        actor=actor,
+        resource_type="connection",
+        resource_id=existing.id,
+        details={"connection_id": existing.id, "change": change, "fields": changed},
+    )
+    return change
+
+
+async def seed_bedrock(
+    database: Database,
+    seed: BedrockSeed,
+    *,
+    actor: str,
+    plan_source: Any = None,
+) -> Result:
+    """Add the Bedrock connection unless it exists or an administrator removed it; with a
+    managed seed, make it the deployment's (see the module).
 
     Raises :class:`spark.connections.model.ConnectionInvalid` if conduit refuses the
-    settings (nothing is written then).
+    settings (nothing is written then). ``plan_source`` replaces Secrets Manager for the
+    default metering (tests).
     """
+    result = await _seed(database, seed, actor=actor)
+    if seed.managed and result != "declined":
+        from spark.bootstrap.metering import apply_default_metering
+
+        await apply_default_metering(database, CONNECTION_ID, seed, source=plan_source)
+    return result
+
+
+async def _seed(database: Database, seed: BedrockSeed, *, actor: str) -> Result:
     from spark.identity import audit
 
     store = DatabaseConnectionStore(database)
     marked = await database.fetch_value("SELECT 1 FROM instance_settings WHERE key = ?", (MARKER,))
-    if await store.get_connection(CONNECTION_ID) is not None:
+    existing = await store.get_connection(CONNECTION_ID)
+    if existing is not None:
         if marked is None:
             await _mark(database, actor)
+        if seed.managed or existing.managed:
+            return await _manage(database, existing, seed, actor=actor)
         return "exists"
-    if marked is not None:
+    if marked is not None and not seed.managed:
         return "declined"
     connection = build(seed)
     registry = ProviderRegistry(secrets=_NoSecrets(), factories=production_factories())
     validate(connection, registry)
     async with database.transaction() as conn:
         unit = DatabaseConnectionStore(conn)
-        await unit.save_connection(connection)
+        await unit.save_connection(connection, deployment=True)
         for model_id in seed.models or ():
             await unit.save_model(ConnectionModel(connection.id, model_id))
         await conn.execute(
@@ -155,6 +245,8 @@ async def seed_bedrock(database: Database, seed: BedrockSeed, *, actor: str) -> 
     }
     if seed.models is not None:
         details["models"] = list(seed.models)
+    if seed.managed:
+        details["managed"] = True
     await audit.emit(
         audit.SETTING_CHANGED,
         actor=actor,

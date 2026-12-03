@@ -184,7 +184,9 @@ class Connection:
     """One named connection: its conduit settings and residency policy.
 
     ``settings`` is the conduit provider settings mapping for the connection's kind,
-    ``kind`` included, with every credential a ``secret://`` reference.
+    ``kind`` included, with every credential a ``secret://`` reference. ``managed``
+    marks the deployment's own connection (MP14, server mode only): set by ``spark
+    bootstrap`` alone, never read from a request, and not part of ``config.yaml``.
     """
 
     id: str
@@ -192,6 +194,7 @@ class Connection:
     settings: Mapping[str, Any]
     residency: ResidencyPolicy = field(default_factory=ResidencyPolicy)
     enabled: bool = True
+    managed: bool = False
 
     @property
     def kind(self) -> str:
@@ -249,6 +252,7 @@ class Connection:
                 else default_residency(settings)
             ),
             enabled=bool(record.get("enabled", True)),
+            managed=bool(record.get("managed", False)),
         )
 
 

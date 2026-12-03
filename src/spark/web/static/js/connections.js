@@ -135,6 +135,8 @@
         const rows = items.map((item) => {
             const cells = [
                 h('td', {}, h('div', { class: 'conn-name', text: item.name }), h('div', { class: 'conn-id', text: item.id }),
+                    item.managed ? h('span', { class: 'badge-app badge-app-secondary', text: 'Managed by your provider',
+                        title: 'Its service, credentials, Region, residency and processing are set by your provider.' }) : null,
                     h('div', { class: 'conn-actions' }, actionsFor(item))),
                 h('td', { text: item.service_label }),
                 h('td', { text: item.region || '' }),
@@ -163,15 +165,66 @@
             title: label, 'aria-label': label + ' ' + item.name,
             onclick: handler, ...(extra || {}),
         }, icon(iconName), h('span', { class: 'conn-action-label', text: label }));
+        // A managed connection (set up by the provider) keeps its service, credentials,
+        // Region, residency and processing, and cannot be deleted: those buttons are not
+        // offered, and it shows its plan instead.
+        const managed = Boolean(item.managed);
         return h('div', { class: 'd-flex flex-wrap gap-1' },
-            button('Edit', 'bi-pencil', () => openModal(null, item.id)),
+            managed ? null : button('Edit', 'bi-pencil', () => openModal(null, item.id)),
             button('Models', 'bi-list-check', () => openModels(item)),
-            item.regions_mode ? button('Regions', 'bi-globe-asia-australia', () => openRegions(item)) : null,
+            item.regions_mode && !managed ? button('Regions', 'bi-globe-asia-australia', () => openRegions(item)) : null,
+            server && managed ? button('Plan', 'bi-receipt', () => openPlan(item)) : null,
             server ? button('Metering', 'bi-speedometer2', () => openMetering(item)) : null,
             server ? button('Assignments', 'bi-people', () => openAssignments(item)) : null,
             button(item.enabled ? 'Disable' : 'Enable', item.enabled ? 'bi-pause-circle' : 'bi-play-circle', () => toggle(item)),
             button('Rename', 'bi-input-cursor-text', () => rename(item)),
-            button('Delete', 'bi-trash', () => remove(item)));
+            managed ? null : button('Delete', 'bi-trash', () => remove(item)));
+    }
+
+    // -- the managed plan (MP9) -------------------------------------------------------
+
+    function planAmount(text) {
+        const value = Number(text);
+        return value.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function planWhen(iso) {
+        if (!iso) return 'Never';
+        return new Date(iso).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Australia/Sydney' })
+            + ' (Sydney)';
+    }
+
+    async function openPlan(item) {
+        let plan;
+        try { plan = await call('GET', '/' + encodeURIComponent(item.id) + '/plan'); } catch (err) {
+            toast('danger', 'Could not open', err.message);
+            return;
+        }
+        const unit = plan.unit || '';
+        const rows = [];
+        const row = (label, value) => rows.push(h('tr', {}, h('th', { scope: 'row', text: label }), h('td', { text: value })));
+        if (!plan.available) {
+            rows.push(h('tr', {}, h('td', { colspan: '2', text: "Your provider's plan has not been read yet. New requests on "
+                + item.name + ' are refused until it is.' })));
+        } else {
+            row('Plan month', plan.period);
+            row('Plan', planAmount(plan.amount) + ' ' + unit);
+            for (const t of plan.top_ups) row('Top-up ' + t.reference, planAmount(t.amount) + ' ' + unit);
+            row('Total', planAmount(plan.limit) + ' ' + unit);
+            row('Used', planAmount(plan.used) + ' ' + unit + ' (' + plan.percent + '%)');
+            row('Remaining', planAmount(plan.remaining) + ' ' + unit);
+            if (plan.unpriced) row('Calls not yet priced', String(plan.unpriced));
+        }
+        row('Resets', '00:00 Sydney time on ' + new Date(plan.resets_on + 'T00:00:00').toLocaleDateString('en-AU',
+            { day: 'numeric', month: 'long', year: 'numeric' }));
+        row('Rates locked', planWhen(plan.rates_locked_at));
+        row('Plan last read', planWhen(plan.last_read_at));
+        if (plan.last_failure) row('Last refused read', plan.last_failure);
+        const state = plan.state === 'exceeded'
+            ? h('div', { class: 'alert-app alert-app-danger mb-3', text: 'New requests on ' + item.name + ' are refused.' })
+            : null;
+        dialog('Plan for ' + item.name, h('div', {}, state,
+            h('table', { class: 'app-table conn-table' }, h('tbody', {}, rows))));
     }
 
     async function toggle(item) {
