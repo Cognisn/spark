@@ -462,8 +462,8 @@
     "semantic_hash": "50533c67d4cae32e64d4142b720c97e9"
   },
   "src/spark/identity/audit.py": {
-    "mtime": 1796269840.8709576,
-    "ast_hash": "a2677ad159f3a02a24798cc1fb0f3518",
+    "mtime": 1796277516.5988061,
+    "ast_hash": "e8b7d40d23880f818384e126d1a5eda5",
     "semantic_hash": ""
   },
   "src/spark/identity/bootstrap.py": {
@@ -562,8 +562,8 @@
     "semantic_hash": "16027128012163ac8b09a25e7dd24193"
   },
   "src/spark/instance_settings/registry.py": {
-    "mtime": 1796262414.0880206,
-    "ast_hash": "42309558d46d3a84438c80b0f0bbb7c7",
+    "mtime": 1796277516.5992908,
+    "ast_hash": "f2ca62b1eda760a8de71a15614de66dd",
     "semantic_hash": ""
   },
   "src/spark/instance_settings/repository.py": {
@@ -943,8 +943,8 @@
     "semantic_hash": "690bada52947000e214059f620d61912"
   },
   "src/spark/web/endpoints/__init__.py": {
-    "mtime": 1796243573.9949508,
-    "ast_hash": "b8a2435745e87357d1e0343ffb534223",
+    "mtime": 1796277516.5997822,
+    "ast_hash": "15614adbdf8fb78ea3f7856e1013449c",
     "semantic_hash": ""
   },
   "src/spark/web/endpoints/account.py": {
@@ -1173,8 +1173,8 @@
     "semantic_hash": "0a64cbff19e0e4bbfd0266fe80745b52"
   },
   "src/spark/worker.py": {
-    "mtime": 1796258245.9904823,
-    "ast_hash": "f095d5e69a16d6d0f837ca7a97e95a76",
+    "mtime": 1796277516.6008062,
+    "ast_hash": "719c4865fb1c5c6898b2c1b0cde3d6fa",
     "semantic_hash": ""
   },
   "tests/__init__.py": {
@@ -1439,8 +1439,8 @@
     "semantic_hash": "ea74e63c5738b7c8a6d7eaca523aee52"
   },
   "tests/test_csrf_routes.py": {
-    "mtime": 1796243573.9956923,
-    "ast_hash": "0109695bec4592a7b38cbbbd764b5693",
+    "mtime": 1796277516.601431,
+    "ast_hash": "c91b92dcc8aa6d787a18ef0de8b4134b",
     "semantic_hash": ""
   },
   "tests/test_daemon.py": {
@@ -2315,8 +2315,8 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796269849.8533201,
-    "ast_hash": "222d408ef96dbdb534814ae76ca5061c",
+    "mtime": 1796279641.3438635,
+    "ast_hash": "0ba3270faef7883fb5137df6a1d13984",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -2325,8 +2325,8 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796191701.3216689,
-    "ast_hash": "024cbbade8e694dc5d38430c1b1eca69",
+    "mtime": 1796279634.3562799,
+    "ast_hash": "0365a53f5c72e83bab982e029f3ec449",
     "semantic_hash": ""
   },
   "deploy/compose.yaml": {
@@ -2420,8 +2420,8 @@
     "semantic_hash": ""
   },
   "docs/deployment/index.md": {
-    "mtime": 1796191701.3233094,
-    "ast_hash": "9a0941ddf94828f7d6ed3253c48015dd",
+    "mtime": 1796279634.356359,
+    "ast_hash": "909aca5fe982c52f170aee7a63f8be46",
     "semantic_hash": ""
   },
   "docs/deployment/operations.md": {
@@ -2450,8 +2450,8 @@
     "semantic_hash": ""
   },
   "docs/index.md": {
-    "mtime": 1796191701.3233094,
-    "ast_hash": "1c4362f05f8993857d7b9e76882f0d6b",
+    "mtime": 1796279634.356425,
+    "ast_hash": "bde6327ed5750f2c352998785900393a",
     "semantic_hash": ""
   },
   "docs/mcp-integration.md": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": "4de009412d83575c16d793c2c8b20b19"
   },
   "src/spark/_version.txt": {
-    "mtime": 1796269849.8531911,
-    "ast_hash": "014d37e720bd73f0e645a0eeab461651",
+    "mtime": 1796279641.3437176,
+    "ast_hash": "8fce9cb696952b6f45a561de8ffcef52",
     "semantic_hash": ""
   },
   "src/spark/resources/skills/skill-creator/SKILL.md": {
@@ -2916,8 +2916,8 @@
     "semantic_hash": ""
   },
   "src/spark/web/static/js/connections.js": {
-    "mtime": 1796269840.8714511,
-    "ast_hash": "8b0a54576924be0115f141ce4a889269",
+    "mtime": 1796277516.6002645,
+    "ast_hash": "e4c60937e4a4299b8c4f607b7d04ff4c",
     "semantic_hash": ""
   },
   "src/spark/web/static/js/model_picker.js": {
@@ -3002,8 +3002,8 @@
     "semantic_hash": ""
   },
   "src/spark/web/templates/admin_connections.html": {
-    "mtime": 1796191701.556314,
-    "ast_hash": "856dd2edc3fae7d2ec69a7591efaa342",
+    "mtime": 1796277516.6002645,
+    "ast_hash": "6e3604fa2ff28e27612fd8e6b72ec0ae",
     "semantic_hash": ""
   },
   "assets/icons/spark-1024.png": {
@@ -3062,8 +3062,8 @@
     "semantic_hash": ""
   },
   "scripts/wave-gate.sh": {
-    "mtime": 1796258245.9899333,
-    "ast_hash": "097ac8fd567c7f6c1b861eeebeee3e36",
+    "mtime": 1796277516.5985672,
+    "ast_hash": "d9528c82f0695803550dd663debf6902",
     "semantic_hash": ""
   },
   "tests/live/live_connection.py": {
@@ -5416,8 +5416,8 @@
     "semantic_hash": ""
   },
   "docs/managed-plans-rates.md": {
-    "mtime": 1796258245.989864,
-    "ast_hash": "f172d974cf7b70fbdcf4929e4c7f645f",
+    "mtime": 1796279634.356425,
+    "ast_hash": "bb56f4dc8639ee951a44c30d7caa4d3d",
     "semantic_hash": ""
   },
   "src/spark/bootstrap/metering.py": {
@@ -5493,6 +5493,86 @@
   "tests/test_worker_mcp_grants.py": {
     "mtime": 1796267728.9750793,
     "ast_hash": "67d7efc8d7537664f7f90f721de1ef8d",
+    "semantic_hash": ""
+  },
+  "src/spark/database/plan_alerts.py": {
+    "mtime": 1796277516.5985672,
+    "ast_hash": "7258273b2e750b96e884e22df40850e1",
+    "semantic_hash": ""
+  },
+  "src/spark/database/plan_requests.py": {
+    "mtime": 1796277516.598777,
+    "ast_hash": "1702a201935ebf57751c3492e44c0686",
+    "semantic_hash": ""
+  },
+  "src/spark/migrations/versions/plan_alerts_requests.py": {
+    "mtime": 1796277516.5992908,
+    "ast_hash": "8dd8ce0a6455cf7f15fe8a51a088f97e",
+    "semantic_hash": ""
+  },
+  "src/spark/plans/alerts.py": {
+    "mtime": 1796277516.5996084,
+    "ast_hash": "8447eda11cf5f4c193ad075dea745c31",
+    "semantic_hash": ""
+  },
+  "src/spark/plans/requests.py": {
+    "mtime": 1796277516.5997822,
+    "ast_hash": "5b90c2a2ee90313003da8f3843ceddfe",
+    "semantic_hash": ""
+  },
+  "src/spark/web/endpoints/plans.py": {
+    "mtime": 1796277516.6000102,
+    "ast_hash": "c34eba9f8bc7c44bcd6e0a63e0d001fa",
+    "semantic_hash": ""
+  },
+  "src/spark/web/static/js/plan.js": {
+    "mtime": 1796277516.6002645,
+    "ast_hash": "884bfeaed76cefbeaf2843c2e06677f6",
+    "semantic_hash": ""
+  },
+  "tests/plan_alert_helpers.py": {
+    "mtime": 1796277516.6008062,
+    "ast_hash": "d61c63e477e2a43b662a22abf7521009",
+    "semantic_hash": ""
+  },
+  "tests/test_plan_alert_settings.py": {
+    "mtime": 1796277516.601431,
+    "ast_hash": "5ddca8cadd07640450ffa560662364cb",
+    "semantic_hash": ""
+  },
+  "tests/test_plan_alerts.py": {
+    "mtime": 1796277516.6016603,
+    "ast_hash": "177214c323b20145a88bceb70bb2e3f8",
+    "semantic_hash": ""
+  },
+  "tests/test_plan_alerts_requests_migration.py": {
+    "mtime": 1796277516.6016603,
+    "ast_hash": "aca8f68b7d20e2e02d932acc418a4ed3",
+    "semantic_hash": ""
+  },
+  "tests/test_plan_requests.py": {
+    "mtime": 1796277516.60193,
+    "ast_hash": "3fb2742c9545f9e132cb3594b106b0ec",
+    "semantic_hash": ""
+  },
+  "tests/test_plan_requests_web.py": {
+    "mtime": 1796277516.602059,
+    "ast_hash": "6311fba7b00bee9eb8502f4ebc4b619a",
+    "semantic_hash": ""
+  },
+  "docs/deployment/managed-plans.md": {
+    "mtime": 1796279634.356425,
+    "ast_hash": "1c351a1e46afa3daebb78e3936995310",
+    "semantic_hash": ""
+  },
+  "docs/managed-plans.md": {
+    "mtime": 1796279634.356571,
+    "ast_hash": "42f3e80f53c985093249c48538163a48",
+    "semantic_hash": ""
+  },
+  "src/spark/web/templates/_plan.html": {
+    "mtime": 1796277516.6002645,
+    "ast_hash": "bc3ad9d3f30c01716f7d9644ba1fa592",
     "semantic_hash": ""
   }
 }
