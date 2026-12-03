@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc110] - 2026-12-03
+
 ### Fixed
 
 - **A shared MCP server that is not connected says so instead of failing the tool call.** When a shared server is reconnecting or has failed, or its connection is lost with a call, the manager notes the loss, starts reconnecting and answers a tool result with `isError`, plain words for the model and `mcpStatus` (`server`, `status`), so the conversation's status line appears in a real turn. A call that fails on a connection still open is still reported as a failed call.
