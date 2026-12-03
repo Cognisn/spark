@@ -11,10 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A shared MCP server that is not connected says so instead of failing the tool call.** When a shared server is reconnecting or has failed, or its connection is lost with a call, the manager notes the loss, starts reconnecting and answers a tool result with `isError`, plain words for the model and `mcpStatus` (`server`, `status`), so the conversation's status line appears in a real turn. A call that fails on a connection still open is still reported as a failed call.
 - **A sign-in refused during a per-user call is reported as expired at once.** When a person's token is refused mid-call and the authorisation server refuses the refresh (conduit drops the tokens and the connection ends with the call), the first call already answers `sign_in_expired`: in the tool result's `signInRequired`, in the person's state at `/mcp/servers`, and their connection is closed. Before, the call failed as "closed", the person still showed as connected, and the card appeared only on the next call.
+- **Actions run by the worker reach the MCP servers their owner's roles are granted.** `WardenOwners.resolve` adds the `spark.mcp.<server>` grants of the owner's roles, read at run time from `mcp.servers` by the same rule a request uses (`grant_permissions`), so a scheduled run reaches the same servers as Run now. An owner without a granted role still gets none, and a suspended or deactivated owner still runs nothing.
 
 ### Tests
 
 - **Lost and expired MCP connections.** Shared servers failed, reconnecting, found gone and lost mid-call; a live per-user session over the stub MCP server and the synthetic authorisation server whose token and refresh are refused (the first call, the person's state, signing in again, another person untouched). Three earlier tests that expected a shared server's state to be raised now read it from the result.
+- **The worker's MCP grants (PostgreSQL, warden).** The owner's permissions hold their roles' grants and no other server's; an owner without the role and an inactive owner; grants read at each resolve; through the worker's own run, a per-user server reached as the signed-in owner, and left out when the owner is not signed in or lacks the role.
 
 ## [0.3.0rc109] - 2026-12-03
 

@@ -75,5 +75,21 @@ class WardenOwners:
                 user_guid, f"the action's owner is {user.status.value} in warden"
             )
         permissions = await self._identity.permissions_of(warden_user)
-        roles = await self._identity.roles.roles_of(warden_user)
-        return OwnerAccess(user_guid, frozenset(permissions), roles=frozenset(roles))
+        roles = frozenset(await self._identity.roles.roles_of(warden_user))
+        granted = await self._mcp_grants(roles)
+        return OwnerAccess(user_guid, frozenset(permissions) | granted, roles=roles)
+
+    async def _mcp_grants(self, roles: frozenset[str]) -> frozenset[str]:
+        """The ``spark.mcp.<server>`` grants of ``roles``, read now from ``mcp.servers``.
+
+        The rule a request gets (:func:`spark.mcp_integration.access.apply_grants`):
+        :func:`spark.mcp_integration.servers.grant_permissions` over the stored setting,
+        so an action the worker runs reaches the MCP servers its owner's roles are
+        granted, as run now does, and no other.
+        """
+        from spark.instance_settings import repository as settings_repository
+        from spark.mcp_integration.servers import grant_permissions
+
+        stored = await settings_repository.load_instance(self._database)
+        servers = stored.get("mcp.servers")
+        return grant_permissions(servers if isinstance(servers, list) else [], roles)
