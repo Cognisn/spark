@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc111] - 2026-12-03
+
 ### Tests
 
 - **Each person's live MCP connection is their own.** The live expiry tests shared one network transport between every person's client, and a client closing its own transport (on disconnect, or after a sign-in) closed it for everyone, so another person's call could fail depending on timing and test order. The shared transport is now closed only by the test, and a test checks that one client closing leaves it open and that one person signing out leaves the other connected.
