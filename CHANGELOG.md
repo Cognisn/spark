@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The managed Bedrock connection (server mode).** `bootstrap.bedrock.managed` (with the Region and the `plans` settings) marks the deployment's Amazon Bedrock connection as managed by the provider (`connections.managed`, a new migration). Its service, credentials, Region, residency and processing can only be changed by `spark bootstrap`, and it cannot be deleted: `PUT /api/connections/{id}`, `PUT /api/connections/{id}/regions` and `DELETE /api/connections/{id}` answer 409 with "This connection is managed by your provider." The client's administrators keep its name, whether it is enabled, its models, its metering and its assignments. The Connections page shows it as "Managed by your provider" without Edit, Regions or Delete. When the plan documents can be read, bootstrap sets its metering weights and model tiers once from the plan's rates, unless an administrator has set metering already.
+- **The plan meter and its stop.** Every call on the managed connection is priced in the plan's currency from the month's locked rates and written to a new plan ledger (`plan_usage`, keyed on conduit's call id) in the same transaction as its usage row; a call made before the plan documents could be read is priced later. The plan month is the calendar month in Sydney. Once the month's plan and top-ups are used, a new request on the managed connection is refused (`PlanExhausted`, a `BudgetExceeded`) with a message naming the reset at 00:00 Sydney time, audited as `spark.usage.refused` against the plan month, and the plan documents are read again soon. While the plan cannot be read, new requests on it are refused (fail closed). A turn already running finishes; other connections, self-hosted instances and personal mode are never stopped by the plan, and credit allowances are unchanged.
+- **The plan view.** `GET /api/connections/{id}/plan` (administrators; 404 for any other connection) gives the plan month, the plan and its top-ups, what has been used and is left, the reset, when the month's rates were locked and the last reads of the plan documents, shown from a Plan button on the Connections page.
+- **Suspended by the provider.** When Amazon Bedrock refuses a call on the managed connection, Spark asks Bedrock once more with an empty request: an access denial means the provider has suspended the account, and the user sees, for a connection named Bedrock, "Bedrock has been suspended by your provider. Ask your administrator to contact your provider." The answer is kept for five minutes; the suspension is audited (`spark.plans.suspended`) and the plan documents are read soon, at most once every five minutes. Other refusals and other connections are unchanged.
+
+### Changed
+
+- **Bootstrap stores no mail setting the deployment owns.** A key in `deployment.locked_keys` is skipped when `spark bootstrap` seeds the start-up mail values, and its name is logged.
+
+### Tests
+
+- **The managed connection and its plan.** The migration and its downgrade; the repository lock; every connections route, enumerated; bootstrap's managed flag, default metering and locked mail keys; the ledger and the stop on SQLite and PostgreSQL: a turn started at 94.5% finishes and the next is refused, two users racing past 100%, exactly 100%, a top-up, the Sydney month turning, another connection never stopped, unavailable plans, self-hosted and personal mode unchanged; the suspended probe with botocore's Stubber.
+
 ## [0.3.0rc111] - 2026-12-03
 
 ### Tests

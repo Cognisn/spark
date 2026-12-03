@@ -156,6 +156,9 @@ def start(
         factories=factories,
     )
     load = loader(sync_db, server=server, config_path=config_path)
+    from spark.usage import plan as plan_meter
+
+    plan_meter.install(sync_db if server else None)
     try:
         runtime.apply(load())
     except BaseException:

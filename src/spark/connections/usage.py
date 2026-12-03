@@ -11,7 +11,9 @@ the connection (the provider's configured name), the model, the task and the
 four counts.
 
 A call nobody attributed (a knowledge graph build, which A14 does not meter) is
-not recorded. The sink runs on conduit's loop, so it never calls the sync facade
+not recorded. A call on the deployment's managed connection is also written to
+the plan ledger, in the same transaction as its usage row
+(:func:`spark.usage.plan.record_call`). The sink runs on conduit's loop, so it never calls the sync facade
 and never blocks that loop: the database write runs on a worker thread through
 the database bridge, and finishes before the call's stream does, so the turn that
 made the call sees its usage. A failure to record is logged and never breaks the
@@ -64,6 +66,8 @@ class UsageRecord:
     output_tokens: int
     cache_read_tokens: int
     cache_write_tokens: int
+    #: conduit's id for the call: a call is counted on the plan ledger once.
+    call_id: str = ""
 
 
 Recorder = Callable[[UsageRecord], Awaitable[None]]
@@ -79,21 +83,9 @@ def database_recorder(db: _Bridge) -> Recorder:
     """A recorder writing through the database bridge, on a worker thread."""
 
     async def record(rec: UsageRecord) -> None:
-        a = rec.attribution
-        await asyncio.to_thread(
-            db.call,
-            usage_repo.record_usage,
-            a.conversation_id,
-            rec.model_id,
-            rec.input_tokens,
-            rec.output_tokens,
-            a.user_guid,
-            source=a.source,
-            action_id=a.action_id,
-            connection_id=rec.connection_id,
-            cache_read_tokens=rec.cache_read_tokens,
-            cache_write_tokens=rec.cache_write_tokens,
-        )
+        from spark.usage.plan import record_call
+
+        await asyncio.to_thread(db.call, record_call, rec)
 
     return record
 
@@ -140,6 +132,7 @@ class UsageSink:
             output_tokens=usage.output_tokens,
             cache_read_tokens=usage.cache_read_tokens,
             cache_write_tokens=usage.cache_write_tokens,
+            call_id=str(event.call_id),
         )
         try:
             await self._record(record)

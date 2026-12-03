@@ -22,6 +22,11 @@ every problem by its dotted and ``SPARK__`` names, never a value:
   Amazon Bedrock connection that uses the task's IAM role, added once by bootstrap
   (:mod:`spark.bootstrap.connections`); a Region turns it on, and ``models`` (model ids,
   comma-separated or a list) makes it offer only those models from the start;
+* ``bootstrap.bedrock.managed``: true on a Cognisn-hosted instance, making that connection
+  the deployment's managed connection (MP14): its credentials, Region, residency and
+  processing locked for everyone and its deletion refused, metered against the managed
+  plan. It needs ``bootstrap.bedrock.region`` and the three ``plans.*`` settings
+  (:mod:`spark.plans.settings`);
 * ``bootstrap.wait_seconds`` and ``bootstrap.wait_interval_seconds``: how long web
   and worker wait for bootstrap (:mod:`spark.bootstrap.wait`).
 
@@ -46,11 +51,13 @@ from spark.instance_settings import registry
 from spark.instance_settings.registry import SettingsError
 from spark.instance_settings.startup import StartupConfigError
 from spark.mail import ses
+from spark.plans.settings import PlanSettings, PlansNotConfigured
 
 __all__ = [
     "ADMIN_EMAIL",
     "ADMIN_FIRST_NAME",
     "ADMIN_LAST_NAME",
+    "BEDROCK_MANAGED",
     "BEDROCK_MODELS",
     "BEDROCK_NAME",
     "BEDROCK_REGION",
@@ -94,6 +101,7 @@ BEDROCK_REGION: Final = "bootstrap.bedrock.region"
 BEDROCK_NAME: Final = "bootstrap.bedrock.name"
 BEDROCK_RESIDENCY_REGIONS: Final = "bootstrap.bedrock.residency_regions"
 BEDROCK_MODELS: Final = "bootstrap.bedrock.models"
+BEDROCK_MANAGED: Final = "bootstrap.bedrock.managed"
 DEFAULT_BEDROCK_NAME: Final = "Amazon Bedrock (task role)"
 
 DATABASE_URL: Final = "database.url"
@@ -191,6 +199,9 @@ class BedrockSeed:
     #: The model ids the connection offers (each enabled at the standard tier, every other
     #: model off); None leaves the connection uncurated, offering every model it can.
     models: tuple[str, ...] | None = None
+    #: The deployment's managed connection (MP14), and where its plan documents are.
+    managed: bool = False
+    plan: PlanSettings | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -471,8 +482,48 @@ def _region_list(raw: Any) -> list[str] | None:
     return None
 
 
+_TRUE: Final = frozenset({"true", "yes", "on", "1"})
+_FALSE: Final = frozenset({"false", "no", "off", "0", ""})
+
+
+def _managed(settings: KonfigLike, region: str, problems: list[str]) -> PlanSettings | None:
+    """The plan settings when ``bootstrap.bedrock.managed`` is on; None when it is off.
+
+    Managed needs a Region and all three ``plans.*`` settings (fail closed): otherwise a
+    problem is added and None returned.
+    """
+    raw = settings.get(BEDROCK_MANAGED, None)
+    if raw is None:
+        return None
+    if isinstance(raw, bool):
+        on = raw
+    elif isinstance(raw, str) and raw.strip().lower() in _TRUE | _FALSE:
+        on = raw.strip().lower() in _TRUE
+    else:
+        problems.append(f"{named(BEDROCK_MANAGED)} must be true or false")
+        return None
+    if not on:
+        return None
+    if not region:
+        problems.append(f"{named(BEDROCK_MANAGED)} needs {named(BEDROCK_REGION)}")
+        return None
+    try:
+        plan = PlanSettings.from_settings(settings)
+    except PlansNotConfigured as exc:
+        problems.append(f"{named(BEDROCK_MANAGED)} needs valid plans settings: {exc}")
+        return None
+    if plan is None:
+        problems.append(
+            f"{named(BEDROCK_MANAGED)} needs plans.rates_secret_arn, plans.client_secret_arn "
+            "and plans.client_id"
+        )
+        return None
+    return plan
+
+
 def _bedrock(settings: KonfigLike, problems: list[str]) -> BedrockSeed | None:
     region = _text(settings, BEDROCK_REGION)
+    plan = _managed(settings, region, problems)
     if not region:
         return None
     start = len(problems)
@@ -509,7 +560,7 @@ def _bedrock(settings: KonfigLike, problems: list[str]) -> BedrockSeed | None:
     models = _models(settings, problems)
     if len(problems) > start:
         return None
-    return BedrockSeed(region, name, residency, models)
+    return BedrockSeed(region, name, residency, models, plan is not None, plan)
 
 
 def _models(settings: KonfigLike, problems: list[str]) -> tuple[str, ...] | None:

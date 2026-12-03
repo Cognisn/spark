@@ -10,7 +10,9 @@ advisory lock, so two runs at once agree:
    privileges and verify them (:mod:`spark.db.roles`), when they are configured;
 3. create the instance identity, warden's signing key, the TOTP key and the CSRF
    key, by the code web start-up runs (:meth:`spark.identity.runtime.IdentityRuntime.start`);
-4. store the start-up mail values while the database holds no transport, audited;
+4. store the start-up mail values while the database holds no transport, audited,
+   except a key the deployment has locked (``deployment.locked_keys``), which is
+   read from the start-up configuration and never stored;
 5. add the Amazon Bedrock connection that uses the task role, when
    ``bootstrap.bedrock.region`` is set: once, never over an administrator's change
    or deletion (:mod:`spark.bootstrap.connections`), audited;
@@ -172,6 +174,17 @@ async def _logins(
 async def _seed_mail(
     database: Database, settings: KonfigLike, seed: Mapping[str, Any]
 ) -> tuple[str, ...]:
+    """Store the start-up mail values, less every key the deployment has locked.
+
+    A locked key is read from the start-up configuration whatever the database holds,
+    so a row for it would only be ignored (and warned about); none is written.
+    """
+    from spark.instance_settings import locks
+
+    skipped = sorted(key for key in seed if locks.is_locked(key))
+    if skipped:
+        logger.info("Not storing mail settings the deployment owns: %s", ", ".join(skipped))
+    seed = {key: value for key, value in seed.items() if not locks.is_locked(key)}
     if not seed:
         return ()
     from spark.instance_settings.accessor import ServerSettings

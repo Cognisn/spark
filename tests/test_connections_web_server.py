@@ -109,6 +109,7 @@ ROUTES = (
     ("post", f"{API}/box/overlays"),
     ("get", f"{API}/box/metering"),
     ("put", f"{API}/box/metering"),
+    ("get", f"{API}/box/plan"),
     ("get", f"{API}/box/assignments"),
     ("put", f"{API}/box/assignments"),
     ("delete", f"{API}/box/assignments?role=user"),

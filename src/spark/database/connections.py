@@ -38,6 +38,7 @@ __all__ = [
     "TIERS",
     "Assignment",
     "ConnectionRow",
+    "ManagedConnectionLocked",
     "Metering",
     "ModelRow",
     "OverlayRow",
@@ -106,9 +107,21 @@ def plaintext_credentials(value: Any, path: str = "") -> list[str]:
 # -- Connections ----------------------------------------------------------------------
 
 
+class ManagedConnectionLocked(ValueError):
+    """A change to a managed connection that only the deployment may make (MP14)."""
+
+    def __init__(self, connection_id: str, what: str) -> None:
+        super().__init__(f"{connection_id}: {what} is managed by your provider")
+        self.connection_id = connection_id
+
+
 @dataclass(frozen=True, slots=True)
 class ConnectionRow:
-    """One stored connection. ``settings`` and ``residency`` are mappings."""
+    """One stored connection. ``settings`` and ``residency`` are mappings.
+
+    ``managed`` is the deployment's flag (MP14): read here, written only with
+    ``deployment=True``.
+    """
 
     id: str
     name: str
@@ -116,6 +129,7 @@ class ConnectionRow:
     settings: Mapping[str, Any]
     residency: Mapping[str, Any]
     enabled: bool = True
+    managed: bool = False
 
 
 def _connection(row: Row) -> ConnectionRow:
@@ -126,8 +140,11 @@ def _connection(row: Row) -> ConnectionRow:
         settings=cast(dict[str, Any], json.loads(str(row["settings"]))),
         residency=cast(dict[str, Any], json.loads(str(row["residency"]))),
         enabled=bool(row["enabled"]),
+        managed=bool(row["managed"]),
     )
 
+
+_COLUMNS: Final = "id, name, kind, settings, residency, enabled, managed"
 
 _SAVE_CONNECTION = upsert(
     "connections",
@@ -139,23 +156,38 @@ _SAVE_CONNECTION = upsert(
 
 async def list_connections(db: Executor) -> list[ConnectionRow]:
     """Every connection, by id. Deliberately unscoped: instance-wide configuration."""
-    rows = await db.fetch_all(
-        "SELECT id, name, kind, settings, residency, enabled FROM connections ORDER BY id"
-    )
+    rows = await db.fetch_all(f"SELECT {_COLUMNS} FROM connections ORDER BY id")
     return [_connection(r) for r in rows]
 
 
 async def get_connection(db: Executor, connection_id: str) -> ConnectionRow | None:
     """One connection, or None. Deliberately unscoped: instance-wide configuration."""
-    row = await db.fetch_one(
-        "SELECT id, name, kind, settings, residency, enabled FROM connections WHERE id = ?",
-        (connection_id,),
-    )
+    row = await db.fetch_one(f"SELECT {_COLUMNS} FROM connections WHERE id = ?", (connection_id,))
     return _connection(row) if row is not None else None
 
 
-async def save_connection(db: Executor, connection: ConnectionRow) -> None:
-    """Insert or replace a connection. Refuses a plain-text credential by field name."""
+def _locked_change(before: ConnectionRow, after: ConnectionRow) -> str | None:
+    """What of ``before`` (managed) ``after`` would change that only the deployment may.
+
+    The service is ``settings["kind"]`` (a row's kind must match it), so a change of
+    service is a change of settings."""
+    if json.dumps(before.settings, sort_keys=True) != json.dumps(after.settings, sort_keys=True):
+        return "the connection's settings"
+    if json.dumps(before.residency, sort_keys=True) != json.dumps(after.residency, sort_keys=True):
+        return "the connection's residency"
+    return None
+
+
+async def save_connection(
+    db: Executor, connection: ConnectionRow, *, deployment: bool = False
+) -> None:
+    """Insert or replace a connection. Refuses a plain-text credential by field name.
+
+    Without ``deployment`` the stored managed flag is kept as it is and a managed
+    connection's kind, settings and residency cannot change
+    (:class:`ManagedConnectionLocked`); with it (``spark bootstrap`` only) the flag is
+    written from ``connection.managed``.
+    """
     plaintext = plaintext_credentials(connection.settings)
     if plaintext:
         raise ValueError(
@@ -165,6 +197,11 @@ async def save_connection(db: Executor, connection: ConnectionRow) -> None:
         raise ValueError("a connection's kind must match its settings' kind")
     now = _now()
     async with db.transaction() as conn:
+        before = await get_connection(conn, connection.id)
+        if not deployment and before is not None and before.managed:
+            locked = _locked_change(before, connection)
+            if locked is not None:
+                raise ManagedConnectionLocked(connection.id, locked)
         await conn.execute(
             _SAVE_CONNECTION,
             (
@@ -178,12 +215,25 @@ async def save_connection(db: Executor, connection: ConnectionRow) -> None:
                 now,
             ),
         )
+        if deployment:
+            await conn.execute(
+                "UPDATE connections SET managed = ? WHERE id = ?",
+                (1 if connection.managed else 0, connection.id),
+            )
         await _notify(conn)
 
 
-async def delete_connection(db: Executor, connection_id: str) -> bool:
-    """Remove a connection with its models, metering and assignments. True if it existed."""
+async def delete_connection(db: Executor, connection_id: str, *, deployment: bool = False) -> bool:
+    """Remove a connection with its models, metering and assignments. True if it existed.
+
+    A managed connection is removed only for the deployment
+    (:class:`ManagedConnectionLocked` otherwise).
+    """
     async with db.transaction() as conn:
+        if not deployment:
+            before = await get_connection(conn, connection_id)
+            if before is not None and before.managed:
+                raise ManagedConnectionLocked(connection_id, "deleting the connection")
         for table in (
             "catalogue_overlays",
             "connection_assignments",

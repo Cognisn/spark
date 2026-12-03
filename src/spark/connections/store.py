@@ -106,6 +106,7 @@ def _from_row(row: repo.ConnectionRow) -> Connection:
             "settings": row.settings,
             "residency": row.residency,
             "enabled": row.enabled,
+            "managed": row.managed,
         }
     )
 
@@ -123,7 +124,10 @@ class DatabaseConnectionStore:
         row = await repo.get_connection(self._db, connection_id)
         return _from_row(row) if row is not None else None
 
-    async def save_connection(self, connection: Connection) -> None:
+    async def save_connection(self, connection: Connection, *, deployment: bool = False) -> None:
+        """Store ``connection``. A managed connection's settings, residency and flag
+        change only with ``deployment`` (``spark bootstrap``); otherwise
+        :class:`~spark.database.connections.ManagedConnectionLocked`."""
         _plaintext_check(connection)
         await repo.save_connection(
             self._db,
@@ -134,11 +138,14 @@ class DatabaseConnectionStore:
                 settings=dict(connection.settings),
                 residency=residency_record(connection.residency),
                 enabled=connection.enabled,
+                managed=connection.managed,
             ),
+            deployment=deployment,
         )
 
-    async def delete_connection(self, connection_id: str) -> bool:
-        return await repo.delete_connection(self._db, connection_id)
+    async def delete_connection(self, connection_id: str, *, deployment: bool = False) -> bool:
+        """Delete a connection; a managed one only for the deployment."""
+        return await repo.delete_connection(self._db, connection_id, deployment=deployment)
 
     async def list_models(self, connection_id: str | None = None) -> list[ConnectionModel]:
         rows = await repo.list_models(self._db, connection_id)
