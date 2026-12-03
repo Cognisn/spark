@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc112] - 2026-12-03
+
 ### Added
 
 - **The managed Bedrock connection (server mode).** `bootstrap.bedrock.managed` (with the Region and the `plans` settings) marks the deployment's Amazon Bedrock connection as managed by the provider (`connections.managed`, a new migration). Its service, credentials, Region, residency and processing can only be changed by `spark bootstrap`, and it cannot be deleted: `PUT /api/connections/{id}`, `PUT /api/connections/{id}/regions` and `DELETE /api/connections/{id}` answer 409 with "This connection is managed by your provider." The client's administrators keep its name, whether it is enabled, its models, its metering and its assignments. The Connections page shows it as "Managed by your provider" without Edit, Regions or Delete. When the plan documents can be read, bootstrap sets its metering weights and model tiers once from the plan's rates, unless an administrator has set metering already.
