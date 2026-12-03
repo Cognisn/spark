@@ -161,18 +161,23 @@ class TestSharedServerNotConnected:
 
 
 class Refusing(httpx2.AsyncBaseTransport):
-    """The MCP server's side: answers 401 to any access token in :attr:`refused`."""
+    """The MCP server's side: answers 401 to any access token in :attr:`refused`.
+
+    Every person's client shares it and the network under it. A client closing its
+    transport (on disconnect, or an OAuth client after a sign-in) must not close that
+    shared network, or it ends another person's session (:class:`Live` closes it).
+    """
 
     def __init__(self, inner: httpx2.AsyncBaseTransport, origin: str) -> None:
         self._inner = inner
-        self._origin = origin
+        self.origin = origin
         self.refused: set[str] = set()
 
     async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
         parts = urlsplit(str(request.url))
         header = request.headers.get("authorization", "")
         token = header.removeprefix("Bearer ").strip()
-        if f"{parts.scheme}://{parts.netloc}" == self._origin and token in self.refused:
+        if f"{parts.scheme}://{parts.netloc}" == self.origin and token in self.refused:
             await request.aread()
             return httpx2.Response(
                 401, headers={"WWW-Authenticate": 'Bearer error="invalid_token"'}
@@ -180,7 +185,7 @@ class Refusing(httpx2.AsyncBaseTransport):
         return await self._inner.handle_async_request(request)
 
     async def aclose(self) -> None:
-        await self._inner.aclose()
+        """Nothing: the network is shared, and closed by :meth:`Live.close`."""
 
 
 @pytest.fixture(scope="module")
@@ -207,7 +212,8 @@ class Live:
         self.secrets = MemorySecrets()
         self.auth = SyntheticAuthServer(stub.http_url)
         origin = urlsplit(stub.http_url)
-        self.server = Refusing(httpx2.AsyncHTTPTransport(), f"{origin.scheme}://{origin.netloc}")
+        self.network: httpx2.AsyncBaseTransport = httpx2.AsyncHTTPTransport()
+        self.server = Refusing(self.network, f"{origin.scheme}://{origin.netloc}")
         self.manager = MCPManager(
             tokens=self.secrets,
             user_client_factory=self.client,
@@ -234,6 +240,11 @@ class Live:
         outcome = await manager.sign_ins.complete(started.nonce, callback)
         assert outcome.signed_in and outcome.user_guid == user
         assert await manager.user_signed_in("docs", user) == "connected"
+
+    async def close(self) -> None:
+        """Close every connection, then the network the clients share."""
+        await self.manager.disconnect_all()
+        await self.network.aclose()
 
     def refuse_everything_issued(self) -> None:
         """The MCP server refuses every token issued, and the issuer every refresh."""
@@ -273,7 +284,7 @@ class TestRefreshRefusedDuringACall:
         assert status["state"] == "sign_in_expired"
         assert status["signed_in"] is False
         assert recorder.events[-1][2]["details"]["result"] == "sign_in_required"
-        await live.manager.disconnect_all()
+        await live.close()
 
     async def test_signing_in_again_works_after_the_expiry(
         self, spark_db: Any, server_mode: None, stub: StubServer, recorder: FakeAudit
@@ -286,7 +297,7 @@ class TestRefreshRefusedDuringACall:
         await live.sign_in("ada")
         assert _text(await live.call("ada")) == "echo: hello"
         assert (await live.manager.user_status("docs", "ada"))["state"] == "connected"
-        await live.manager.disconnect_all()
+        await live.close()
 
     async def test_another_person_is_untouched(
         self, spark_db: Any, server_mode: None, stub: StubServer, recorder: FakeAudit
@@ -298,4 +309,54 @@ class TestRefreshRefusedDuringACall:
         await live.sign_in("bob")
         assert (await live.call("ada"))["signInRequired"]["status"] == "sign_in_expired"
         assert _text(await live.call("bob")) == "echo: hello"
-        await live.manager.disconnect_all()
+        await live.close()
+
+
+class Tracking(httpx2.AsyncBaseTransport):
+    """A transport that records whether anything closed it."""
+
+    def __init__(self, inner: httpx2.AsyncBaseTransport) -> None:
+        self._inner = inner
+        self.closed = False
+
+    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
+        return await self._inner.handle_async_request(request)
+
+    async def aclose(self) -> None:
+        self.closed = True
+        await self._inner.aclose()
+
+
+class TestEachPersonsConnectionIsTheirOwn:
+    """One person's client closing its transport leaves everyone else's open.
+
+    In production each client builds its own network transport. The live tests share
+    one between every person's client, so a client closing its own transport must not
+    close the shared one: that would end another person's session mid-call, depending
+    on timing, and make the expiry tests order dependent.
+    """
+
+    async def test_a_client_closing_its_transport_leaves_the_network_open(
+        self, spark_db: Any, server_mode: None, stub: StubServer
+    ) -> None:
+        live = Live(spark_db, stub)
+        network = Tracking(live.network)
+        live.network = network
+        live.server = Refusing(network, live.server.origin)
+        transport = live.auth.transport(live.server)
+        await transport.aclose()
+        assert network.closed is False
+        await live.close()
+        assert network.closed is True
+
+    async def test_one_person_signing_out_leaves_the_other_connected(
+        self, spark_db: Any, server_mode: None, stub: StubServer, recorder: FakeAudit
+    ) -> None:
+        live = Live(spark_db, stub)
+        live.manager.bind(asyncio.get_running_loop())
+        await live.sign_in("ada")
+        await live.sign_in("bob")
+        assert _text(await live.call("bob")) == "echo: hello"
+        assert await live.manager.remove_user_tokens("docs", "ada", reason="test", revoke=False)
+        assert _text(await live.call("bob")) == "echo: hello"
+        await live.close()
