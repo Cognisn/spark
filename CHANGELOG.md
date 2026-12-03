@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Managed Bedrock plans.** An operator guide (`docs/deployment/managed-plans.md`: the deployment-locked keys, the `plans.*` start-up settings, the Amazon SES sending role, `bootstrap.bedrock.managed`, what the task role, the cross-account secret and its customer managed key and the Budgets backstop need, and how the plan documents are kept), an administrator guide (`docs/managed-plans.md`: the plan view, the stop at 100% and what stays with the client), the rates reference reviewed against the code, and links from the deployment index, the documentation index and the README.
 
+## [0.3.0rc113] - 2026-12-03
+
+### Added
+
+- **Plan alerts.** On the managed Bedrock connection an alert is emailed at 50, 75, 90 and 100% of the month's plan (top-ups included), each one switchable (`plans.alerts.50.enabled`, `.75`, `.90` and `.100`; 50 is off by default) and sent to every administrator or to one named user (`plans.alerts.recipients`). Each threshold is sent once per plan month: it is claimed in a new table (`plan_alert_sent`) before it is sent, a jump past several thresholds sends only the highest enabled one, and a threshold that was off is never sent late. The message names the connection, the percentage, what has been used and is left, and the reset in Sydney time, with a link to the plan view, and carries no conversation content. A send that fails (for example with no mail transport) is audited (`spark.plans.alert_failed`) and tried again after 15 minutes. The check runs every minute on the active worker.
+- **Plan requests.** An administrator can ask the provider for a top-up (this plan month) or a plan change (from next month) from the Plan dialog on the Connections page, choosing from the options the plan documents offer. The request is emailed to the deployment's `plans.requests.to_address` (start-up configuration, never stored) with the client id, a reference, the option, the requester's name and address and the instance address, and is recorded as pending (`plan_requests`) only if the email was accepted: with no address or no mail transport it fails visibly. One request may be pending per connection, at most three may be made in 24 hours, and an administrator can cancel a pending one (`GET`, `POST` and `DELETE /api/connections/{id}/plan/requests`). The plan documents are then read every few minutes; when the client document shows the request applied (a top-up carrying its reference or raising the month's total by its amount, or the new plan from its effective date) it is cleared and the requester is told, or every administrator if the requester has gone. A request still pending after 30 days, or a top-up request whose month has ended, expires. Sent, cancelled and applied requests and alerts are audited as `spark.plans.*`.
+
+### Tests
+
+- **Plan alerts and requests.** Each threshold once, a disabled threshold silent, a named recipient alone, an address-less recipient skipped, a failed send recorded and retried, a new month starting again, racing checks; a request with no address or transport failing visibly and recording nothing, one pending, the day's limit, hidden and other-currency options, applied by reference, by total and by the plan's effective date, expiry; the routes with a non-administrator refused; the migration on SQLite and PostgreSQL.
+
 ## [0.3.0rc112] - 2026-12-03
 
 ### Added

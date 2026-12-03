@@ -101,8 +101,13 @@ __all__ = [
     "register_actions",
     "scrub",
     "submit",
+    "PLANS_ALERT_FAILED",
+    "PLANS_ALERT_SENT",
     "PLANS_PRICE_MISSING",
     "PLANS_READ_FAILED",
+    "PLANS_REQUEST_APPLIED",
+    "PLANS_REQUEST_CANCELLED",
+    "PLANS_REQUEST_SENT",
     "PLANS_SUSPENDED",
     "USAGE_REFUSED",
     "USAGE_VIEWED",
@@ -194,6 +199,13 @@ PLANS_PRICE_MISSING: Final = "spark.plans.price_missing"
 # begin feat/0.3.0-managed-plan-meter: Amazon Bedrock refused the managed connection
 # because the provider suspended it (MP15).
 PLANS_SUSPENDED: Final = "spark.plans.suspended"
+# begin feat/0.3.0-plan-alerts-requests
+PLANS_ALERT_SENT: Final = "spark.plans.alert_sent"
+PLANS_ALERT_FAILED: Final = "spark.plans.alert_failed"
+PLANS_REQUEST_SENT: Final = "spark.plans.request_sent"
+PLANS_REQUEST_CANCELLED: Final = "spark.plans.request_cancelled"
+PLANS_REQUEST_APPLIED: Final = "spark.plans.request_applied"
+# end feat/0.3.0-plan-alerts-requests
 # end feat/0.3.0-managed-plan-meter
 
 
@@ -340,6 +352,21 @@ ACTIONS: Final[Mapping[str, ActionDef]] = {
         Severity.WARNING, "the managed connection {resource_id} was suspended by the provider"
     ),
     # end feat/0.3.0-managed-plan-meter
+    # begin feat/0.3.0-plan-alerts-requests
+    PLANS_ALERT_SENT: ActionDef(
+        Severity.INFO, "a plan alert for {resource_id} was sent: {outcome}"
+    ),
+    PLANS_ALERT_FAILED: ActionDef(
+        Severity.WARNING, "a plan alert for {resource_id} could not be sent: {outcome}"
+    ),
+    PLANS_REQUEST_SENT: ActionDef(Severity.NOTICE, "{actor} sent plan request {resource_id}"),
+    PLANS_REQUEST_CANCELLED: ActionDef(
+        Severity.INFO, "{actor} cancelled plan request {resource_id}"
+    ),
+    PLANS_REQUEST_APPLIED: ActionDef(
+        Severity.NOTICE, "plan request {resource_id} was applied by your provider"
+    ),
+    # end feat/0.3.0-plan-alerts-requests
 }
 
 
