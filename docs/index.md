@@ -15,6 +15,7 @@ Spark is a secure personal AI research kit -- a multi-provider LLM web interface
 - [Connections](connections.md) -- Adding model connections: each service's fields and authentication, Region and residency, discovery, declaring models, tiers; personal mode; upgrading from 0.2
 - [Model Services](providers.md) -- Getting an account and a credential from each service
 - [Metering](metering.md) -- Credits, metered connections, assignments and monthly allowances (server mode)
+- [Managed Plans](managed-plans.md) -- The managed Bedrock connection and its monthly plan: seeing it, what stops at 100%, what stays yours (server mode, provider-hosted). Operators: [Managed Bedrock plans](deployment/managed-plans.md); [rates reference](managed-plans-rates.md)
 - [Containers](container.md) -- The container image, the web and worker roles, Compose and upgrades
 - [Server Deployment](deployment/index.md) -- Running a multi-user Spark server: Compose, secrets, TLS, identity, backups and upgrades
 - [User Bundles](bundles.md) -- Exporting a personal user's data and importing it into a server
