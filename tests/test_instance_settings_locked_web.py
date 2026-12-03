@@ -133,6 +133,7 @@ ROUTES: dict[tuple[str, str], str] = {
     ("POST", "/settings/api/secrets/clear"): "refuses",
     ("GET", "/settings/api/secrets"): "hides",
     ("POST", "/settings/api/mail/test"): "mail-test",
+    ("PUT", "/api/connections/{connection_id}/plan/alerts"): "alerts",
     ("POST", "/settings/api/save"): "personal",
     ("POST", "/settings/api/lock"): "personal",
     ("POST", "/settings/api/unlock"): "personal",
