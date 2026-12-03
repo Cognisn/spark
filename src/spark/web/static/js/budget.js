@@ -1,15 +1,24 @@
 /**
- * Spark: the monthly credit banner (M6, M11).
+ * Spark: the monthly budget banner (M6, M11, D391).
  *
- * Credits are counted per connection. From 80% of the user's allowance on a
- * connection the page warns; at 100% it says new requests on that connection are
- * refused until the credits reset (00:00 UTC on the first of next month).
+ * Two kinds of standing reach the page. Credits are counted per connection: from 80% of
+ * the user's allowance on a connection the page warns; at 100% it says new requests on
+ * that connection are refused until the credits reset (00:00 UTC on the first of next
+ * month). On the managed connection (kind "plan") the standing is the organisation's plan
+ * in its currency, with amounts as the server's decimal text, resetting at midnight in
+ * Sydney. A plan reads as a plan ("AUD 410.00 of AUD 500.00"), never as credits.
  * Unmetered connections and personal mode never show a banner.
  *
- * The standing comes from /api/usage/me on load, and from each finished turn. A
- * page about one connection (a chat, on its conversation's model) asks about that
- * connection with SparkBudget.setConnection(id); other pages (debates, panels)
- * show the user's most used metered connection.
+ * Every reset is shown in the viewer's own time zone and locale (Intl with no fixed
+ * zone): the date, the time and the zone's short name, computed from resets_at. Nothing
+ * says UTC unless the browser is in UTC. A refusal's server message names the reset in
+ * UTC or Sydney time, so a standing that carries resets_at is worded here and the message
+ * is shown only when there is nothing to word it from.
+ *
+ * The standing comes from /api/usage/me on load, and from each finished turn. A page
+ * about one connection (a chat, on its conversation's model) asks about that connection
+ * with SparkBudget.setConnection(id); other pages (debates, panels) show the user's most
+ * used metered connection.
  * Text only: nothing from the server is ever inserted as HTML.
  */
 (function () {
@@ -23,10 +32,31 @@
         });
     }
 
-    function resetDate(iso) {
-        return new Date(iso).toLocaleDateString('en-AU', {
-            day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-        });
+    // Money is the server's decimal text, rounded half up to two places on digits
+    // (BigInt), never through a float: "1234.5" is "1,234.50", "0.145" is "0.15".
+    function money(text, unit) {
+        const match = /^(-?)(\d+)(?:\.(\d*))?$/.exec(String(text).trim());
+        if (!match) return `${unit} ${text}`;
+        const fraction = (match[3] || '').padEnd(3, '0');
+        let cents = BigInt(match[2] + fraction.slice(0, 2));
+        if (fraction.charAt(2) >= '5') cents += 1n;
+        const whole = String(cents / 100n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        const sign = match[1] && cents > 0n ? '-' : '';
+        return `${unit} ${sign}${whole}.${String(cents % 100n).padStart(2, '0')}`;
+    }
+
+    // "31 December 2026 at 9:00 pm (AWST)", in the browser's own zone and locale.
+    function resetWhen(iso) {
+        const when = new Date(iso);
+        const date = new Intl.DateTimeFormat(undefined, {
+            day: 'numeric', month: 'long', year: 'numeric',
+        }).format(when);
+        const parts = new Intl.DateTimeFormat(undefined, {
+            hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+        }).formatToParts(when);
+        const zone = parts.filter(p => p.type === 'timeZoneName').map(p => p.value).join('');
+        const time = parts.filter(p => p.type !== 'timeZoneName').map(p => p.value).join('').trim();
+        return `${date} at ${time} (${zone})`;
     }
 
     function connectionOf(modelId) {
@@ -57,20 +87,33 @@
         }
         const el = banner();
         const name = status.connection || status.connection_id || 'this connection';
-        if (status.state === 'warning') {
-            el.className = 'alert alert-warning mb-2 py-2 small';
-            el.textContent = `You have used ${status.percent}% of your monthly credits on ${name} `
-                + `(${amount(status.used)} of ${amount(status.limit)} credits). `
-                + `They reset on ${resetDate(status.resets_at)} (UTC).`;
-        } else if (status.state === 'exceeded') {
-            el.className = 'alert alert-danger mb-2 py-2 small';
-            el.textContent = status.message
-                || `You have used your monthly credits on ${name} (${amount(status.used)} of `
-                + `${amount(status.limit)} credits). New requests on ${name} are refused until `
-                + `they reset on ${resetDate(status.resets_at)} (UTC).`;
-        } else {
+        const isPlan = status.kind === 'plan';
+        const canWord = Boolean(status.resets_at) && status.limit !== undefined
+            && status.limit !== null;
+        if (status.state !== 'warning' && status.state !== 'exceeded') {
             el.className = 'd-none';
             el.textContent = '';
+            return;
+        }
+        el.className = status.state === 'warning'
+            ? 'alert alert-warning mb-2 py-2 small'
+            : 'alert alert-danger mb-2 py-2 small';
+        if (!canWord) {
+            el.textContent = status.message || '';
+            return;
+        }
+        const when = resetWhen(status.resets_at);
+        const sum = isPlan
+            ? `${money(status.used, status.unit)} of ${money(status.limit, status.unit)}`
+            : `${amount(status.used)} of ${amount(status.limit)} credits`;
+        const noun = isPlan ? 'plan' : 'credits';
+        const it = isPlan ? 'it resets' : 'they reset';
+        if (status.state === 'warning') {
+            el.textContent = `You have used ${status.percent}% of your monthly ${noun} on ${name} `
+                + `(${sum}). ${isPlan ? 'It resets' : 'They reset'} on ${when}.`;
+        } else {
+            el.textContent = `You have used your monthly ${noun} on ${name} (${sum}). `
+                + `New requests on ${name} are refused until ${it} on ${when}.`;
         }
     }
 

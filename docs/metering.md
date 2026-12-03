@@ -150,7 +150,9 @@ assignment of 50 credits gets 50, even if they hold `power_user`.
   already running always completes, even if it, or turns started beside it, takes the
   user past the allowance. Their next request is refused.
 - **The month is the UTC calendar month.** Every allowance resets at 00:00 UTC on the
-  first of the month.
+  first of the month. The banner on the chat, debate and panel pages shows the reset in
+  the viewer's own time zone (date, time and the zone's short name), so it can read as a
+  different local time from one viewer to the next; the reset instant itself is unchanged.
 
 Other connections are not affected: a user at 100% on one metered connection can still
 use their other connections.

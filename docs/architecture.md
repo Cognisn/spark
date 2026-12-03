@@ -262,7 +262,8 @@ and the owner's roles read from warden at run time for the worker
 
 On the web, `/api/usage/me` gives the signed-in user's standing in credits, per
 connection, which the chat, debate and panel pages show as a banner from 80%
-(`static/js/budget.js`) and the model picker (`static/js/model_picker.js`) shows as
+(`static/js/budget.js`, which words a plan standing as the plan in its currency and shows
+every reset in the viewer's own time zone) and the model picker (`static/js/model_picker.js`) shows as
 credits left. A refused stream sends `budget_exceeded`; a refused QA question is
 answered 429. `/admin/usage` and `/admin/usage/export.csv` (`spark.usage.admin`,
 Administrators only) show and export usage by month, user, connection and model with
