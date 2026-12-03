@@ -101,6 +101,8 @@ __all__ = [
     "register_actions",
     "scrub",
     "submit",
+    "PLANS_PRICE_MISSING",
+    "PLANS_READ_FAILED",
     "USAGE_REFUSED",
     "USAGE_VIEWED",
     "USAGE_BUDGET_CHANGED",
@@ -183,6 +185,9 @@ BUTTONS_ADDED: Final = "spark.buttons.added"
 BUTTON_CLICKED: Final = "spark.buttons.clicked"
 BUTTON_REFUSED: Final = "spark.buttons.refused"
 BUTTON_REPLY_CHOSEN: Final = "spark.buttons.reply_chosen"
+# Managed Bedrock plans (spark.plans): a plan document refused, a call with no price.
+PLANS_READ_FAILED: Final = "spark.plans.read_failed"
+PLANS_PRICE_MISSING: Final = "spark.plans.price_missing"
 
 
 @dataclass(frozen=True, slots=True)
@@ -315,6 +320,12 @@ ACTIONS: Final[Mapping[str, ActionDef]] = {
     BUTTON_REFUSED: ActionDef(Severity.NOTICE, "button {resource_id} refused for {actor}"),
     BUTTON_REPLY_CHOSEN: ActionDef(
         Severity.INFO, "{actor} chose a reply option in button set {resource_id}"
+    ),
+    PLANS_READ_FAILED: ActionDef(
+        Severity.WARNING, "the managed plan {resource_id} document was refused: {outcome}"
+    ),
+    PLANS_PRICE_MISSING: ActionDef(
+        Severity.WARNING, "a managed plan call had no price for {resource_id}"
     ),
 }
 

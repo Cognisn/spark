@@ -441,6 +441,12 @@ _SPECS: tuple[SettingSpec, ...] = (
         "listen_along",
         _U,
     ),
+    # begin feat/0.3.0-plan-rates: managed Bedrock plans (spark.plans.settings). Start-up
+    # configuration set by the deployment; locked on hosted instances (MP13).
+    _text("plans.rates_secret_arn", "", _S),
+    _text("plans.client_secret_arn", "", _S),
+    _text("plans.client_id", "", _S),
+    # end feat/0.3.0-plan-rates
 )
 
 _REGISTRY: dict[str, SettingSpec] = {s.key: s for s in _SPECS}
