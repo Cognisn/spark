@@ -1,7 +1,8 @@
 """Repository for instance settings and user preferences (``instance_settings``, ``user_preferences``).
 
 Values are validated against the registry before they are written and stored as
-JSON text. Secret keys are refused outright: the database never holds a secret.
+JSON text. Secret keys are refused outright: the database never holds a secret,
+and so are keys the deployment has locked (:mod:`spark.instance_settings.locks`).
 On PostgreSQL every change to ``instance_settings`` sends ``NOTIFY`` on
 :data:`CHANNEL` inside the same transaction, so other web replicas hear of it
 only once it has committed.
@@ -17,7 +18,7 @@ from typing import Any, TypeAlias
 
 from spark.db.dialect import upsert
 from spark.db.engine import Connection, Executor
-from spark.instance_settings import registry
+from spark.instance_settings import locks, registry
 from spark.instance_settings.registry import Scope, SettingsError
 from spark.mode import Dialect
 
@@ -103,8 +104,10 @@ async def save_instance(
     """Store one instance setting and notify the other replicas; return the stored value.
 
     ``within`` runs in the same transaction after the write (the audit row that
-    records it); if it raises, nothing is stored.
+    records it); if it raises, nothing is stored. A locked key raises
+    :class:`~spark.instance_settings.locks.LockedSettingError`.
     """
+    locks.check(key)
     stored = _checked(key, value, Scope.INSTANCE)
     async with db.transaction() as conn:
         await conn.execute(_INSTANCE_UPSERT, (key, json.dumps(stored), _now(), actor))
@@ -121,6 +124,7 @@ async def delete_instance(
 
     ``within`` runs in the same transaction after the delete, as for :func:`save_instance`.
     """
+    locks.check(key)
     _checked(key, registry.spec(key).default, Scope.INSTANCE)
     del actor  # recorded by the audit hook; the row is gone
     async with db.transaction() as conn:

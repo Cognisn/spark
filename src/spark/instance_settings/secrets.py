@@ -34,7 +34,7 @@ from typing import Any, Protocol
 import yaml
 
 from spark.db.engine import Executor
-from spark.instance_settings import audit, registry
+from spark.instance_settings import audit, locks, registry
 from spark.instance_settings.audit import SettingChange
 from spark.instance_settings.registry import InvalidSettingError, SettingsError
 from spark.instance_settings.repository import CHANNEL
@@ -98,6 +98,8 @@ class SecretsWriter:
         self._server = server
 
     def set(self, key: str, value: str, *, actor: str) -> None:
+        """Store a secret; a key the deployment has locked raises ``LockedSettingError``."""
+        locks.check(key)
         name = _secret_key(key)
         if not isinstance(value, str) or not value.strip():
             raise InvalidSettingError(key, "a secret must be non-empty text")
@@ -105,6 +107,7 @@ class SecretsWriter:
         audit.record(SettingChange(key, registry.spec(key).scope.value, actor, "set", True))
 
     def clear(self, key: str, *, actor: str) -> None:
+        locks.check(key)
         name = _secret_key(key)
         self._secrets.delete(name)
         audit.record(SettingChange(key, registry.spec(key).scope.value, actor, "clear", True))
