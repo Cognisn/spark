@@ -10,7 +10,8 @@ API answer is the application's own. Two things are the thin server's:
   approving (or refusing) at the authorisation server and sends the window back to the
   real callback, carried by the person's own client and so their binding cookie.
 * The person closing the sign-in window: the callback's result page is given a script
-  that closes it, as a person would once they read it.
+  that closes it, as a person would once they read it (``close_callback``; off to see
+  whether the page closes itself).
 
 The page is given a script (``probe``, with ``tests.shared_page_helpers.PROBE_HEAD``)
 that reports to ``POST /__report``. Every value here is synthetic.
@@ -47,6 +48,7 @@ class SignInPage:
         auth: SyntheticAuthServer,
         *,
         deny_first: bool = False,
+        close_callback: bool = True,
     ) -> None:
         self.reported = threading.Event()
         self.report: dict[str, Any] = {}
@@ -130,7 +132,7 @@ class SignInPage:
                     text = body.decode("utf-8")
                     if path == served.url:
                         text = text.replace("</body>", script + "</body>", 1)
-                    elif path == "/mcp/oauth/callback":
+                    elif path == "/mcp/oauth/callback" and close_callback:
                         text = text.replace("</body>", CLOSE_WINDOW + "</body>", 1)
                     body = text.encode("utf-8")
                 self._send(answer.status_code, body, kind)

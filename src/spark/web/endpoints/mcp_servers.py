@@ -808,6 +808,7 @@ async def oauth_callback(request: Request) -> HTMLResponse:
             "signed_in": outcome.signed_in,
             "server": outcome.server,
             "message": oauth.reason_text(outcome.reason),
+            "per_user": outcome.user_guid is not None,
         },
         status_code=200 if outcome.signed_in else 400,
     )

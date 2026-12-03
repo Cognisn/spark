@@ -30,7 +30,12 @@ from spark.web import attachments, interactions
 from spark.web import models as offered_models
 from spark.web.db import database, sync_database
 from spark.web.endpoints.usage import refused_response, request_roles
-from spark.web.scope import ConversationAccess, conversation_access, is_server, not_found
+from spark.web.scope import (
+    ConversationAccess,
+    conversation_access,
+    is_server,
+    not_found,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -528,34 +533,40 @@ async def get_tools(request: Request, conversation_id: int) -> JSONResponse:
     mcp_mgr = getattr(request.app.state, "mcp_manager", None)
     if mcp_mgr:
         from spark.identity.access import request_permissions
+        from spark.mcp_integration.manager import is_per_user
 
-        # Only the servers granted to this user (server mode, A12).
+        # Every server granted to this user (server mode, A12), connected or not, with
+        # the caller's own state; a per-user server's tools are its shared list.
         granted = request_permissions(request)
-        tools_cache = mcp_mgr.cached_tools(permissions=granted)
-        for server_name, client in mcp_mgr.servers_for(granted).items():
-            if not client.connected:
-                continue
+        for server_name, client in sorted(mcp_mgr.servers_for(granted).items()):
+            per_user = is_per_user(client.config)
+            status = (
+                await mcp_mgr.user_status(server_name, user_guid)
+                if per_user
+                else mcp_mgr.server_status(server_name)
+            )
             server_enabled = await mcp_ops.is_mcp_server_enabled(
                 database(request), user_guid, conversation_id, server_name
             )
             server_tools = []
-            for t in tools_cache:
-                if t.get("server") == server_name:
-                    tool_enabled = await mcp_ops.is_embedded_tool_enabled(
-                        database(request), user_guid, conversation_id, t["name"]
-                    )
-                    server_tools.append(
-                        {
-                            "name": t["name"],
-                            "description": t.get("description", ""),
-                            "enabled": tool_enabled,
-                        }
-                    )
+            for t in mcp_mgr.tools_of(server_name, permissions=granted):
+                tool_enabled = await mcp_ops.is_embedded_tool_enabled(
+                    database(request), user_guid, conversation_id, t["name"]
+                )
+                server_tools.append(
+                    {
+                        "name": t["name"],
+                        "description": t.get("description", ""),
+                        "enabled": tool_enabled,
+                    }
+                )
             mcp_servers.append(
                 {
                     "name": server_name,
                     "enabled": server_enabled,
                     "tools": server_tools,
+                    "sign_in_mode": "per_user" if per_user else "shared",
+                    "status": status,
                 }
             )
 
@@ -581,7 +592,7 @@ async def get_tools(request: Request, conversation_id: int) -> JSONResponse:
                     "enabled": enabled_flag,
                 }
             )
-    except Exception:  # noqa: BLE001 - skills must never break the tools panel
+    except Exception:
         logger.warning("Skills unavailable for tools panel", exc_info=True)
 
     return JSONResponse({"embedded": embedded, "mcp_servers": mcp_servers, "skills": skills_out})
@@ -702,7 +713,7 @@ async def get_links(request: Request, conversation_id: int) -> JSONResponse:
         included = await siblings.sibling_conversations(
             database(request), user_guid, conversation_id
         )
-    except Exception:  # noqa: BLE001 - the tab shows none rather than failing
+    except Exception:
         logger.warning("Project conversations unavailable for the links tab", exc_info=True)
         included = []
     project = [{"id": int(s["id"]), "name": s["name"]} for s in included]
@@ -808,7 +819,10 @@ async def _export_response(request: Request, access: ConversationAccess):  # typ
 
         if fmt == "markdown":
             content = await asyncio.to_thread(
-                export_debate_markdown, sync_database(request), user_guid, conversation_id
+                export_debate_markdown,
+                sync_database(request),
+                user_guid,
+                conversation_id,
             )
             return StreamingResponse(
                 iter([content]),
@@ -836,7 +850,8 @@ async def _export_response(request: Request, access: ConversationAccess):  # typ
                 headers={"Content-Disposition": f'attachment; filename="{name}.html"'},
             )
         return JSONResponse(
-            {"error": "Format not supported for this conversation type"}, status_code=400
+            {"error": "Format not supported for this conversation type"},
+            status_code=400,
         )
 
     if fmt == "json":
