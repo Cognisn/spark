@@ -1469,7 +1469,9 @@ class ConversationManager:
             "tool_calls": all_tool_calls,
             "iterations": iterations,
             "status": "completed",
-            "budget": self._budget_after(user_guid, roles),
+            "budget": self._budget_after(
+                user_guid, roles, ref.connection_id if ref is not None else None
+            ),
         }
 
     def _keep_reasoning(
@@ -1567,14 +1569,17 @@ class ConversationManager:
             logger.warning("Skills listing unavailable", exc_info=True)
             return base
 
-    def _budget_after(self, user_guid: str, roles: Iterable[str] | None) -> dict[str, Any] | None:
-        """The user's budget standing after a turn, for the UI's warning (None if unreadable)."""
+    def _budget_after(
+        self, user_guid: str, roles: Iterable[str] | None, connection_id: str | None = None
+    ) -> dict[str, Any] | None:
+        """The standing after a turn, for the UI's warning (None if unreadable).
+
+        The plan's on the managed connection, else the user's credits (Q140)."""
         try:
-            status = self._db.call(budgets.status_for, user_guid, roles)
+            return budgets.standing_after(self._db, user_guid, roles, connection_id=connection_id)
         except Exception:
             logger.warning("Could not read the budget after a turn", exc_info=True)
             return None
-        return status.as_dict()
 
     # -- System instructions --------------------------------------------------
 

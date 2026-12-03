@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The chat response reports the plan on the managed connection.** After a turn on the managed Bedrock connection the response's budget is now the plan's standing (kind `plan`, in plan currency, the same as the Plan dialog and a refusal show), not the user's credit standing; a turn on any other connection still reports the credit standing. `budgets.standing_after` builds it.
+
 ## [0.3.0rc118] - 2026-12-04
 
 ### Fixed
