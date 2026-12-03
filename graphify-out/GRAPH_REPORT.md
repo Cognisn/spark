@@ -1,16 +1,16 @@
 # Graph Report - spark  (2026-12-03)
 
 ## Corpus Check
-- 951 files · ~1,184,234 words
+- 966 files · ~1,202,501 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 30554 nodes · 82293 edges · 843 communities (704 shown, 139 thin omitted)
-- Extraction: 88% EXTRACTED · 12% INFERRED · 0% AMBIGUOUS · INFERRED: 9818 edges (avg confidence: 0.64)
+- 30967 nodes · 83758 edges · 868 communities (729 shown, 139 thin omitted)
+- Extraction: 88% EXTRACTED · 12% INFERRED · 0% AMBIGUOUS · INFERRED: 10085 edges (avg confidence: 0.64)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `db08a7b3`
+- Built from commit: `e56dde79`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -832,30 +832,54 @@
 - [[_COMMUNITY_Community 840|Community 840]]
 - [[_COMMUNITY_Community 841|Community 841]]
 - [[_COMMUNITY_Community 842|Community 842]]
+- [[_COMMUNITY_Community 843|Community 843]]
+- [[_COMMUNITY_Community 844|Community 844]]
+- [[_COMMUNITY_Community 845|Community 845]]
+- [[_COMMUNITY_Community 846|Community 846]]
+- [[_COMMUNITY_Community 847|Community 847]]
+- [[_COMMUNITY_Community 849|Community 849]]
+- [[_COMMUNITY_Community 850|Community 850]]
+- [[_COMMUNITY_Community 851|Community 851]]
+- [[_COMMUNITY_Community 852|Community 852]]
+- [[_COMMUNITY_Community 853|Community 853]]
+- [[_COMMUNITY_Community 854|Community 854]]
+- [[_COMMUNITY_Community 855|Community 855]]
+- [[_COMMUNITY_Community 856|Community 856]]
+- [[_COMMUNITY_Community 857|Community 857]]
+- [[_COMMUNITY_Community 858|Community 858]]
+- [[_COMMUNITY_Community 859|Community 859]]
+- [[_COMMUNITY_Community 860|Community 860]]
+- [[_COMMUNITY_Community 861|Community 861]]
+- [[_COMMUNITY_Community 862|Community 862]]
+- [[_COMMUNITY_Community 863|Community 863]]
+- [[_COMMUNITY_Community 864|Community 864]]
+- [[_COMMUNITY_Community 865|Community 865]]
+- [[_COMMUNITY_Community 866|Community 866]]
+- [[_COMMUNITY_Community 867|Community 867]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `_()` - 2826 edges
-2. `DatabaseSettings` - 736 edges
+2. `DatabaseSettings` - 760 edges
 3. `$()` - 633 edges
-4. `Executor` - 490 edges
-5. `Mode` - 466 edges
-6. `RuntimeSettings` - 455 edges
-7. `Dialect` - 427 edges
-8. `Database` - 426 edges
-9. `push()` - 381 edges
-10. `ConversationManager` - 379 edges
+4. `Executor` - 518 edges
+5. `Mode` - 484 edges
+6. `RuntimeSettings` - 477 edges
+7. `Dialect` - 446 edges
+8. `Database` - 428 edges
+9. `ConversationManager` - 383 edges
+10. `push()` - 381 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `test_the_committed_version_2_bundle_carries_projects()` --calls--> `open_bundle()`  [INFERRED]
+  tests/test_projects_bundles.py → src/spark/bundles/reader.py
+- `test_server_permissions_lose_the_private_categories()` --calls--> `_without_private()`  [INFERRED]
+  tests/test_conversation_sharing_turns.py → src/spark/core/conversation_manager.py
 - `test_voice_unavailable_carries_reason()` --calls--> `VoiceUnavailable`  [INFERRED]
   tests/test_voice_errors.py → src/spark/voice/errors.py
 - `CI server-mode PostgreSQL job` --semantically_similar_to--> `PostgreSQL with pgvector service`  [INFERRED] [semantically similar]
   .github/workflows/ci.yml → deploy/compose.yaml
 - `Worktree sandbox Compose template` --semantically_similar_to--> `PostgreSQL with pgvector service`  [INFERRED] [semantically similar]
   dev/worktree-compose.yml → deploy/compose.yaml
-- `Server` --uses--> `BootstrapError`  [INFERRED]
-  tests/test_bootstrap.py → src/spark/bootstrap/run.py
-- `TestBuild` --uses--> `Outcome`  [INFERRED]
-  tests/test_bootstrap_bedrock.py → src/spark/bootstrap/run.py
 
 ## Import Cycles
 - 1-file cycle: `tests/test_tables_buttons.py -> tests/test_tables_buttons.py`
@@ -873,7 +897,7 @@
 - **Equivalent server-mode deployment stacks** — deploy_compose, deploy_docker_desktop_compose, deploy_portainer_stack [INFERRED 0.85]
 - **Server identity features** — docs_deployment_identity_first_administrator, docs_deployment_identity_single_sign_on, docs_deployment_identity_mail_smtp, docs_deployment_identity_two_step_verification, docs_deployment_identity_audit_trail [INFERRED 0.85]
 
-## Communities (843 total, 139 thin omitted)
+## Communities (868 total, 139 thin omitted)
 
 ### Community 0 - "tables/validate.py"
 Cohesion: 0.27
@@ -881,51 +905,51 @@ Nodes (7): good(), The shape of buttons in a table definition (spark.tables.vali
 
 ### Community 1 - "DatabaseSettings"
 Cohesion: 0.01
-Nodes (301): BootstrapError, Outcome, Bootstrap could not finish; the message names what failed and never a secret., What one run did, for the command's output., BootstrapSettingsError, The bootstrap settings are incomplete or invalid; ``problems`` names each one., ConnectionRow, One stored connection. ``settings`` and ``residency`` are mappings. (+293 more)
+Nodes (307): AppContext, load_runtime(), The tray daemon and the background daemon run only in personal mode.  In server, The daemon was started with a server-mode configuration., Read the mode and database settings through konfig, as the web interface does., refuse_server_mode(), ServerModeRefused, ConnectionRow (+299 more)
 
 ### Community 2 - "TestClient"
-Cohesion: 0.05
-Nodes (56): field(), invite(), link_from(), message_of(), post_form(), The path and query of the last mailed link to ``path`` (as a browser would open, Invite ``email`` through warden, as an administrator would; the link's path and, The value of a page's (first) hidden or text field ``name``. (+48 more)
+Cohesion: 0.08
+Nodes (38): claims(), The (unverified) claims of a warden access token., _admin(), _allow(), _call(), _enrol_under_challenge(), _keys(), _mailed_link() (+30 more)
 
 ### Community 3 - "test_deploy_test_script.py"
 Cohesion: 0.00
-Nodes (438): _(), _6e(), _8e(), a4e(), a5e(), a7t(), A8e(), Aat() (+430 more)
+Nodes (424): _(), _6e(), _8e(), a3e(), a4e(), a5e(), a7t(), A8e() (+416 more)
 
 ### Community 4 - "instance_settings/registry.py"
-Cohesion: 0.10
-Nodes (25): Headers, Receive, Send, TestPinnedPolicy, _browser_provenance(), _normalise(), _origin(), origin_of_url() (+17 more)
+Cohesion: 0.18
+Nodes (11): TestPinnedPolicy, _normalise(), _origin(), OriginPolicy, provenance_ok(), The origins of an instance served at ``scheme://host:port``.          A loopback, Exactly the origin of ``base_url`` (a public address), plus ``extra``., Whether a Host header names this instance.          The scheme is not compared: (+3 more)
 
 ### Community 5 - "MemorySecrets"
-Cohesion: 0.07
-Nodes (20): binding_of(), _key(), Outcome, _Pending, What the database keeps of a binding cookie's nonce: its SHA-256, in hex., The binding cookie of one person's sign-in to a per-user server.      Each sign-, conduit's sign-in hook for one pending sign-in through the web interface.      `, How a callback ended. ``reason`` is conduit's failure class, or SPARK's own (+12 more)
+Cohesion: 0.10
+Nodes (20): _key(), Outcome, _Pending, How a callback ended. ``reason`` is conduit's failure class, or SPARK's own, conduit's failure class for ``exc``; anything else is a failed sign-in., The pending sign-ins of this process (conduit loop only): at most one shared, Start ``server``'s sign-in (``user_guid``'s own, for a per-user server); any, The pending sign-in ``nonce`` names, removed so it is used once. (+12 more)
 
 ### Community 6 - "PathRefused"
 Cohesion: 0.11
 Nodes (5): Tests for built-in tools., TestArchives, TestDatetime, TestDocuments, TestWeb
 
 ### Community 7 - "connections/service.py"
-Cohesion: 0.07
-Nodes (29): AWSResponse, Credentials, CredentialCache, One ``mail.ses`` configuration; the role and the external id never appear in its, The assumed role's credentials for one configuration, in this process only., Forget the credentials held for ``settings`` (SES no longer accepts them)., The ``ses_role`` transport: assume the sending role, then SES v2 SendEmail., SesRoleTransport (+21 more)
+Cohesion: 0.04
+Nodes (62): AWSResponse, Credentials, _assume(), BotoClients, ClientFactory, _code(), CredentialCache, Credentials (+54 more)
 
 ### Community 8 - "FakeModels"
 Cohesion: 0.01
-Nodes (166): CompactionSettings, ContextCompactor, _find_in_flight_tool_messages(), _format_messages(), is_compaction_marker(), ordered_for_model(), Context compaction on conduit's compaction layer.  :class:`ContextCompactor` kee, When to compact: shares of the context window, and the summary's size. (+158 more)
+Nodes (170): CancellationToken, Cooperative cancellation token used by the agent executor and conversation manag, Thread-safe flag for cooperative cancellation.      Holders check `is_cancelled(, CompactionSettings, ContextCompactor, _find_in_flight_tool_messages(), _format_messages(), ordered_for_model() (+162 more)
 
 ### Community 9 - "test_db_roles.py"
-Cohesion: 0.12
-Nodes (20): App, _as_role(), _create_roles(), _database_name(), _drop_roles(), empty_with_roles(), _konfig(), owner_db() (+12 more)
+Cohesion: 0.04
+Nodes (77): accept(), addToResyncTokens(), alts(), AS(), Bae(), buildEarlyExitMessage(), buildFullFollowKeyStack(), buildLookaheadForAlternation() (+69 more)
 
 ### Community 10 - "Hn"
 Cohesion: 0.00
-Nodes (417): a, Aa, AbortException, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint (+409 more)
+Nodes (418): a, Aa, AbortException, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint (+410 more)
 
 ### Community 11 - "export.py"
 Cohesion: 0.15
 Nodes (19): export_debate_html(), export_debate_json(), export_debate_markdown(), _is_panel(), _load(), _markdown_to_html(), Render a debate transcript for export, from debate_turns and exhibits., A fully self-contained HTML document of the debate transcript. (+11 more)
 
 ### Community 12 - "ConnectionRuntime"
-Cohesion: 0.04
-Nodes (72): CatalogueLimits, ConnectionRuntime, The process's conduit loop, connections and their providers., Connections that could not be built, with conduit's reason (class names only)., Context windows and output limits from the runtime's catalogue, for the compacto, A snapshot from flat lists (models and assignments grouped by connection)., snapshot_of(), _Bridge (+64 more)
+Cohesion: 0.09
+Nodes (23): _Bridge, current(), ensure(), install(), loader(), Starting the connection runtime in a process, and the process's one runtime.  :f, Make ``runtime`` the process's own (closing any earlier one).      ``followed``, The process's runtime, or None before one is started. (+15 more)
 
 ### Community 13 - "Any"
 Cohesion: 0.18
@@ -933,43 +957,47 @@ Nodes (7): _new(), Artefact titles and kinds on user files (PC5), on SQLite and 
 
 ### Community 14 - "test_scheduler_mcp_oauth.py"
 Cohesion: 0.02
-Nodes (67): addHTML(), applyAssist(), Area, ariaLabel(), BooleanElement, Border, br, Caption (+59 more)
+Nodes (21): BooleanElement, clearGlobalCaches(), DateElement, Float, getNewAnnotationsMap(), getVerbosityLevel(), GlobalImageCache, Integer (+13 more)
 
 ### Community 15 - "mermaid.min.js"
-Cohesion: 0.02
-Nodes (246): $2e(), a8(), a$e(), aAe(), adt(), aM(), b(), B2e() (+238 more)
+Cohesion: 0.01
+Nodes (374): $2e(), a(), a5(), a9e(), a$e(), act(), add(), addAll() (+366 more)
 
 ### Community 16 - "actions.py"
 Cohesion: 0.01
-Nodes (84): AppearanceFilter, Arc, Barcode, BatchOutput, Bind, Break, BreakAfter, BreakBefore (+76 more)
+Nodes (135): addHTML(), AppearanceFilter, applyAssist(), Arc, Area, ariaLabel(), Barcode, BatchOutput (+127 more)
 
 ### Community 17 - "cards.py"
-Cohesion: 0.05
-Nodes (48): Decimal, aws_equivalent(), EffectiveRates, _micro(), _plain(), plan_amount(), PlanCost, price_call() (+40 more)
+Cohesion: 0.08
+Nodes (24): PlanCost, What one call cost in plan currency, and how it was priced., CallRecord, _Copies, _in_force(), MonthPlan, Option, Plans (+16 more)
 
 ### Community 18 - "Database"
 Cohesion: 0.02
-Nodes (147): DuplicateActionName, The user already has an action with this name (names are unique per user)., Database, The connection pool for one database, bound to the loop that opened it., Test fixtures README, Legacy SQLite fixtures (spark_0_2_0.db, spark_0_1_0.db), bundles/synthetic-v1.zip user bundle fixture, Actions across users: the worker's unscoped listing, refused runs and per-user n (+139 more)
+Nodes (106): conversation_role(), ``user_guid``'s role in ``conversation_id``, or None (no such conversation, or n, Database, The connection pool for one database, bound to the loop that opened it., project_access(), ``user_guid``'s access to ``project_id``, or None (no such project, or not a mem, Test fixtures README, Legacy SQLite fixtures (spark_0_2_0.db, spark_0_1_0.db) (+98 more)
 
 ### Community 19 - "database"
 Cohesion: 0.02
-Nodes (115): MemberChange, Give ``user_guid`` ``role`` (contributor or viewer) in a conversation ``actor_gu, What :func:`share` did: ``added``, ``changed`` (role) or ``unchanged``., share(), _drop(), has_access(), leave(), MemberChange (+107 more)
+Nodes (167): _Row, CopyFiles, acquire_turn(), current_turn(), _drop(), heartbeat_turn(), leave(), mark_seen() (+159 more)
 
 ### Community 20 - "StubModel"
 Cohesion: 0.10
-Nodes (11): audit_events(), _final(), _manager(), model(), External tool results in a real turn: wrapped, inspected, acted on, shown and re, Files read from disk and system command output (personal mode) are untrusted too, A provider whose responses are scripted; it records what it was sent., StubModel (+3 more)
+Nodes (9): _final(), _manager(), model(), Files read from disk and system command output (personal mode) are untrusted too, A provider whose responses are scripted; it records what it was sent., StubModel, TestConversationTurn, TestLocalSources (+1 more)
 
 ### Community 21 - "shadow"
 Cohesion: 0.02
-Nodes (60): addChildren(), adjustMapping(), Annotation, AnnotationBorderStyle, AnnotationFactory, AppearanceStreamEvaluator, ButtonWidgetAnnotation, Catalog (+52 more)
+Nodes (57): addChildren(), addLocallyCachedImageOps(), adjustMapping(), Annotation, AnnotationBorderStyle, AnnotationFactory, ButtonWidgetAnnotation, Catalog (+49 more)
+
+### Community 22 - "mcp_integration/manager.py"
+Cohesion: 0.06
+Nodes (42): caption_text(), new_table(), _parse(), A table as an artefact: what is stored, and how it is read back.  A table is sto, The stored JSON of a table; refuses one past the stored size limit., A stored table, checked again; raises :class:`TableRefused`., A caption as plain text, refusing one that is too long., A table to store, its title and caption neutralised as text. (+34 more)
 
 ### Community 23 - "mcp_servers.py"
 Cohesion: 0.03
 Nodes (3): AnnotationEditorLayer, AnnotationEditorUIManager, CommandManager
 
 ### Community 24 - "identity.py"
-Cohesion: 0.04
-Nodes (150): vc(), _2(), A4(), ac(), Ar(), arc(), assign(), b4() (+142 more)
+Cohesion: 0.02
+Nodes (231): eU(), nU(), _2(), A4(), a6(), ac(), aLe(), aq() (+223 more)
 
 ### Community 25 - "test_models_offered.py"
 Cohesion: 0.16
@@ -981,35 +1009,35 @@ Nodes (30): _next(), TestBus, TestControlAcrossReplicas, _next(), The live bus o
 
 ### Community 27 - "_build_tool_categories"
 Cohesion: 0.02
-Nodes (61): B, buildHuffmanTable(), CFFFDSelect, CFFIndex, Commands, compileCharString(), CompiledFont, compileGlyf() (+53 more)
+Nodes (62): AstArgument, AstBinaryOperation, AstLiteral, AstMin, AstVariable, AstVariableDefinition, buildAddOperation(), buildHuffmanTable() (+54 more)
 
 ### Community 28 - "render"
 Cohesion: 0.02
-Nodes (39): AstNode, BaseLocalCache, BasePdfManager, BaseShading, BaseStream, bytesToString(), CMapFactory, ColorSpace (+31 more)
+Nodes (73): adjustWidths(), amendFallbackToUnicode(), Ascii85Stream, AsciiHexStream, bytesToString(), CMapFactory, convertCidString(), createBuiltInCMap() (+65 more)
 
 ### Community 29 - "bundles.py"
-Cohesion: 0.06
-Nodes (46): AlreadyImported, _bundle_kind(), _bundle_title(), _charge(), _Files, import_bundle(), ImportRefused, ImportReport (+38 more)
+Cohesion: 0.09
+Nodes (31): _bundle_kind(), _bundle_title(), _charge(), _Files, import_bundle(), ImportReport, ImportTarget, Importing a checked bundle for one user of a server (A15).  :func:`import_bundle (+23 more)
 
 ### Community 30 - "t"
 Cohesion: 0.01
-Nodes (373): cl(), xG(), a1e(), a5(), aa(), activationCount(), add(), addAccelerator() (+365 more)
+Nodes (240): aj(), a1e(), acquireParserWorker(), activationCount(), addAccelerator(), addActor(), addAnnotation(), addAttributes() (+232 more)
 
 ### Community 31 - "_Row"
-Cohesion: 0.02
-Nodes (152): bh(), A2(), a6(), ACTION(), aDe(), after(), aLe(), aq() (+144 more)
+Cohesion: 0.03
+Nodes (80): TL(), aa(), addElement(), addRequirement(), ake(), bct(), blt(), Bmt() (+72 more)
 
 ### Community 32 - "MountedVolumeStore"
 Cohesion: 0.05
-Nodes (28): BinaryIO, _read(), _put(), _remove(), Store an upload under the upload limit and the user's quota; return its id., PathRefused, A path that is not, or might not be, inside the permitted root., _chunks() (+20 more)
+Nodes (37): BinaryIO, _read(), _put(), _remove(), Store an upload under the upload limit and the user's quota; return its id., _chunks(), FileStore, MountedVolumeStore (+29 more)
 
 ### Community 33 - "FakeClock"
-Cohesion: 0.11
-Nodes (14): clock(), FakeClock, _manager(), Tests for personal-mode login codes (AuthManager)., A monotonic clock the test moves by hand., TestCodeFormat, TestConstantTime, TestEnsureCode (+6 more)
+Cohesion: 0.04
+Nodes (59): Route registration for the Spark web interface., Register all endpoint routers., register_routes(), FastAPI, clock(), FakeClock, _manager(), Tests for personal-mode login codes (AuthManager). (+51 more)
 
 ### Community 34 - "XFAObject"
 Cohesion: 0.02
-Nodes (73): _, AbortException, addAlphaFilter(), addFilter(), addHCMFilter(), addHighlightHCMFilter(), addLuminosityFilter(), BaseCanvasFactory (+65 more)
+Nodes (71): _, AbortException, addAlphaFilter(), addFilter(), addHCMFilter(), addHighlightHCMFilter(), addLuminosityFilter(), BaseCanvasFactory (+63 more)
 
 ### Community 35 - "TestClient"
 Cohesion: 0.11
@@ -1017,43 +1045,43 @@ Nodes (22): admin(), _call(), _enable(), _events(), _identity(), _invitation_pag
 
 ### Community 36 - "test_reasoning_display.py"
 Cohesion: 0.06
-Nodes (37): block_reasoning(), _is_state(), A model's reasoning, kept apart from its answer.  conduit delivers a model's rea, The readable reasoning text of one content block, or ``""``.      Only a ``provi, The reasoning of one model response, its blocks' texts in order, blank-line sepa, ``content`` without reasoning, for text that leaves the chat.      A stored tool, response_reasoning(), strip_reasoning_blocks() (+29 more)
+Nodes (39): block_reasoning(), _is_state(), A model's reasoning, kept apart from its answer.  conduit delivers a model's rea, The readable reasoning text of one content block, or ``""``.      Only a ``provi, The reasoning of one model response, its blocks' texts in order, blank-line sepa, ``content`` without reasoning, for text that leaves the chat.      A stored tool, response_reasoning(), strip_reasoning_blocks() (+31 more)
 
 ### Community 37 - "s"
 Cohesion: 0.02
-Nodes (239): _actions_enabled(), actions_page(), ai_create_message(), create_action(), delete_action(), get_action_tools(), get_runs(), _guard() (+231 more)
+Nodes (226): _actions_enabled(), actions_page(), ai_create_message(), create_action(), delete_action(), get_action_tools(), get_runs(), _guard() (+218 more)
 
 ### Community 38 - "SecretsWriter"
-Cohesion: 0.03
-Nodes (174): Chromium, chromium_session(), click(), A headless Chromium for the live suite, driven over the DevTools protocol.  The, The browser process, its DevTools endpoint and the folder downloads go to., Give the page ``browser``'s session cookies and the person's theme choice (saved, Click the first element ``selector`` finds, as a person would., The downloaded file ``name`` once Chromium has finished writing it. (+166 more)
+Cohesion: 0.04
+Nodes (145): add_resource(), call64(), can_read(), chats_since(), create_project(), instance(), new_conversation(), offers_skill() (+137 more)
 
 ### Community 39 - "tables/buttons.py"
 Cohesion: 0.04
-Nodes (68): Audit a refused send: ``role`` (a viewer), ``model`` (a model the sender may not, refuse_send(), _status_of(), _bad_body(), cancel_stream(), _chat_send(), _chat_turn(), _conversation_id() (+60 more)
+Nodes (73): Audit a refused send: ``role`` (a viewer), ``model`` (a model the sender may not, refuse_send(), _status_of(), _area(), delete_file(), _describe(), _disposition(), download_file() (+65 more)
 
 ### Community 40 - "test_bundles_import.py"
-Cohesion: 0.07
-Nodes (72): main(), Seed a synthetic personal-mode user and export them with the real ``spark export, _seed(), compare(), compare_vectors(), kept(), norm(), Test-only: compare a personal user's rows with what an import made of them, row (+64 more)
+Cohesion: 0.14
+Nodes (41): main(), Seed a synthetic personal-mode user and export them with the real ``spark export, _seed(), ins(), personal_bundle(), Test-only: a synthetic personal-mode user with a row in every table a bundle car, A fixed, L2-normalised float32 vector as bytes., A seeded personal SQLite database (copied from ``template``), exported as a bund (+33 more)
 
 ### Community 41 - "test_chat_attachments.py"
-Cohesion: 0.06
-Nodes (12): _locked(), The deployment lock (MP13): keys the deployment owns, listed in start-up configu, Bundles carry user preferences only; every key a deployment may lock is left out, _store(), TestBundles, TestExpand, TestHelpers, TestStartup (+4 more)
+Cohesion: 0.24
+Nodes (3): _locked(), TestStartup, _validate()
 
 ### Community 42 - ".push"
 Cohesion: 0.02
-Nodes (15): AnnotationElementFactory, destroy(), extractFilenameFromHeader(), InternalRenderTask, isPdfFile(), isRefProxy(), makeColorComp(), MessageHandler (+7 more)
+Nodes (14): destroy(), extractFilenameFromHeader(), i, isPdfFile(), isRefProxy(), LoopbackPort, MessageHandler, PDFDataTransportStreamReader (+6 more)
 
 ### Community 43 - "TestClient"
-Cohesion: 0.06
-Nodes (46): BaseModel, Catalogue, CatalogueOption, check(), ClientDocument, _decimal_text(), _Document, DocumentInvalid (+38 more)
+Cohesion: 0.09
+Nodes (27): BaseModel, Catalogue, CatalogueOption, check(), _decimal_text(), _Document, export(), json_schema() (+19 more)
 
 ### Community 44 - "get"
 Cohesion: 0.02
-Nodes (101): $(), aj(), aK(), aL(), AM(), an(), aq(), BE() (+93 more)
+Nodes (97): $(), aK(), an(), aq(), bb(), BE(), Bi(), Bn() (+89 more)
 
 ### Community 45 - "Role"
 Cohesion: 0.04
-Nodes (162): at(), dU(), Hl(), jo(), pU(), Wl(), $9(), A9() (+154 more)
+Nodes (152): at(), dU(), Hl(), pU(), Wl(), $9(), A9(), aot() (+144 more)
 
 ### Community 46 - "administration.py"
 Cohesion: 0.04
@@ -1061,79 +1089,79 @@ Nodes (15): applyBoundingBox(), CanvasExtraState, CanvasGraphics, copyCtxState()
 
 ### Community 47 - "identity/access.py"
 Cohesion: 0.03
-Nodes (8): AnnotationLayer, FakeEditor, HighlightEditor, ImageManager, PDFObjects, setLayerDimensions(), StampEditor, TextLayer
+Nodes (6): FakeEditor, HighlightEditor, ImageManager, PDFObjects, StampEditor, TextLayer
 
 ### Community 48 - "ToolScope"
-Cohesion: 0.06
-Nodes (30): FileArea, FileLimits, A private directory inside the user's area for work in progress., Have ``writer`` produce a file, charge it, then move it to ``key``.          ``w, Produce several files, charge them in one transaction, then move them in., :meth:`create_many`, returning each file's path with its new id.          ``arte, Raise :class:`QuotaExceeded` if ``nbytes`` more would exceed the quota now., Administrator limits; None means no limit. (+22 more)
+Cohesion: 0.02
+Nodes (82): FileArea, FileLimits, _megabytes(), The file area service: storage, limits, quota and metadata together.  :class:`Fi, A private directory inside the user's area for work in progress., Have ``writer`` produce a file, charge it, then move it to ``key``.          ``w, Produce several files, charge them in one transaction, then move them in., :meth:`create_many`, returning each file's path with its new id.          ``arte (+74 more)
 
 ### Community 49 - ".test_the_notification_refreshes_the_bundle_cache_on_the_other_instance"
 Cohesion: 0.02
 Nodes (14): BaseShadingPattern, DrawingEditor, DrawingOptions, DrawLayer, FreeDrawOutline, FreeHighlightOutline, g, InkDrawingOptions (+6 more)
 
 ### Community 50 - "test_projects_live.py"
-Cohesion: 0.09
-Nodes (42): deploy(), _json_blocks(), _no_tmp_mount(), _not_the_spark_image(), scripts/deploy-test.sh against a stub ``aws`` and ``curl`` that record their cal, Run the script against a stack in ``state`` (see ``aws_stub.initial_state``) and, The step 5 DescribeServices calls (not the hardening check's ECS Exec reads)., spark() (+34 more)
+Cohesion: 0.04
+Nodes (87): Path, Change, _check_rules(), deploy(), _drop(), _first_index(), _json_blocks(), _no_tmp_mount() (+79 more)
 
 ### Community 51 - "identity/web.py"
 Cohesion: 0.02
-Nodes (166): _5t(), a8t(), addALink(), addAstNodeRegionWithAssignmentsTo(), addDetails(), addDocument(), addExportedSymbol(), addLinks() (+158 more)
+Nodes (175): bh(), a8t(), addAstNodeRegionWithAssignmentsTo(), addDocument(), addExportedSymbol(), addLocalSymbol(), addNote(), aDe() (+167 more)
 
 ### Community 52 - "test_worker_actions.py"
 Cohesion: 0.03
-Nodes (66): get_user_guid(), Get the persistent user GUID, generating one on first use.      The GUID is stor, build_registry(), SPARK's permissions and roles, declared to warden (A5).  Both are data. :data:`P, A warden registry holding every permission and role in the catalogue., A role: the permissions it holds, and whether it is an administrator role., RoleSpec, PermissionRegistry (+58 more)
+Nodes (80): get_user_guid(), Get the persistent user GUID, generating one on first use.      The GUID is stor, build_registry(), SPARK's permissions and roles, declared to warden (A5).  Both are data. :data:`P, A warden registry holding every permission and role in the catalogue., A role: the permissions it holds, and whether it is an administrator role., RoleSpec, PermissionRegistry (+72 more)
 
 ### Community 53 - "migrate.py"
-Cohesion: 0.17
-Nodes (14): _ensure_config(), _ensure_macos_path(), Spark application bootstrap and lifecycle., Ensure a config.yaml exists. Returns True if freshly created (first run)., Main entry point — initialise konfig and start the web server., Run SPARK's migration chain, then warden's (server mode), on the configured data, ``spark migrate``: load the configuration, migrate, report, and return an exit c, Ensure common tool directories are on PATH for macOS app bundles.      When laun (+6 more)
+Cohesion: 0.07
+Nodes (31): configure_runtime(), _default_settings(), _ensure_config(), _ensure_macos_path(), _get_data_path(), _get_default_db_path(), _log_startup_paths(), Spark application bootstrap and lifecycle. (+23 more)
 
 ### Community 54 - "charts/validate.py"
-Cohesion: 0.08
-Nodes (32): caption_text(), Chart, chart_document(), csv_bytes(), Diagram, diagram_document(), diagram_source(), new_chart() (+24 more)
+Cohesion: 0.07
+Nodes (44): Chart, chart_document(), csv_bytes(), Diagram, diagram_document(), diagram_source(), payload(), Charts and diagrams as artefacts: what is stored, and what the page is given.  A (+36 more)
 
 ### Community 55 - "TestClient"
 Cohesion: 0.07
-Nodes (21): admin(), _age_sessions(), _call(), _identity(), _page(), _post(), Sign-in settings on SPARK's screens (server mode, warden 0.2.0, rulings CS13 to, Single sign-on set up through warden directly (the SSO screens have their own te (+13 more)
+Nodes (18): _age_sessions(), _call(), _page(), _post(), Single sign-on set up through warden directly (the SSO screens have their own te, Make every session of the user older than warden's fresh-factor window., _save(), _set_up_sso() (+10 more)
 
 ### Community 56 - "uN"
-Cohesion: 0.03
-Nodes (20): AnnotationElement, CaretAnnotationElement, CircleAnnotationElement, FileAttachmentAnnotationElement, FreeTextAnnotationElement, getRectDims(), HighlightAnnotationElement, InkAnnotationElement (+12 more)
+Cohesion: 0.02
+Nodes (23): AnnotationElement, AnnotationElementFactory, AnnotationLayer, CaretAnnotationElement, CircleAnnotationElement, FileAttachmentAnnotationElement, FreeTextAnnotationElement, getRectDims() (+15 more)
 
 ### Community 57 - "ConversationVectorIndex"
-Cohesion: 0.04
-Nodes (35): adjustWidths(), amendFallbackToUnicode(), applyStandardFontGlyphMap(), buildToFontChar(), CFF, CFFFont, CompositeGlyph, convertCidString() (+27 more)
+Cohesion: 0.06
+Nodes (11): CCITTFaxDecoder, CCITTFaxStream, CFF, CFFFont, CompositeGlyph, GlyfTable, Glyph, info() (+3 more)
 
 ### Community 58 - "MCPManager"
-Cohesion: 0.03
-Nodes (68): _audit(), _audit_revoked(), ClientLike, identity_changed(), is_per_user(), MCPManager, _probe(), MCP server management: connection, tool discovery, and execution.  Each server i (+60 more)
+Cohesion: 0.04
+Nodes (44): _audit_revoked(), is_per_user(), MCPManager, _probe(), Remove every person's tokens of ``config``'s server, revoking each., Remove the per-user tokens no longer allowed: their server is not a per-user, Every tool across all connected servers (cached)., Whether a per-user server still lacks its tool list and may be tried again. (+36 more)
 
 ### Community 59 - "test_bundles_web.py"
-Cohesion: 0.12
-Nodes (31): _Body, _events(), _guid(), _offer_remote_search(), personal(), The bundle screens: personal-mode export, and the server administrator's import, The server offers the bundle's HTTP MCP server, set as an administrator would., A request whose body arrives in chunks, with or without a declared length. (+23 more)
+Cohesion: 0.13
+Nodes (29): _Body, _events(), _guid(), _offer_remote_search(), The bundle screens: personal-mode export, and the server administrator's import, The server offers the bundle's HTTP MCP server, set as an administrator would., A request whose body arrives in chunks, with or without a declared length., _route_guards() (+21 more)
 
 ### Community 60 - "identity_web_helpers.py"
 Cohesion: 0.07
-Nodes (37): _Given, warden's ``MailSender`` over one fixed transport (bootstrap's first invitation)., TransportSender, is_address(), MailNotConfigured, MailRefused, _one_line(), One system message: what SPARK mails, to whom, and the kind it is audited under. (+29 more)
+Nodes (38): _Given, warden's ``MailSender`` over one fixed transport (bootstrap's first invitation)., TransportSender, LogRecord, is_address(), MailNotConfigured, MailRefused, _one_line() (+30 more)
 
 ### Community 61 - "Any"
 Cohesion: 0.07
-Nodes (29): Note a turn event: a tool starting or ending, or a prompt, for every viewer;, Queue an event for the sender's own pages only (any thread)., Kind, The renderer a document is shown with., parse_card(), The card a tool result carries, or None., archived(), config() (+21 more)
+Nodes (26): Note a turn event: a tool starting or ending, or a prompt, for every viewer;, Queue an event for the sender's own pages only (any thread)., parse_card(), The card a tool result carries, or None., archived(), config(), conversation(), fetcher() (+18 more)
 
 ### Community 62 - "SentenceTransformerEmbedding"
-Cohesion: 0.05
-Nodes (36): Filters, float32, L2-normalised embeddings, one row per text: shape ``(len(texts), dimension)``., Encode text(s) into embedding vectors.          Returns shape (dim,) for a singl, _add_memory(), _delete_memory(), Persistent user memory with semantic search.  Vectors come from an :class:`~spar, Insert the memory and record its vector in one transaction (a refused vector und (+28 more)
+Cohesion: 0.03
+Nodes (68): AlreadyImported, ImportRefused, OverQuota, The import changed nothing; the message says why., This bundle was already imported for this user., The bundle's files would take the user over their storage quota., add_index_element(), delete_index_elements() (+60 more)
 
 ### Community 63 - "open_bundle"
 Cohesion: 0.06
 Nodes (21): _(), a(), b(), c(), d(), f(), g(), h() (+13 more)
 
 ### Community 64 - "Source"
-Cohesion: 0.14
-Nodes (11): Connections, Settings consumers in server mode: model connections and embedded tools.  The mo, The connection runtime's refresher: counts refreshes, may fail once., The listener calls observers on the event loop: the work runs on a thread., A settings source with registry defaults and overrides, and change observers., Secrets, Source, TestEmbeddedToolsConfig (+3 more)
+Cohesion: 0.13
+Nodes (12): Connections, Settings consumers in server mode: model connections and embedded tools.  The mo, The connection runtime's refresher: counts refreshes, may fail once., The listener calls observers on the event loop: the work runs on a thread., A settings source with registry defaults and overrides, and change observers., Secrets, _server_mode(), Source (+4 more)
 
 ### Community 65 - "_signed_in"
 Cohesion: 0.03
-Nodes (98): Assignment, OverlayRow, One overlay entry on conduit's catalogue: the fields of a conduit ``ModelEntry``, A connection assigned to a role or to one user, with its monthly credit allowanc, Server mode: a chart made in a shared conversation, for every member (PC19, PC20, script(), shared(), Server mode: the chat page's people (``participants`` in ``GET /chat/{id}/api/in (+90 more)
+Nodes (80): OverlayRow, One overlay entry on conduit's catalogue: the fields of a conduit ``ModelEntry``, shared(), Server mode: the chat page's people (``participants`` in ``GET /chat/{id}/api/in, test_a_directly_shared_conversation_lists_the_same_people_as_its_members(), new_conversation(), people(), Server mode: sharing a conversation through the web, end to end.  The real app o (+72 more)
 
 ### Community 66 - "TestClient"
 Cohesion: 0.10
@@ -1141,7 +1169,7 @@ Nodes (21): _app(), _concrete(), _ctx(), Every state-changing endpoint, router b
 
 ### Community 68 - "builder.py"
 Cohesion: 0.03
-Nodes (129): _get_config_path(), Return the platform-conventional config file path., debate_page(), Render the three-pane debate page., help_page(), User guide and help endpoints., Render the user guide page., search_help() (+121 more)
+Nodes (148): _get_config_path(), Return the platform-conventional config file path., conversations_page(), Render the conversations list page., debate_page(), Render the three-pane debate page., help_page(), User guide and help endpoints. (+140 more)
 
 ### Community 69 - "MemoryIndex"
 Cohesion: 0.07
@@ -1149,163 +1177,175 @@ Nodes (14): ConversationVectorIndex, Conversation vector index for semantic sear
 
 ### Community 70 - "IdentityRuntime"
 Cohesion: 0.04
-Nodes (111): Event, final_response(), final_text(), named(), The text of the final ``response`` event., The data of the final ``response`` event (its content, usage and budget standing, accept_invitation(), admin() (+103 more)
+Nodes (108): Event, final_response(), final_text(), named(), An HTTP client for the live stack that behaves like a browser on SPARK's public, The text of the final ``response`` event., The data of the final ``response`` event (its content, usage and budget standing, accept_invitation() (+100 more)
 
 ### Community 71 - "BundleRefused"
 Cohesion: 0.18
 Nodes (36): Limits, _bundle(), _members(), _open(), _patch_central(), The user bundle format: writing, and every guard on reading one (A15, A17).  Bun, ``data`` with ``value`` written at ``offset`` of ``name``'s central directory en, A zip of ``members``; the manifest's member table is recomputed unless told not (+28 more)
 
 ### Community 72 - "Page"
-Cohesion: 0.05
-Nodes (108): _actions_using(), _allowance(), _api_key(), _assignments_payload(), _audit(), _aws_source(), _bedrock_fields(), _body() (+100 more)
+Cohesion: 0.04
+Nodes (119): Connection, A residency policy as stored: sorted scopes, and sorted regions or None., residency_record(), Every configured connection (enabled or not), by id., Store ``connection``. A managed connection's settings, residency and flag, _actions_using(), _allowance(), _api_key() (+111 more)
 
 ### Community 73 - "test_files_area.py"
 Cohesion: 0.02
-Nodes (165): qH(), _8(), a6t(), addElement(), addEntry(), addLayoutHint(), addMembers(), addRequirement() (+157 more)
+Nodes (137): _8(), A2(), a6t(), ACTION(), addLayoutHint(), addMembers(), after(), autolink() (+129 more)
 
 ### Community 74 - "push"
-Cohesion: 0.03
-Nodes (17): addLocallyCachedImageOps(), getEncoding(), getTilingPatternIR(), getTransformMatrix(), isNumberArray(), lookupMatrix(), lookupNormalRect(), lookupRect() (+9 more)
+Cohesion: 0.11
+Nodes (4): Color, getTransformMatrix(), Stipple, Util
 
 ### Community 75 - "echarts.min.js"
 Cohesion: 0.02
-Nodes (78): ModelRef, A chosen model is a pair: a connection and a model id on it.  Everywhere SPARK k, A model on a connection., The pair ``text`` names, or None when it is a bare model id., _Built, ModelSource, _overlay_digest(), The connection runtime: one conduit provider per enabled connection, kept curren (+70 more)
+Nodes (159): Catalogue, ModelRef, A chosen model is a pair: a connection and a model id on it.  Everywhere SPARK k, A model on a connection., The pair ``text`` names, or None when it is a bare model id., _Built, CatalogueLimits, ConnectionRuntime (+151 more)
 
 ### Community 76 - "UsageSink"
 Cohesion: 0.07
-Nodes (51): _item(), list_artefacts(), _preview_kind(), The artefacts of a conversation, for the right-hand panel (PC3, PC5).  * ``GET /, Rename a file of a conversation (its owner or a Contributor)., The conversation's artefacts in their three groups, for a member., rename_artefact(), _user() (+43 more)
+Nodes (25): _AfterHead, _expire(), _parts(), OAuth for MCP servers: the token store, the sign-in hook and conduit's client (C, Parts that no head names., A record exactly as 0.3.0rc33 and earlier wrote it (their _write, frozen)., A record as 0.3.0rc33 and earlier read it (their _head and _read, frozen)., A secrets store that runs ``then`` once, right after the head entry is set. (+17 more)
 
 ### Community 77 - "test_identity_screens_admin.py"
 Cohesion: 0.04
-Nodes (108): $7(), addHiddenNodes(), addParents(), beginGroup(), buildLeafNode(), buildRootNode(), callFunction(), consume() (+100 more)
+Nodes (111): $7(), addHiddenNodes(), addParents(), bE(), beginGroup(), buildLeafNode(), c_e(), callFunction() (+103 more)
 
 ### Community 79 - "TestClient"
-Cohesion: 0.07
-Nodes (33): Route registration for the Spark web interface., Register all endpoint routers., register_routes(), FastAPI, _post_code(), _set_cookie_headers(), TestAutoLogin, TestLoginPage (+25 more)
+Cohesion: 0.06
+Nodes (61): aM(), bqe(), bUe(), cM(), copy(), Cqe(), Cte(), cUe() (+53 more)
 
 ### Community 80 - "node"
-Cohesion: 0.10
-Nodes (23): parse_arn(), PlanSettings, PlansNotConfigured, Where the plan documents are: three start-up settings, locked by the deployment, The plan settings are incomplete or invalid; the message names the key, never a, A full Secrets Manager ARN. Raises :class:`PlansNotConfigured` naming ``key``., The plan settings in konfig's ``settings``, or None when none is set.          R, answer() (+15 more)
+Cohesion: 0.03
+Nodes (65): EnabledModels, LogCaptureFixture, AwsSecrets, _default_client(), _Failed, _last(), _parse(), PlanReader (+57 more)
 
 ### Community 81 - "production_factories"
-Cohesion: 0.09
-Nodes (22): BedrockFactory, production_factories(), Every conduit adapter M4 offers: conduit's built-in ones, without the test stub., ProviderFactory, AskedForNothing, _aws_environment(), bedrock(), Bedrock through the task role: ``credential_chain`` builds its client with no ke (+14 more)
+Cohesion: 0.12
+Nodes (16): AssertionError, BedrockFactory, AskedForNothing, _aws_environment(), bedrock(), Bedrock through the task role: ``credential_chain`` builds its client with no ke, Credentials in the environment (as the chain finds them) sign the client's reque, The settings model has no access-key field on credential_chain: keys are another (+8 more)
 
 ### Community 82 - "test_identity_migrations.py"
-Cohesion: 0.12
-Nodes (27): call(), Buttons in tables in a real conversation turn, on SQLite and PostgreSQL.  The co, results(), _set_ids(), sets(), stack(), test_the_saved_buttons_hold_the_rows(), TestInATurn (+19 more)
+Cohesion: 0.21
+Nodes (16): IO, as_user(), documents(), links(), make(), page(), _path(), Buttons in tables through the web, on SQLite and PostgreSQL, with a KVASIR-like (+8 more)
 
 ### Community 83 - "_validate"
-Cohesion: 0.14
-Nodes (7): Start-up configuration through konfig, validated with clear messages., _server(), TestDatabaseUrl, TestPersonal, TestPublicBaseUrlAndWarden, TestServerSecretsBackend, _validate()
+Cohesion: 0.17
+Nodes (5): _server(), TestDatabaseUrl, TestPublicBaseUrlAndWarden, TestServerSecretsBackend, _validate()
 
 ### Community 84 - "SettingsListener"
-Cohesion: 0.05
-Nodes (31): ContextCache, decodeBitmap(), decodeIAID(), decodeInteger(), decodeMMRBitmap(), decodeRefinement(), decodeScan(), decodeTextRegion() (+23 more)
+Cohesion: 0.04
+Nodes (29): assert(), ContextCache, convertBlackAndWhiteToRGBA(), convertToRGBA(), decodeAndClamp(), decodeBitmap(), decodeIAID(), decodeInteger() (+21 more)
 
 ### Community 86 - "post_form"
-Cohesion: 0.02
-Nodes (150): LoginStart, adopt_session(), code(), enrol_under_challenge(), form_token(), mfa_client(), outbox(), plain_client() (+142 more)
+Cohesion: 0.03
+Nodes (109): LoginStart, mfa_client(), plain_client(), A PostgreSQL clone at head (warden's chain included) for one test., A server whose tests answer warden's second-factor challenges themselves.      I, A server whose users hold a TOTP factor that ``sign_in`` answers for them., server_db(), answer_challenge() (+101 more)
 
 ### Community 87 - "Any"
 Cohesion: 0.16
 Nodes (9): FakeAudit, _manager(), The MCP manager with per-user servers, connection states and reconnection.  Guar, recorder(), _sign_in(), TestPerUserCalls, TestReconnection, TestRemoval (+1 more)
 
 ### Community 89 - "Any"
-Cohesion: 0.10
-Nodes (20): config(), docx_bytes(), key_of(), pdf_bytes(), The document and archive tools find the signed-in user's own file by its bare na, Store a file as the upload endpoint does: ``uploads/<hex>/<name>``., The configuration a turn's tool call carries (as ConversationManager._call_tool, run() (+12 more)
+Cohesion: 0.12
+Nodes (19): config(), docx_bytes(), key_of(), pdf_bytes(), The document and archive tools find the signed-in user's own file by its bare na, Store a file as the upload endpoint does: ``uploads/<hex>/<name>``., The configuration a turn's tool call carries (as ConversationManager._call_tool, Server mode with a file volume. (+11 more)
 
 ### Community 90 - "i"
-Cohesion: 0.09
-Nodes (41): _bool(), _bounded(), _choice(), coerce(), _float(), _int(), _int_spec(), InvalidSettingError (+33 more)
+Cohesion: 0.04
+Nodes (48): _bool(), _bounded(), _choice(), coerce(), _float(), _int(), _int_spec(), InvalidSettingError (+40 more)
 
 ### Community 91 - "Person"
 Cohesion: 0.04
-Nodes (8): CachedCanvases, getArrayBuffer(), i, LoopbackPort, PDFDocumentLoadingTask, PDFNodeStreamFsFullReader, PDFNodeStreamFsRangeReader, PDFWorker
+Nodes (11): CachedCanvases, createResponseStatusError(), getArrayBuffer(), getResponseOrigin(), NetworkManager, PDFDocumentLoadingTask, PDFNetworkStreamFullRequestReader, PDFNetworkStreamRangeRequestReader (+3 more)
 
 ### Community 92 - "_auth"
 Cohesion: 0.08
-Nodes (12): D(), de(), E(), F(), l(), le(), ne(), oe (+4 more)
+Nodes (10): D(), de(), E(), F(), oe, se(), T(), v (+2 more)
 
 ### Community 93 - "metered"
-Cohesion: 0.05
-Nodes (54): allow(), metered(), Test helpers for credit metering: a metered connection, allowances and spending., Store ``connection_id`` (if need be) and its metering (tokens as credits by defa, Assign the connection to a role or a user with a monthly allowance (None: no lim, Record a call of ``tokens`` input tokens on the connection for ``user_guid``., server_mode(), spent() (+46 more)
+Cohesion: 0.07
+Nodes (46): allow(), metered(), Test helpers for credit metering: a metered connection, allowances and spending., Store ``connection_id`` (if need be) and its metering (tokens as credits by defa, Assign the connection to a role or a user with a monthly allowance (None: no lim, Record a call of ``tokens`` input tokens on the connection for ``user_guid``., server_mode(), spent() (+38 more)
 
 ### Community 94 - "test_usage_web_server.py"
-Cohesion: 0.04
-Nodes (13): AnnotationStorage, CheckboxWidgetAnnotationElement, ChoiceWidgetAnnotationElement, HighlightOutliner, LinkAnnotationElement, Metadata, objectFromMap(), OptionalContentConfig (+5 more)
+Cohesion: 0.07
+Nodes (7): HighlightOutliner, LinkAnnotationElement, Metadata, objectFromMap(), OptionalContentConfig, OptionalContentGroup, warn()
 
 ### Community 95 - "_konfig"
-Cohesion: 0.08
-Nodes (16): audited(), _found(), The Amazon Bedrock connection ``spark bootstrap`` adds (task role, no credential, TestSettings, _collect(), _complete(), _konfig(), _problems() (+8 more)
+Cohesion: 0.09
+Nodes (17): Outcome, What one run did, for the command's output., ``bootstrap.bedrock.managed``: the deployment's managed Bedrock connection (MP3,, TestSettings, _collect(), _complete(), _konfig(), _problems() (+9 more)
 
 ### Community 96 - "_manager"
 Cohesion: 0.04
-Nodes (39): MCPRuntime, The MCP manager on the process's conduit loop (M2, F1).  An MCP session is bound, An MCP manager whose sessions live on a conduit loop., Run ``coro`` on the conduit loop through conduit's sync facade and wait for it., Connect every registered server and fill the tool cache.          A server that, Make the connected servers match ``configs`` (the follower calls this)., Disconnect every server, and close the conduit loop when this runtime owns it., _running_loop() (+31 more)
+Nodes (46): MCPRuntime, The MCP manager on the process's conduit loop (M2, F1).  An MCP session is bound, An MCP manager whose sessions live on a conduit loop., Bind ``manager`` to ``conduit_loop`` (nothing is connected yet).          ``cond, Run ``coro`` on the conduit loop through conduit's sync facade and wait for it., Connect every registered server and fill the tool cache.          A server that, Make the connected servers match ``configs`` (the follower calls this)., Disconnect every server, and close the conduit loop when this runtime owns it. (+38 more)
 
 ### Community 97 - "_Run"
 Cohesion: 0.05
-Nodes (10): CFFCompiler, CFFDict, CFFOffsetTracker, CFFParser, CFFPrivateDict, CFFStrings, CFFTopDict, StringStream (+2 more)
+Nodes (11): CFFCompiler, CFFDict, CFFOffsetTracker, CFFParser, CFFPrivateDict, CFFStrings, CFFTopDict, FontFinder (+3 more)
 
 ### Community 98 - "test_kg_build_jobs.py"
-Cohesion: 0.12
-Nodes (26): _bootstrapped(), _builds(), Clients, _conversation(), fake_embedder(), _job(), Model, _owner() (+18 more)
+Cohesion: 0.05
+Nodes (57): expand(), find_entities(), Subgraph retrieval: embedding match, hop expansion, and compact rendering., The relevant subgraph for a query, or an empty string when nothing matches., Top entities across scopes by cosine similarity to the query., BFS over edges within each seed's own scope, up to depth hops., Compact text rendering, strongest weight first, truncated at max_chars., render_subgraph() (+49 more)
 
 ### Community 99 - "Recorder"
 Cohesion: 0.06
 Nodes (70): ae(), an(), autolink(), b(), blockquote(), blockTokens(), br(), checkbox() (+62 more)
 
 ### Community 100 - "FormatError"
-Cohesion: 0.04
-Nodes (73): Ab(), aje(), an(), ay(), bHe(), bn(), bqe(), cB() (+65 more)
+Cohesion: 0.03
+Nodes (91): a8(), Ab(), addALink(), addDetails(), addLinks(), addProperties(), an(), apply() (+83 more)
 
 ### Community 101 - "SyncDatabase"
 Cohesion: 0.12
 Nodes (15): complete_agent_run(), create_agent_run(), get_agent_run(), get_agent_runs(), Agent run tracking, scoped through the parent conversation's access: a run is re, An agent run of a conversation the user may read, by agent ID, or None., Record a new agent run, for the turn of ``user_guid``, under a conversation they, Mark an agent run of a conversation the user may send in as complete. (+7 more)
 
 ### Community 102 - "test_working_status_browser.py"
-Cohesion: 0.05
-Nodes (35): _clean(), Deny, _no_secret(), _page_keys(), personal(), The settings pages and API in personal and server mode.  Guards under test: secr, Saving the page must never be refused for a key the page itself sent., A 0.2 config could hold the web search keys as plain text. (+27 more)
+Cohesion: 0.07
+Nodes (10): _no_secret(), _page_keys(), Saving the page must never be refused for a key the page itself sent., A 0.2 config could hold the web search keys as plain text., Every value in SPARK's settings tables, as text., A server does not offer the local-only tools (A6), so an administrator cannot co, _rows(), TestPersonalPage (+2 more)
 
 ### Community 103 - "test_mcp_conduit.py"
 Cohesion: 0.07
 Nodes (31): _annotations(), build_app(), build_server(), _document(), Job, Library, main(), A synthetic KVASIR-shaped MCP server for the live tables and buttons suite (test (+23 more)
 
+### Community 104 - "concat"
+Cohesion: 0.03
+Nodes (18): addHex(), AstNode, BaseLocalCache, BasePdfManager, BaseShading, BaseStream, BinaryCMapReader, BinaryCMapStream (+10 more)
+
+### Community 105 - ".send_message"
+Cohesion: 0.08
+Nodes (3): h(), l(), qe
+
 ### Community 106 - "FakeSmtp"
-Cohesion: 0.09
-Nodes (28): Konfig, FakeSmtp, A threaded SMTP server on 127.0.0.1 (a context manager; ``port`` once entered)., _as_login(), _delete(), ``spark bootstrap`` and the Bedrock connection, on PostgreSQL (server mode).  Th, _stored(), TestBedrockStep (+20 more)
+Cohesion: 0.08
+Nodes (44): BootstrapSettingsError, The bootstrap settings are incomplete or invalid; ``problems`` names each one., Konfig, FakeSmtp, A threaded SMTP server on 127.0.0.1 (a context manager; ``port`` once entered)., _as_login(), _delete(), ``spark bootstrap`` and the Bedrock connection, on PostgreSQL (server mode).  Th (+36 more)
 
 ### Community 107 - "Path"
-Cohesion: 0.01
-Nodes (232): AppContext, CaptureFixture, FakeSecretsManager, _check_text(), contain(), contain_any(), Path containment: the one resolved-path check used by every file tool.  A path i, Validate ``text`` as written; return its anchor (or None) and its parts. (+224 more)
+Cohesion: 0.03
+Nodes (84): FakeSecretsManager, MonkeyPatch, environment_bundle(), environment_settings_document(), _Exceptions, FakeSecretsManager, install_secrets_manager(), _NotFound (+76 more)
 
 ### Community 108 - "_http"
 Cohesion: 0.10
 Nodes (6): _http(), MCP servers in server mode: transports, names, grants and credentials (A12, A9)., TestCredentials, TestGrants, TestNames, TestTransports
 
 ### Community 109 - "mode.py"
-Cohesion: 0.02
-Nodes (142): DiscoveredModel, IO, StubScript, app_client(), Helpers for tests that run the web app with a real database., A TestClient whose lifespan has opened ``settings`` (auto-migrating).      Insid, A connection on conduit's stub provider (tests only)., A real connection runtime on conduit's stub provider, recording usage to ``sync_ (+134 more)
+Cohesion: 0.16
+Nodes (9): _auth(), client(), _mock_settings_get(), Skills page API tests: list, toggle, view, import, download, delete., skills_env(), TestConversationToggles, TestImportDownloadDelete, TestListAndToggle (+1 more)
 
 ### Community 110 - "sidecar.js"
 Cohesion: 0.04
-Nodes (85): EO(), accept(), aE(), alts(), AS(), buildLeftRecursionError(), buildLookaheadForAlternation(), buildLookaheadForOptional() (+77 more)
+Nodes (73): BL(), _5e(), b5e(), buildLeftRecursionError(), buildRuleNotFoundError(), checkIsTarget(), concat(), Cse() (+65 more)
 
 ### Community 111 - "endpoints/buttons.py"
-Cohesion: 0.04
-Nodes (9): ChunkedStream, ChunkedStreamManager, MessageHandler, NetworkPdfManager, PDFWorkerStream, PDFWorkerStreamRangeReader, PDFWorkerStreamReader, WorkerMessageHandler (+1 more)
+Cohesion: 0.09
+Nodes (3): ChunkedStream, ChunkedStreamManager, NetworkPdfManager
 
 ### Community 112 - "main_menu.py"
-Cohesion: 0.05
-Nodes (45): check_update(), dismiss_update(), _get_embedded_tool_summary(), _get_favourite_conversations(), _get_mcp_server_list(), _get_mcp_stats(), _get_provider_summary(), _get_recent_conversations() (+37 more)
+Cohesion: 0.06
+Nodes (35): check_update(), dismiss_update(), _get_favourite_conversations(), _get_mcp_server_list(), _get_mcp_stats(), _get_provider_summary(), _get_recent_conversations(), get_theme() (+27 more)
 
 ### Community 113 - "mail.py"
-Cohesion: 0.06
-Nodes (45): EmailMessage, build_share_notice(), build_test_mail(), _clean(), _deliver(), _domain(), _email_of(), _envelope() (+37 more)
+Cohesion: 0.05
+Nodes (49): EmailMessage, build_share_notice(), build_test_mail(), _clean(), _deliver(), _domain(), _email_of(), _envelope() (+41 more)
 
 ### Community 114 - "endpoints/connections.py"
-Cohesion: 0.05
-Nodes (61): SH(), arcTo(), bezierCurveTo(), closePath(), cramp(), eq(), extend(), Ey() (+53 more)
+Cohesion: 0.04
+Nodes (74): SH(), _5t(), arcTo(), bezierCurveTo(), build(), closePath(), cramp(), _drawToContext() (+66 more)
+
+### Community 115 - ".add"
+Cohesion: 0.08
+Nodes (30): build(), _fields(), _flat(), _manage(), _mark(), _NoSecrets, The Amazon Bedrock connection ``spark bootstrap`` adds (server mode).  On AWS a, Make an existing connection match a managed seed (or clear the flag); audited. (+22 more)
 
 ### Community 116 - ".personal"
 Cohesion: 0.15
@@ -1316,52 +1356,48 @@ Cohesion: 0.17
 Nodes (8): _as(), file_settings(), Twelve uploads of 100 kB at once against a quota with room for exactly five., _Settings, TestLimits, TestPerUserScoping, TestUploadListDownload, _upload()
 
 ### Community 118 - "_resolve"
-Cohesion: 0.02
-Nodes (96): BootstrapNotReady, Bootstrap had not finished within the wait; the message names what is missing., ClientsFor, Event, AuditPurge, _identity_pruning(), prune_sso(), purge_audit() (+88 more)
+Cohesion: 0.03
+Nodes (85): BootstrapNotReady, Bootstrap had not finished within the wait; the message names what is missing., Event, AuditPurge, _identity_pruning(), prune_sso(), purge_audit(), warden's housekeeping as worker duties (server mode).  :func:`register` adds to (+77 more)
 
 ### Community 119 - "FakeClock"
 Cohesion: 0.09
 Nodes (18): clock(), FakeClock, _manager(), Tests for the SessionManager., TestConstantTime, TestCsrfToken, TestExpiry, TestSessionManager (+10 more)
 
 ### Community 120 - "test_tls_rds.py"
-Cohesion: 0.11
-Nodes (22): _audit_purge_pool(), _pool(), TLS to RDS: ``sslmode=verify-full`` with no ``sslrootcert`` and ``PGSSLROOTCERT`, The audit purge's own connection (``worker.audit_purge_database_url``)., The worker's advisory-lock connection., The settings listener's dedicated LISTEN connection., ``spark migrate``'s and the start-up check's connection (SQLAlchemy over psycopg, warden's own migration and head check (``spark migrate``, start-up and ``/ready` (+14 more)
+Cohesion: 0.05
+Nodes (44): EllipticCurvePrivateKey, TempPathFactory, The front end refreshes a server-mode session transparently (``static/js/csrf.js, results(), TestRefresh, _audit_purge_pool(), _libpq_environment(), _pool() (+36 more)
 
 ### Community 121 - "endpoints/tables.py"
-Cohesion: 0.08
-Nodes (34): LogRecord, _assume(), BotoClients, ClientFactory, _code(), Credentials, _default_clients(), external_id_problem() (+26 more)
+Cohesion: 0.07
+Nodes (26): _get_embedded_tool_summary(), Build a summary of embedded tool categories with tool counts., Settings, coerce_bool(), Typed reads of SPARK's settings.  konfig returns a ``SPARK__`` environment overr, Anything that reads a dotted settings key with a default (konfig, the instance v, A setting holds a value that cannot be read as its type.      The message names, ``value`` read as a boolean for ``key``; ``None`` (not set) gives ``default``. (+18 more)
 
 ### Community 122 - "base.html (base layout)"
 Cohesion: 0.15
 Nodes (13): main_menu.html (Dashboard), showDashboardTools() / showEmbeddedTools(), panel.html (Panel discussion page), Voice bar (listen along, immersive, listen only), provider_guide.html (provider setup guide), settings.html (Settings, instance and preferences pages), collectSettings() / saveSettings(), Embedded tools category settings (+5 more)
 
 ### Community 123 - "vector_store_2_kg_skill_uniqueness.py"
-Cohesion: 0.04
-Nodes (12): AlternateCS, CalGrayCS, CalRGBCS, CCITTFaxDecoder, CCITTFaxStream, DefaultAppearanceEvaluator, DeviceCmykCS, DeviceRgbaCS (+4 more)
+Cohesion: 0.03
+Nodes (12): AlternateCS, AppearanceStreamEvaluator, CalGrayCS, CalRGBCS, DefaultAppearanceEvaluator, DeviceCmykCS, DeviceRgbaCS, IndexedCS (+4 more)
 
 ### Community 124 - "debate/history.py"
 Cohesion: 0.13
 Nodes (14): _build(), build_debater_transcript(), build_judge_transcript(), Per-agent visible-history builders.  Isolation is achieved here by construction:, Everything a debater may see: announcements, interim remarks, both     sides' su, Everything the judge may see. Never includes briefs or tool activity., _render_exhibits(), _render_turn() (+6 more)
 
 ### Community 125 - "test_spark_audit_web.py"
-Cohesion: 0.06
-Nodes (36): assert_transition(), DebateState, DebateStateError, Debate state machine. Pause is a runtime condition, never persisted., Raised on an illegal state transition., Raise DebateStateError unless current -> new is a legal transition., build_panel_transcript(), The shared discussion transcript, filtered by audience.      Panellists see fram (+28 more)
+Cohesion: 0.08
+Nodes (26): build_panel_transcript(), The shared discussion transcript, filtered by audience.      Panellists see fram, _panellist_roles(), PanelOrchestrator, Panel orchestrator: drives the persisted state machine turn by turn.  Panels reu, A service for ``model_id`` whose model calls are billed to the panel's user., Refuse a new request on ``model_id``'s connection at 100% of the user's allowanc, At 100% on any connection one of the panel's agents uses, nothing starts. (+18 more)
 
 ### Community 126 - "stub_connection"
 Cohesion: 0.09
 Nodes (18): NamedTuple, PriceKey, What a price is for: a base model id, an inference profile type and a Region., Random, effective(), _random_rates(), The cost of a call in plan currency and its inverse (MP5): worked examples and p, Seeded random cases (no new dependency): the inverse of the cost is the cost. (+10 more)
 
 ### Community 127 - "tests/conftest.py"
-Cohesion: 0.05
-Nodes (43): AbstractEventLoop, The event loop that owns the connections., new_event_loop(), Item, pytest_collection_modifyitems(), Keep every session on ``loop`` (conduit's), whoever awaits the manager., The loop the sessions live on, once bound., Config (+35 more)
-
-### Community 128 - "buttons/store.py"
-Cohesion: 0.08
-Nodes (13): client_doc(), deep(), price(), rates_doc(), Synthetic managed plan documents for the spark.plans tests.  Every value here is, A valid shared rate document, with top-level ``changes`` applied., A valid per-client document, with top-level ``changes`` applied., text() (+5 more)
+Cohesion: 0.06
+Nodes (40): Item, pytest_collection_modifyitems(), Config, Session, _can_load_embeddings(), _explicit_timeout(), pg_server(), _pg_template() (+32 more)
 
 ### Community 129 - "live_helpers.py"
-Cohesion: 0.02
-Nodes (197): builtin_class(), ButtonPolicy, default_class(), hint_class(), _overrides(), policy(), Tool classes: read, write or destructive, and which tools a button may run (TB7), The class of several calls together: the strongest of them (read when none). (+189 more)
+Cohesion: 0.03
+Nodes (138): builtin_class(), ButtonPolicy, default_class(), hint_class(), _overrides(), policy(), Tool classes: read, write or destructive, and which tools a button may run (TB7), The class of several calls together: the strongest of them (read when none). (+130 more)
 
 ### Community 130 - "V"
 Cohesion: 0.04
@@ -1372,88 +1408,88 @@ Cohesion: 0.11
 Nodes (6): refused(), table(), TestData, TestEncoding, TestStructure, with_()
 
 ### Community 132 - "TestClient"
-Cohesion: 0.04
-Nodes (19): addHex(), Ascii85Stream, BinaryCMapReader, BinaryCMapStream, Builder, DatasetXMLParser, decrypt(), findBlock() (+11 more)
+Cohesion: 0.05
+Nodes (5): Builder, DatasetXMLParser, XFAParser, XhtmlNamespace, XMLParserBase
 
 ### Community 133 - "source_ip"
 Cohesion: 0.02
 Nodes (262): ChallengeIssued, _account_page(), begin_mfa(), change_password(), confirm_mfa(), create_key(), _expiry(), _key_id() (+254 more)
 
 ### Community 134 - "panel.js"
-Cohesion: 0.03
-Nodes (113): States, caption_text(), new_table(), _parse(), A table as an artefact: what is stored, and how it is read back.  A table is sto, The stored JSON of a table; refuses one past the stored size limit., A stored table, checked again; raises :class:`TableRefused`., A caption as plain text, refusing one that is too long. (+105 more)
+Cohesion: 0.05
+Nodes (70): States, _templates(), _cell(), _columns(), csv_bytes(), _excel_value(), export_name(), _guard() (+62 more)
 
 ### Community 135 - "handler"
 Cohesion: 0.07
-Nodes (46): accept(), Accepted, _after(), asks_for_project(), _card(), CardKind, CardStatus, _claim() (+38 more)
+Nodes (54): Capability, What a request needs to do in a conversation., accept(), Accepted, _after(), asks_for_project(), _card(), CardGone (+46 more)
 
 ### Community 136 - "test_buttons_server.py"
 Cohesion: 0.07
-Nodes (47): Kvasir, kvasir_manager(), KvasirClient, Test helpers for buttons: a KVASIR-like MCP server and a scripted stub model.  :, A manager with one server, ``kvasir``, at ``url``., The turn context the request's last user message ends with ("" when none)., The stub's answers: the next planned tool call (once), then plain text., The documents behind the fake server, shared by every client of it. (+39 more)
+Nodes (36): Kvasir, kvasir_manager(), KvasirClient, Test helpers for buttons: a KVASIR-like MCP server and a scripted stub model.  :, A manager with one server, ``kvasir``, at ``url``., The stub's answers: the next planned tool call (once), then plain text., The documents behind the fake server, shared by every client of it., An MCP client connected to :class:`Kvasir`. (+28 more)
 
 ### Community 137 - "TestClient"
-Cohesion: 0.02
-Nodes (80): TestClient, _by_name(), TestSkillsPage, _always_allow(), _conversation(), manager(), The user's earlier "Always allow" for the documents tools, so the stream never w, Stands in for the ConversationManager: records each turn it is asked to run. (+72 more)
+Cohesion: 0.01
+Nodes (95): TestClient, _by_name(), TestSkillsPage, _always_allow(), _conversation(), manager(), The user's earlier "Always allow" for the documents tools, so the stream never w, Stands in for the ConversationManager: records each turn it is asked to run. (+87 more)
 
 ### Community 138 - "MemorySecrets"
-Cohesion: 0.03
-Nodes (60): check_event_loop(), DatabaseError, The data layer cannot do what was asked (closed, unsupported, misconfigured)., psycopg's async driver cannot run on the Windows Proactor loop., _sqlite_version_info(), installed(), Records SPARK's audit events through warden's recorder, over one database., Wait (on the database's loop) for every event scheduled so far. (+52 more)
+Cohesion: 0.02
+Nodes (111): check_event_loop(), DatabaseError, The data layer cannot do what was asked (closed, unsupported, misconfigured)., psycopg's async driver cannot run on the Windows Proactor loop., installed(), Records SPARK's audit events through warden's recorder, over one database., Wait (on the database's loop) for every event scheduled so far., Connect every hook to this recorder and make it the process's (server mode). (+103 more)
 
 ### Community 139 - "test_csrf_routes.py"
-Cohesion: 0.06
-Nodes (25): _allowed_roots(), _bare_name(), _file_line(), Keeper, Located, Where the document, document creation and archive tools may read and write.  Ser, The contained path for ``path``; raises :class:`~spark.files.paths.PathRefused`., The existing file ``text`` names, or the answer to give when there is none. (+17 more)
+Cohesion: 0.08
+Nodes (57): _access(), _announce(), _audit(), _conversation_view(), create_project(), delete_preview(), delete_project(), _disposition() (+49 more)
 
 ### Community 140 - "Any"
 Cohesion: 0.01
-Nodes (159): Any, ignored_server_settings(), The stored instance settings connections replaced, which a server now ignores., Use a new embedded tools configuration from the next turn on (a settings change), open_standalone(), Prepare the schema, then open the database on a new loop thread., _read(), default_connect() (+151 more)
+Nodes (141): Any, Use a new embedded tools configuration from the next turn on (a settings change), The driver connection (``psycopg.AsyncConnection`` or ``aiosqlite.Connection``)., default_connect(), A dedicated autocommit connection for LISTEN (not from the pool)., _maybe_await(), _setting(), A conduit stub turn playing a response written in SPARK's format. (+133 more)
 
 ### Community 141 - "ConversationManager"
-Cohesion: 0.03
-Nodes (11): Binder, createDataNode(), createText(), DatasetReader, MetadataParser, parseExpression(), searchNode(), SimpleDOMNode (+3 more)
+Cohesion: 0.02
+Nodes (17): Binder, createDataNode(), createText(), DatasetReader, encodeToXmlString(), IdentityToUnicodeMap, MetadataParser, parseExpression() (+9 more)
 
 ### Community 142 - "test_orchestrator_budgets.py"
-Cohesion: 0.09
-Nodes (30): ScriptedService, End-to-end debate: 2 rounds, judge-decides, ruling, QA, export., _setup_debate(), test_two_round_judge_decides_debate(), make_orchestrator(), Orchestrator tests with scripted stub services (no real LLM)., Stub LLM service returning queued responses., ScriptedService (+22 more)
+Cohesion: 0.10
+Nodes (28): ScriptedService, End-to-end debate: 2 rounds, judge-decides, ruling, QA, export., _setup_debate(), test_two_round_judge_decides_debate(), make_orchestrator(), Orchestrator tests with scripted stub services (no real LLM)., Stub LLM service returning queued responses., ScriptedService (+20 more)
 
 ### Community 143 - "test_aws_settings.py"
-Cohesion: 0.14
-Nodes (8): GatingAuthenticator, An authenticator that decides every request itself (server mode: warden).      T, Whether the request was authenticated by a bearer credential, not a cookie., Server mode: the instance settings and secrets the web process's consumers read., One MCP server credential from konfig's secrets store (server side only)., The server-mode settings consumers, or ``None`` in personal mode., _server_consumers(), _ServerConsumers
+Cohesion: 0.05
+Nodes (21): Get available tools, excluding spawn_agent to prevent recursive spawning., Every tool name a panellist could see (builtin plus MCP), failure-safe., Run the action's prompt through the LLM with tools., Get available tools for the action (builtin + MCP)., Execute a tool and return the result text., Resolve secret:// URIs in embedded tools config subtrees in-place., Resolve a secret:// URI., TestRegistry (+13 more)
 
 ### Community 144 - "PromptInspector"
 Cohesion: 0.05
-Nodes (26): User GUID management — generates and persists a unique user identifier., Reset the cached GUID (used in testing)., reset_cache(), InspectionResult, PromptInspector, Prompt inspection — multi-level threat detection and action policy., Map severity to action based on configured policy., Build a human-readable explanation of detected threats. (+18 more)
+Nodes (23): InspectionResult, PromptInspector, Prompt inspection — multi-level threat detection and action policy., Map severity to action based on configured policy., Build a human-readable explanation of detected threats., Record violation in the database., Result of prompt inspection., Multi-level prompt inspection for security threats.      Levels:       - basic: (+15 more)
 
 ### Community 145 - "B"
-Cohesion: 0.12
-Nodes (48): Cell, A chart type: its encodings, the options it takes and whether it has axes., TypeSpec, _boxes(), BoxShape, _categorical(), CategoryShape, ChartRefused (+40 more)
+Cohesion: 0.06
+Nodes (80): Cell, caption_text(), new_chart(), A stored chart or diagram, checked again; raises :class:`ChartRefused`., A chart to store, with its title and caption neutralised as text., A caption as plain text, refusing one that is too long., read_artefact(), _cell() (+72 more)
 
 ### Community 146 - "build"
 Cohesion: 0.03
-Nodes (13): assert(), BaseStandardFontDataFactory, createFetchOptions(), PDFDataRangeTransport, PDFDataTransportStream, PDFDataTransportStreamRangeReader, PDFFetchStream, PDFFetchStreamRangeReader (+5 more)
+Nodes (15): assert(), BaseStandardFontDataFactory, createFetchOptions(), createHeaders(), InternalRenderTask, PDFDataRangeTransport, PDFDataTransportStream, PDFDataTransportStreamRangeReader (+7 more)
 
 ### Community 147 - "TestClient"
-Cohesion: 0.08
-Nodes (17): FileAreaNotConfigured, _megabytes(), The file area service: storage, limits, quota and metadata together.  :class:`Fi, No file storage is configured for this process., A size setting in MB as bytes; 0 means no limit; unusable values give the defaul, Read ``files.max_upload_mb`` and ``files.quota_mb`` (per user).          Without, SettingsLike, _InstanceLimits (+9 more)
+Cohesion: 0.14
+Nodes (9): FileAreaNotConfigured, No file storage is configured for this process., The file area service: limits from settings, uploads and created files under quo, _Settings, TestConfiguration, TestCreate, TestCreateMany, TestLimits (+1 more)
 
 ### Community 148 - "Browser"
 Cohesion: 0.06
-Nodes (27): CompletedProcess, Browser, form_token(), An HTTP client for the live stack that behaves like a browser on SPARK's public, GET ``path`` as a page navigation, following redirects on this origin., Post a form from ``page`` (its token), as the browser would., After a sign-in, read the session and send its CSRF token from now on., Answer a second-factor challenge after a sign-in step: enrol, or verify with ``s (+19 more)
+Nodes (26): CompletedProcess, Browser, form_token(), GET ``path`` as a page navigation, following redirects on this origin., Post a form from ``page`` (its token), as the browser would., After a sign-in, read the session and send its CSRF token from now on., Answer a second-factor challenge after a sign-in step: enrol, or verify with ``s, Sign in through the form (and its second factor); returns the TOTP key. (+18 more)
 
 ### Community 149 - "test_comprehensive.py"
-Cohesion: 0.13
-Nodes (13): _auth(), client(), _conversation(), _mock_settings_get(), Comprehensive tests for new features — batch coverage., A conversation of the local user (ids of no conversation answer 404)., TestConversationRename, TestConversationSearch (+5 more)
+Cohesion: 0.14
+Nodes (12): _auth(), client(), _conversation(), _mock_settings_get(), Comprehensive tests for new features — batch coverage., A conversation of the local user (ids of no conversation answer 404)., TestConversationRename, TestConversationSearch (+4 more)
 
 ### Community 150 - "_connection"
 Cohesion: 0.11
 Nodes (8): _connection(), Connection repositories on SQLite and PostgreSQL: connections, models, overlays,, TestAssignments, TestConnections, TestMetering, TestModels, TestNotify, TestOverlays
 
 ### Community 151 - "TestWrapperUnderNode"
-Cohesion: 0.13
-Nodes (7): The front end sends the CSRF token on every state-changing request.  Pages load, What csrf.js did to each call in the harness, run once under Node., results(), _sources(), _templates(), TestNothingBypassesFetch, TestPagesLoadTheWrapper
+Cohesion: 0.09
+Nodes (8): The front end sends the CSRF token on every state-changing request.  Pages load, What csrf.js did to each call in the harness, run once under Node., results(), _sources(), _templates(), TestNothingBypassesFetch, TestPagesLoadTheWrapper, TestWrapperUnderNode
 
 ### Community 152 - "test_connections_live_reasoning.py"
-Cohesion: 0.06
-Nodes (55): av(), ba(), bs(), bx(), by(), D(), ev(), eX() (+47 more)
+Cohesion: 0.07
+Nodes (43): ag(), ba(), bs(), bx(), D(), ev(), eX(), ft() (+35 more)
 
 ### Community 153 - "run.py"
 Cohesion: 0.05
@@ -1464,8 +1500,8 @@ Cohesion: 0.09
 Nodes (45): Two-step verification, Backups, Backups and Upgrades, Other routine work, Release candidates, Restoring, Rolling back, Upgrades (+37 more)
 
 ### Community 155 - "server.py"
-Cohesion: 0.22
-Nodes (3): ModelRequest, StubTurn, _tool_then_answer()
+Cohesion: 0.04
+Nodes (45): action_models_all_users(), action_stats(), _check_name_free(), clear_stale_locks(), complete_run(), create_action(), delete_action(), DuplicateActionName (+37 more)
 
 ### Community 156 - "test_deploy_stacks.py"
 Cohesion: 0.17
@@ -1473,59 +1509,63 @@ Nodes (14): _load(), Static checks of the Docker Desktop and Portainer stacks be
 
 ### Community 157 - "o"
 Cohesion: 0.03
-Nodes (68): [0.2.1] - 2026-10-28, [0.3.0a14] - 2026-11-04, [0.3.0a16] - 2026-11-04, [0.3.0a18] - 2026-11-04, [0.3.0a8] - 2026-11-02, [0.3.0rc101] - 2026-12-03, [0.3.0rc17] - 2026-11-19, [0.3.0rc1] - 2026-11-05 (+60 more)
+Nodes (72): [0.3.0a18] - 2026-11-04, [0.3.0a19] - 2026-11-04, [0.3.0a20] - 2026-11-04, [0.3.0a22] - 2026-11-05, [0.3.0a8] - 2026-11-02, [0.3.0rc101] - 2026-12-03, [0.3.0rc17] - 2026-11-19, [0.3.0rc20] - 2026-11-19 (+64 more)
 
 ### Community 158 - "test_overlay_scope_migration.py"
-Cohesion: 0.12
-Nodes (14): BaseException, Exec, _connection(), _model(), _module(), _overlay(), The overlay_connection_scope revision: upgrade and downgrade on SQLite and Postg, The shared upgrade and downgrade checks, for one engine. (+6 more)
+Cohesion: 0.13
+Nodes (13): Exec, _connection(), _model(), _module(), _overlay(), The overlay_connection_scope revision: upgrade and downgrade on SQLite and Postg, The shared upgrade and downgrade checks, for one engine., _Scenario (+5 more)
 
 ### Community 159 - "setting_bool"
 Cohesion: 0.09
 Nodes (3): Bt, cs, getSelectorFromElement()
 
 ### Community 160 - "test_chat_send_budget.py"
-Cohesion: 0.08
-Nodes (15): AbstractAsyncContextManager, Convert ``?`` placeholders for the driver.      SQLite (aiosqlite) takes ``?`` a, to_driver_sql(), _params(), _pg_row(), Async database access: a psycopg 3 pool for PostgreSQL, aiosqlite for SQLite.  :, Nest a unit of work in this connection's transaction (a savepoint)., A fixed set of aiosqlite connections to one WAL-mode database file. (+7 more)
+Cohesion: 0.07
+Nodes (16): AbstractAsyncContextManager, Convert ``?`` placeholders for the driver.      SQLite (aiosqlite) takes ``?`` a, to_driver_sql(), _params(), _pg_row(), Async database access: a psycopg 3 pool for PostgreSQL, aiosqlite for SQLite.  :, Nest a unit of work in this connection's transaction (a savepoint)., A fixed set of aiosqlite connections to one WAL-mode database file. (+8 more)
 
 ### Community 161 - "_auth"
-Cohesion: 0.07
-Nodes (57): Ae(), aO(), Bg(), bM(), bo(), bw(), ca(), cd() (+49 more)
+Cohesion: 0.06
+Nodes (75): aO(), ax(), B(), Bg(), bM(), br(), bw(), by() (+67 more)
 
 ### Community 162 - "rgb"
 Cohesion: 0.06
 Nodes (5): FontLoader, PageViewport, PrintAnnotationStorage, shadow(), util_FeatureTest
 
-### Community 164 - "TestInterface"
+### Community 163 - "get_skills_manager"
 Cohesion: 0.10
-Nodes (38): Script, Open ``page`` in a headless Chromium of its own and return its report.      ``po, One person's page (``url``), served from their own signed-in client., run_page(), SignInPage, auth(), _callback(), config() (+30 more)
+Nodes (4): on(), Q, remove(), trigger()
+
+### Community 164 - "TestInterface"
+Cohesion: 0.06
+Nodes (68): Script, A synthetic OAuth authorisation server for MCP OAuth tests, served in-process., See the module. ``resource`` is the MCP server URL the metadata serves., SyntheticAuthServer, A real browser on the real MCP sign-in pages, with the synthetic authorisation s, Open ``page`` in a headless Chromium of its own and return its report.      ``po, One person's page (``url``), served from their own signed-in client., run_page() (+60 more)
 
 ### Community 165 - "servers.py"
-Cohesion: 0.08
-Nodes (31): check_oauth(), _check_sign_in_mode(), grant_permissions(), _has_value(), _headers(), is_granted(), _known_roles(), permission_name() (+23 more)
+Cohesion: 0.07
+Nodes (35): check_oauth(), _check_sign_in_mode(), grant_permissions(), _has_value(), _headers(), is_granted(), _known_roles(), permission_name() (+27 more)
 
 ### Community 166 - "test_vulnerability_gate.py"
-Cohesion: 0.08
-Nodes (44): af(), aw(), bf(), C(), cf(), df(), ff(), Fp() (+36 more)
+Cohesion: 0.06
+Nodes (57): ab(), af(), aw(), bf(), C(), cf(), df(), fa() (+49 more)
 
 ### Community 167 - "Path"
-Cohesion: 0.12
-Nodes (20): captured(), InstanceMail, LinkCapture, A ``MailSender`` that hands messages to the open :func:`captured` block, or drop, Keep the messages warden sends during the block (this task only) in the list yie, warden's rendered message as a system message of the same kind., warden's ``MailSender`` on a server: the transport in force, else ``fallback``., system_message_of() (+12 more)
+Cohesion: 0.07
+Nodes (8): AnnotationStorage, CheckboxWidgetAnnotationElement, ChoiceWidgetAnnotationElement, RadioButtonWidgetAnnotationElement, TextWidgetAnnotationElement, WidgetAnnotationElement, XfaLayer, XfaText
 
 ### Community 168 - "test_turn_model_service.py"
 Cohesion: 0.07
 Nodes (45): afterClick(), appendCard(), applyRows(), askBulk(), bulkBody(), bulkNotice(), bulkUrl(), cellView() (+37 more)
 
 ### Community 169 - "AnnotationEditorUIManager"
-Cohesion: 0.04
+Cohesion: 0.05
 Nodes (25): $(), ae, be, ce, ee(), fe, G, ge (+17 more)
 
 ### Community 170 - "build.py"
-Cohesion: 0.10
-Nodes (14): audited(), mail_settings(), _message(), The system mail interface (spark.mail): one way out for warden's mail and SPARK', A transport that records what it was given, refusing the addresses in ``refuse``, Install a settings source holding ``mail.*`` values (reset afterwards)., SES through the role, with the module's client factory stubbed and its cache emp, Recorder (+6 more)
+Cohesion: 0.07
+Nodes (29): captured(), InstanceMail, LinkCapture, A ``MailSender`` that hands messages to the open :func:`captured` block, or drop, Keep the messages warden sends during the block (this task only) in the list yie, warden's ``MailSender`` on a server: the transport in force, else ``fallback``., MailKind, MailSender (+21 more)
 
 ### Community 171 - "OverlayRow"
-Cohesion: 0.08
-Nodes (24): Catalogue, build_catalogue(), catalogue_provider(), connection_catalogue(), entry_of(), load_catalogue(), own_entries(), The catalogue each connection runs with: conduit's default catalogue plus that c (+16 more)
+Cohesion: 0.15
+Nodes (13): build_catalogue(), catalogue_provider(), connection_catalogue(), entry_of(), load_catalogue(), own_entries(), The catalogue each connection runs with: conduit's default catalogue plus that c, The entries among ``rows`` that belong to ``connection_id`` (never an entry of (+5 more)
 
 ### Community 172 - "endpoints/settings.py"
 Cohesion: 0.11
@@ -1536,16 +1576,16 @@ Cohesion: 0.09
 Nodes (45): loadAgentHistory(), loadChatHistory(), addPerson(), attach(), bubbleClass(), changeRole(), closeView(), dropLiveBubble() (+37 more)
 
 ### Community 174 - "FileConnectionStore"
-Cohesion: 0.04
-Nodes (39): Connection, Candidate, offering_connections(), A connection an entry stored before the scoping may belong to: its id, catalogue, The connections that offered ``entry`` while entries applied to every connection, ConnectionModel, A model as one connection offers it: enabled or not, and its credit tier (M5, M7, Every configured connection (enabled or not), by id. (+31 more)
+Cohesion: 0.05
+Nodes (31): Candidate, offering_connections(), A connection an entry stored before the scoping may belong to: its id, catalogue, The connections that offered ``entry`` while entries applied to every connection, FileConnectionStore, _from_row(), load_snapshot(), _move_unscoped_overlays() (+23 more)
 
 ### Community 175 - "i"
-Cohesion: 0.07
-Nodes (32): The OAuth token store of server ``name`` (``None`` without a secrets store)., binding_cookies(), entry_name(), forget(), _keys(), oauth_status(), OAuth for MCP servers: SPARK's token store and sign-in hook for conduit's client, The part of konfig's ``Secrets`` the token store uses. (+24 more)
+Cohesion: 0.06
+Nodes (34): binding_cookies(), entry_name(), forget(), _keys(), oauth_status(), OAuth for MCP servers: SPARK's token store and sign-in hook for conduit's client, The part of konfig's ``Secrets`` the token store uses., The store could not read or write (conduit reports ``store``). Names no value. (+26 more)
 
 ### Community 176 - "test_kg_uniqueness.py"
-Cohesion: 0.15
-Nodes (19): _all_at_once(), Unique natural keys on kg_nodes, kg_edges, skills and conversation_skills (revis, Plain driver access, independent of the code under test., Duplicates as concurrent 0.2.x or 0.3.0a1 inserts could leave them., Run ``work`` n times concurrently, released together by a barrier., A database whose pool already holds one connection per parallel task., _Raw, _seed_duplicates() (+11 more)
+Cohesion: 0.14
+Nodes (20): _all_at_once(), empty_settings(), Unique natural keys on kg_nodes, kg_edges, skills and conversation_skills (revis, Plain driver access, independent of the code under test., Duplicates as concurrent 0.2.x or 0.3.0a1 inserts could leave them., Run ``work`` n times concurrently, released together by a barrier., A database whose pool already holds one connection per parallel task., _Raw (+12 more)
 
 ### Community 177 - "generate_installer_assets.py"
 Cohesion: 0.11
@@ -1556,20 +1596,20 @@ Cohesion: 0.08
 Nodes (24): Amazon Bedrock, Anthropic, Claude in Microsoft Foundry, Claude through Amazon Bedrock (mantle), Connections, Declaring a Microsoft Foundry deployment, Declaring a model by its id, Declaring a model the catalogue lacks (+16 more)
 
 ### Community 179 - "_get_embedded_tool_summary"
-Cohesion: 0.05
-Nodes (47): _absent(), discover(), _discovered(), DiscoveredRow, DiscoveryHost, DiscoveryRecord, DiscoveryResults, DriftNote (+39 more)
+Cohesion: 0.07
+Nodes (34): _absent(), discover(), _discovered(), DiscoveredRow, DiscoveryHost, DiscoveryRecord, DriftNote, models_view() (+26 more)
 
 ### Community 180 - "test_shared_presence_browser.py"
-Cohesion: 0.13
-Nodes (25): _BadMonthError, _cell(), _connection_names(), _credits(), export_usage(), _month(), _people(), Person (+17 more)
+Cohesion: 0.14
+Nodes (23): _BadMonthError, _cell(), _connection_names(), export_usage(), _month(), _people(), Person, Usage and monthly credit allowances on the web (A14, M6 to M11).  * ``/api/usage (+15 more)
 
 ### Community 181 - "budgets.py"
 Cohesion: 0.06
 Nodes (35): MeteringLike, The credit calculation (M7, M8), proven on worked examples.  weighted = input x, credits.estimate(connection, sample counts): the connections screen's worked exa, The fields of spark.database.connections.Metering, floats as stored., TestEstimate, TestMicroCredits, TestRecord, TestValidation (+27 more)
 
 ### Community 182 - "execute"
-Cohesion: 0.08
-Nodes (7): Tests for the system command tool., The blocklist applies to every command in a chain before anything runs., Verify get_tools returns the correct tool definition., Verify command execution behaviour., TestChainedBlocklist, TestExecute, TestGetTools
+Cohesion: 0.11
+Nodes (5): Tests for the system command tool., Verify get_tools returns the correct tool definition., Verify command execution behaviour., TestExecute, TestGetTools
 
 ### Community 183 - "ElevenLabsClient"
 Cohesion: 0.12
@@ -1580,32 +1620,32 @@ Cohesion: 0.18
 Nodes (10): _config(), db(), FakeClient, Voice engine: cache/cap/API ordering, billing, and failure propagation., The async SPARK database the engine bills against (SQLite and PostgreSQL)., TestAvailability, TestCap, TestSynthesise (+2 more)
 
 ### Community 185 - "test_projects_web.py"
-Cohesion: 0.06
-Nodes (61): TB7: an MCP tool takes its default class from its server's hints: read-only for, test_the_mcp_hints_class_the_synthetic_tools(), Person, ChartScript, The stub's answers: chart the file named in ``file_id``, then say so., _results(), test_a_viewer_cannot_make_the_ai_chart_anything(), test_another_users_file_is_not_found() (+53 more)
+Cohesion: 0.05
+Nodes (69): TB7: an MCP tool takes its default class from its server's hints: read-only for, test_the_mcp_hints_class_the_synthetic_tools(), Person, ChartScript, Server mode: a chart made in a shared conversation, for every member (PC19, PC20, The stub's answers: chart the file named in ``file_id``, then say so., _results(), script() (+61 more)
 
 ### Community 187 - "test_connections_web_server.py"
 Cohesion: 0.08
-Nodes (25): AuditRow, connection_runtime(), conduit's production adapters (for validation) and its stub (for discovery)., admin(), _declared(), _events(), _foundry(), _guid() (+17 more)
+Nodes (29): AuditRow, Metering, A connection's credit settings (M6 to M8). The defaults apply until one is saved, connection_runtime(), conduit's production adapters (for validation) and its stub (for discovery)., admin(), _declared(), _events() (+21 more)
 
 ### Community 188 - "T"
-Cohesion: 0.07
-Nodes (49): aD(), aGe(), Ax(), b_e(), bd(), bu(), cH(), d_e() (+41 more)
+Cohesion: 0.06
+Nodes (57): ec(), vu(), aD(), aGe(), Ax(), b4e(), b_e(), bd() (+49 more)
 
 ### Community 189 - "Any"
-Cohesion: 0.16
-Nodes (10): config(), conversation(), projects(), The project tools through the tool registry (PC17, PC18), on SQLite and PostgreS, run(), say(), test_refused_cleanly_without_the_permission(), TestCreate (+2 more)
+Cohesion: 0.14
+Nodes (13): bridge(), config(), conversation(), projects(), The project tools through the tool registry (PC17, PC18), on SQLite and PostgreS, run(), say(), test_offered_with_the_permission_only() (+5 more)
 
 ### Community 190 - "test_conversation_manager_users.py"
-Cohesion: 0.05
-Nodes (6): The typed registry of settings: keys, scopes, defaults and validation., Keys SPARK keeps in instance_settings for itself are not settings., TestCoerce, TestInternalKeys, TestLookup, TestSecrets
+Cohesion: 0.10
+Nodes (15): _alembic_version(), _copy_fixture(), _has_table(), _pg(), _pg_schema(), Tests for the Alembic chain, the baseline, the legacy SQLite upgrade and the hea, Tables, columns (in order, with types, NOT NULL, defaults, keys), FKs and indice, Same tables, same columns in the same order, same nullability, same indices. (+7 more)
 
 ### Community 191 - "connections.js"
-Cohesion: 0.06
-Nodes (31): BudgetState, TestStatus, Make every standing an exceeded one; the models asked about are recorded., _refusing_standing(), _RefusingOrchestrator, test_a_refused_debate_or_panel_run_streams_the_refusal(), TestPanelQaQuestion, TestQaQuestion (+23 more)
+Cohesion: 0.02
+Nodes (95): BudgetState, _entry(), exists(), insert(), LedgerEntry, month_used(), price(), The plan ledger: one row per model call on the managed connection (MP9).  Each c (+87 more)
 
 ### Community 192 - "another_client"
-Cohesion: 0.39
-Nodes (6): A ``MailSender`` over one :class:`SmtpSettings`; sends on a worker thread with a, SmtpSender, certificates(), _send(), _smtp(), TestDelivery
+Cohesion: 0.17
+Nodes (10): A ``MailSender`` over one :class:`SmtpSettings`; sends on a worker thread with a, SmtpSender, Certificates, The test authority (to trust) and the server's certificate chain and key., A verifying client context that trusts only the test authority., certificates(), _send(), _smtp() (+2 more)
 
 ### Community 193 - "TestClient"
 Cohesion: 0.14
@@ -1620,16 +1660,16 @@ Cohesion: 0.09
 Nodes (14): _auth(), client(), every_conversation_owned(), mock_ctx(), _mock_settings_get(), Tests for chat, conversation, and streaming endpoints., These apps have a mock manager and no database: every id is the local user's., Authenticate and return cookies dict. (+6 more)
 
 ### Community 196 - "endpoints/audit.py"
-Cohesion: 0.08
-Nodes (35): ab(), ap(), de(), Dl(), dO(), fa(), fe(), Fu() (+27 more)
+Cohesion: 0.13
+Nodes (36): found(), Context search follows who may read the conversation, on both engines (question, test_a_project_member_finds_what_another_person_wrote(), test_a_shared_conversation_finds_every_participants_turns(), add_element(), add_memory(), _pg_only(), The VectorStore contract on both engines: SQLite (personal mode) and pgvector (s (+28 more)
 
 ### Community 197 - "peekChar"
-Cohesion: 0.11
-Nodes (46): alternative(), assertion(), atom(), atomEscape(), characterClass(), characterClassEscape(), classAtom(), classEscape() (+38 more)
+Cohesion: 0.12
+Nodes (45): alternative(), assertion(), atom(), atomEscape(), characterClass(), characterClassEscape(), classAtom(), classEscape() (+37 more)
 
 ### Community 198 - "Any"
 Cohesion: 0.07
-Nodes (28): bridge(), policy(), create_table with buttons, through the tool registry, on SQLite and PostgreSQL., _set_rows(), sets(), TestCreateWithButtons, with_tools(), config() (+20 more)
+Nodes (27): bridge(), policy(), create_table with buttons, through the tool registry, on SQLite and PostgreSQL., _set_rows(), sets(), TestCreateWithButtons, with_tools(), config() (+19 more)
 
 ### Community 199 - "XhtmlObject"
 Cohesion: 0.07
@@ -1641,23 +1681,23 @@ Nodes (34): APIRoute, AST, Case, main(), The live suite's coverage registry: eve
 
 ### Community 201 - "endpoints/skills.py"
 Cohesion: 0.07
-Nodes (45): _amount(), BundleRefused, BundleTooLarge, _check_infos(), _Hashing, Limits, _manifest(), open_bundle() (+37 more)
+Nodes (46): ExportSources, What an export reads besides the database., _amount(), Bundle, BundleRefused, BundleTooLarge, _check_infos(), _Hashing (+38 more)
 
 ### Community 202 - "make_xlsx_lib"
-Cohesion: 0.02
-Nodes (113): add_message(), apply_compaction(), delete_message(), mark_messages_as_rolled_up(), Message storage operations., Delete a message of a conversation the user owns and adjust its token count, in, Replace rolled-up messages with a marker, in one transaction. Returns the new to, Add a message to a conversation the user may send in, and update its totals, in (+105 more)
+Cohesion: 0.06
+Nodes (38): allowance_rows(), AllowanceRow, cleanup_old_usage(), connection_has_assignments(), connection_totals(), _counts(), credits_in_period(), get_token_usage_in_window() (+30 more)
 
 ### Community 203 - "Signed"
-Cohesion: 0.04
-Nodes (40): AsyncBaseTransport, _HeaderTransport, _held(), One MCP server, reached through conduit's MCP client over the official SDK (M2)., SPARK's resolver for one connection: held values first, then konfig (A9)., Turns configured credential values into references for conduit's settings., Adds the headers conduit's authentication does not send (basic, custom)., A tool call as its POST carries it (its name and arguments), for matching. (+32 more)
+Cohesion: 0.14
+Nodes (5): _Grant, Answer ``request`` if it is this server's (or the metadata's), else ``None``., An httpx2 transport answering this server's requests, the rest by ``inner``., The address the authorisation server sends the browser back to., _Routed
 
 ### Community 204 - "test_chat_message_body.py"
-Cohesion: 0.06
-Nodes (63): A(), az(), B(), bb(), br(), bz(), cm(), cs() (+55 more)
+Cohesion: 0.12
+Nodes (31): A(), az(), bz(), Cz(), Dz(), ez(), fc(), Fz() (+23 more)
 
 ### Community 205 - ".add"
-Cohesion: 0.07
-Nodes (33): ax(), cb(), ct(), Ef(), Ei(), es(), et(), fs() (+25 more)
+Cohesion: 0.08
+Nodes (28): aL(), AM(), Ce(), Dt(), eh(), El(), fL(), fs() (+20 more)
 
 ### Community 206 - "Any"
 Cohesion: 0.10
@@ -1665,27 +1705,27 @@ Nodes (39): $(), apply(), applyWidth(), asList(), browserStorage(), cardOf(), cl
 
 ### Community 207 - "AgentExecutor"
 Cohesion: 0.02
-Nodes (44): AgentExecutor, Agent executor — runs a sub-agent tool-use loop within a conversation., Executes a sub-agent task with its own message context and tool-use loop., The permissions ``role`` holds in the catalogue (none for a role it does not def, role_permissions(), Tests for the AgentExecutor sub-agent tool-use loop., Tests for system_override, exclude_tools, extra_tools, terminal_tool., Tests for AgentExecutor._build_system(). (+36 more)
+Nodes (47): AgentExecutor, Agent executor — runs a sub-agent tool-use loop within a conversation., Executes a sub-agent task with its own message context and tool-use loop., identity_from_principal(), The identity of a warden ``Principal`` whose SPARK guid is ``user_guid``.      `, The permissions ``role`` holds in the catalogue (none for a role it does not def, role_permissions(), Tests for the AgentExecutor sub-agent tool-use loop. (+39 more)
 
 ### Community 208 - "ConnectionModel"
 Cohesion: 0.09
-Nodes (5): getDataAttributes(), H, j(), Jn, remove()
+Nodes (4): getDataAttributes(), H, j(), Jn
 
 ### Community 209 - "upgrade.py"
-Cohesion: 0.13
-Nodes (23): _anthropic(), _bedrock(), connection_secret(), convert_providers(), _Credentials, _enabled(), _gemini(), _ollama() (+15 more)
+Cohesion: 0.10
+Nodes (27): _anthropic(), _bedrock(), connection_secret(), convert_providers(), _Credentials, _enabled(), _gemini(), ignored_server_settings() (+19 more)
 
 ### Community 210 - "test_background_turns_web.py"
 Cohesion: 0.11
-Nodes (32): FixtureRequest, _body(), counted(), _events(), leave_mid_turn(), LongTurn, published(), Moving between conversations never stops or loses a running turn.  The sender's (+24 more)
+Nodes (33): FixtureRequest, _body(), counted(), _events(), leave_mid_turn(), LongTurn, personal_world(), published() (+25 more)
 
 ### Community 211 - "ContextCompactor"
 Cohesion: 0.09
-Nodes (21): _assignment(), ContextLimits, _Conversation, A model's context window and output limit (the connections' catalogue)., What the compactor asks of a model service (:class:`spark.connections.Connection, What conduit's compaction hook reads (``CompactionContext``)., The conversation's model as conduit's compactor sees it: its window and output., SPARK's summary as a conduit compaction strategy. (+13 more)
+Nodes (10): _owner_in_step(), Conversation sharing in the repositories: the one access decision, membership, t, The invariant: exactly one owner row, naming conversations.user_guid., _shared(), skills_override(), TestMembership, TestRepositoriesByRole, TestTheRoleTable (+2 more)
 
 ### Community 212 - "markdown.js"
-Cohesion: 0.05
-Nodes (39): AssertionError, audited(), buttons_of(), calls(), cell(), click(), coding_buttons(), coding_definition() (+31 more)
+Cohesion: 0.06
+Nodes (38): audited(), buttons_of(), calls(), cell(), click(), coding_buttons(), coding_definition(), column_keys() (+30 more)
 
 ### Community 213 - "DebateOrchestrator"
 Cohesion: 0.17
@@ -1696,35 +1736,35 @@ Cohesion: 0.29
 Nodes (4): _cases(), The chat composer's attach control (``static/js/attachments.js``).  Under Node,, results(), TestChatPage
 
 ### Community 215 - "test_container_hardening.py"
-Cohesion: 0.08
-Nodes (30): Step, chat(), debate(), _ev(), open_page(), panel(), The working indicator and its status line, in a real browser on the real clock., The application behind a small server that scripts the event streams. (+22 more)
+Cohesion: 0.07
+Nodes (33): Step, scope(), chat(), debate(), _ev(), open_page(), panel(), The working indicator and its status line, in a real browser on the real clock. (+25 more)
 
 ### Community 216 - "share.js"
 Cohesion: 0.06
-Nodes (58): aa(), ag(), ay(), bv(), ck(), dw(), ey(), fw() (+50 more)
+Nodes (49): aa(), bo(), ck(), co(), cs(), cW(), Ds(), dw() (+41 more)
 
 ### Community 217 - "sent"
-Cohesion: 0.08
-Nodes (24): bedrock_params(), cache_points(), CallCost, converse_blocks(), _default(), A prefix cache simulator for measuring prompt caching without a live model.  Eac, One call's input split as Bedrock reports it., The request's blocks in Bedrock's processing order: tools, system, messages. (+16 more)
+Cohesion: 0.03
+Nodes (68): ModelRequest, StubScript, StubTurn, Tests, A connection on conduit's stub provider (tests only)., A real connection runtime on conduit's stub provider, recording usage to ``sync_, stub_connection(), stub_runtime() (+60 more)
 
 ### Community 218 - "parametrize"
-Cohesion: 0.13
-Nodes (12): _base_scripts(), _function(), Harness, _inline(), Markdown in SPARK's own pages goes through one sanitising renderer.  ``static/js, The scripts base.html gives every page: its own files and any inline renderer., results(), _scripts_block() (+4 more)
+Cohesion: 0.23
+Nodes (3): _function(), _sources(), TestTripwire
 
 ### Community 219 - "SparkSkillSource"
 Cohesion: 0.05
-Nodes (36): DisclosureLimits, FilesystemSkillSource, LoadedSkill, Skill, These skills as a conduit skill source, limited to ``enabled`` names (a user's)., One chat turn's skills, through conduit's progressive disclosure.  A :class:`Tur, Reload the skills the conversation had loaded, in their original order., The loaded skills' names, in the order they were loaded. (+28 more)
+Nodes (37): DisclosureLimits, FilesystemSkillSource, LoadedSkill, Skill, These skills as a conduit skill source, limited to ``enabled`` names (a user's)., One chat turn's skills, through conduit's progressive disclosure.  A :class:`Tur, Reload the skills the conversation had loaded, in their original order., The loaded skills' names, in the order they were loaded. (+29 more)
 
 ### Community 220 - "DaemonManager"
-Cohesion: 0.13
-Nodes (26): calculateHorizontalSpace(), calculateOffsetByRotation(), calculateSpace(), calculateSpaceIfDrawnHorizontally(), calculateSpaceIfDrawnVertical(), calculateVerticalSpace(), getAxisOuterPadding(), getDrawableElement() (+18 more)
+Cohesion: 0.06
+Nodes (52): qH(), aAe(), addEntry(), buildTerminalToken(), calculateHorizontalSpace(), calculateOffsetByRotation(), calculateSpace(), calculateSpaceIfDrawnHorizontally() (+44 more)
 
 ### Community 221 - "sk"
 Cohesion: 0.08
 Nodes (10): AESBaseCipher, Ag, ARCFourCipher, CipherTransform, CipherTransformFactory, eg, isArrayEqual(), NullCipher (+2 more)
 
 ### Community 222 - "sd"
-Cohesion: 0.07
+Cohesion: 0.08
 Nodes (25): belongs_to_caller(), bind(), _owners(), A chat turn's pending interactions, each bound to the user whose turn raised it., Record that the pending ``kind`` id ``key`` belongs to ``user_guid``., Forget the owner of ``key`` (the interaction has ended)., Whether the request's user may answer or cancel ``key``.      A server answers o, The running turn ``stream_id`` on this replica, or None. (+17 more)
 
 ### Community 223 - "AudioCache"
@@ -1732,20 +1772,20 @@ Cohesion: 0.15
 Nodes (7): Content-addressed audio cache with LRU eviction., TestEviction, TestKey, TestRoundTrip, AudioCache, Content-addressed cache for synthesised audio.  A cache hit costs no API call an, MP3 blobs keyed by a hash of (text, voice, model), evicted LRU.
 
 ### Community 224 - "provider_guides.py"
-Cohesion: 0.11
-Nodes (25): SettingsSource, ConnectionsTarget, ConversationTarget, embedded_tools_config(), follow(), InstanceView, mcp_server_configs(), _mcp_snapshot() (+17 more)
+Cohesion: 0.09
+Nodes (27): SettingsSource, ConnectionsTarget, ConversationTarget, embedded_tools_config(), follow(), InstanceView, mcp_server_configs(), _mcp_snapshot() (+19 more)
 
 ### Community 225 - "instance_settings/secrets.py"
 Cohesion: 0.08
 Nodes (34): authenticate(), auto_login(), _client(), _codes(), _login_page(), logout(), _minutes(), Personal-mode sign-in and sign-out endpoints.  Server mode signs in through ward (+26 more)
 
 ### Community 226 - "projects.js"
-Cohesion: 0.09
-Nodes (21): EnabledModels, Register the refresh on the worker when the plan settings are set (idempotent)., register(), AwsSecrets, _default_client(), _Failed, _last(), _parse() (+13 more)
+Cohesion: 0.10
+Nodes (20): ModelsOn, _BoundModels, _parse(), PlansRefresh, When the plan documents are read: on the active worker only (MP7).  One periodic, Read the documents if due; whether a read was made., Register the refresh on the worker when the plan settings are set (idempotent)., The reader's enabled-models callable, asking on the database of the current tick (+12 more)
 
 ### Community 227 - "Path"
-Cohesion: 0.11
-Nodes (39): Administrator, _bedrock(), collect(), configured(), _effective_mail(), env_name(), _has_transport(), KonfigLike (+31 more)
+Cohesion: 0.10
+Nodes (41): Administrator, _bedrock(), collect(), configured(), _effective_mail(), env_name(), _has_transport(), KonfigLike (+33 more)
 
 ### Community 228 - "TestPolicy"
 Cohesion: 0.08
@@ -1760,40 +1800,40 @@ Cohesion: 0.10
 Nodes (27): addCard(), addExhibits(), addHistoryToolGroup(), addMuted(), addToolCall(), begin(), completeToolCall(), connect() (+19 more)
 
 ### Community 231 - "Path"
-Cohesion: 0.07
-Nodes (18): _config(), _expected_reason(), _files_under(), outside(), The personal-mode filesystem tool stays inside the configured allowed roots.  Ev, A directory beside the root holding a file the tool must never reach., The rule that refuses ``form`` through ``contain_any`` on this host.      The ho, Each escape form is refused by every tool, before anything is read or written. (+10 more)
+Cohesion: 0.10
+Nodes (15): _fake_cli(), _lifespan_app(), _pg(), _pg_tables(), warden's migration chain in SPARK: registration, ``spark migrate``, head checks, ``spark migrate`` with its configuration replaced by ``runtime``., An rc2-era database (warden at 0.1.0b8's head) upgrades cleanly to warden's head, A database from 0.3.0rc4 to rc46 (warden 0.1.x's head) takes 0.2.0's revision. (+7 more)
 
 ### Community 232 - "endpoints/memories.py"
 Cohesion: 0.05
 Nodes (37): A failed deploy, A migrate task that fails after the logins exist, Adding the connection at deployment, Bedrock through the task role, Before changing a client instance's image, Choosing Regions for the Bedrock connection, Configuration: the settings document and the bundle, Deploying to the test environment (+29 more)
 
 ### Community 233 - "voice.js"
-Cohesion: 0.20
-Nodes (29): _axis_name(), _body(), _boxplot(), _categorical(), _category_axis(), _graph(), _grid(), _heatmap() (+21 more)
+Cohesion: 0.22
+Nodes (27): _axis_name(), _body(), _boxplot(), _categorical(), _category_axis(), _graph(), _grid(), _heatmap() (+19 more)
 
 ### Community 234 - "_refused"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (17): area(), config(), conversation(), FakeClient, kvasir(), limits(), links(), manager_for() (+9 more)
 
 ### Community 235 - "test_verify_image_script.py"
-Cohesion: 0.16
-Nodes (8): A call is billed to the UTC month it ran in, whatever month the suite was import, _rows(), TestAttribution, TestMonthBoundary, TestRecording, meter(), Metering: every model call a turn makes is billed to the turn's user (A14).  con, ``service`` with its calls billed to ``user_guid`` under ``source`` (None stays
+Cohesion: 0.11
+Nodes (22): One stub connection whose models (declared by catalogue overlay) each play     S, ScriptedModels, llm(), The services the runs started with (conduit's stub, two calls per run)., _Settings, _build(), FakeEmbedder, _fragment() (+14 more)
 
 ### Community 236 - "AnnotationEditor"
-Cohesion: 0.07
-Nodes (49): describe(), main(), parse(), ``spark bootstrap [--resend-invitation]``: run the server's first-run steps and, What happened, one line per step., Run ``spark bootstrap``; return the exit code., _audit_click(), _bulk_rows() (+41 more)
+Cohesion: 0.09
+Nodes (42): _audit_click(), _bulk_rows(), _clicker(), _conversation_id(), _draw_buttons(), _load(), _open(), The table API: a page of a stored table, its downloads, and its buttons (TB2 to (+34 more)
 
 ### Community 237 - "ScriptedModels"
 Cohesion: 0.12
 Nodes (14): DebateOrchestrator, Debate orchestrator: drives the persisted state machine turn by turn., Refuse a new request on ``model_id``'s connection at 100% of the user's allowanc, At 100% on any connection one of the debate's agents uses, nothing starts., Whether the debate's user has used their monthly credits on ``model_id``'s conne, Drive the debate until QA, cancellation, or a failed turn., Queue user input as a turn; typed by current debate state., Ask the judge to answer a QA question about its ruling. (+6 more)
 
 ### Community 238 - "stack.py"
-Cohesion: 0.02
-Nodes (207): BL(), ec(), mu(), Pl(), Su(), vu(), wu(), _5e() (+199 more)
+Cohesion: 0.07
+Nodes (40): bie(), Bit(), bX(), Do(), Dy(), fX(), g2(), getQuadrantPoints() (+32 more)
 
 ### Community 239 - "docs/index.md"
-Cohesion: 0.06
-Nodes (34): User bundle export and import, MCP server settings endpoints, Bundle format version 1, Voice and ElevenLabs configuration, Origin and CSRF request checks, secret:// URIs and OS keychain secrets, Action Tool Permissions, Actions (+26 more)
+Cohesion: 0.08
+Nodes (27): Origin and CSRF request checks, secret:// URIs and OS keychain secrets, Action Tool Permissions, Actions, Authentication, One-time authentication codes, Auto-Approve Mode, Category-Based Approval (+19 more)
 
 ### Community 240 - "licence_audit.py"
 Cohesion: 0.17
@@ -1804,32 +1844,32 @@ Cohesion: 0.17
 Nodes (19): create_excel tool, create_pdf tool, create_powerpoint tool, create_word tool, delete_memory tool, extract_archive tool, find_in_file tool, get_current_datetime tool (+11 more)
 
 ### Community 242 - "Dialect"
-Cohesion: 0.08
-Nodes (42): _outcome(), The command blocklist applies to every command in a chain, in every shell dialec, test_cmd_chains(), test_host_dialect(), test_posix_chains(), test_powershell_chains(), TestCommandNames, TestMessages (+34 more)
+Cohesion: 0.11
+Nodes (31): TestCommandNames, TestMessages, _balanced(), check_command(), _cmd_payload(), _collect(), _Command, command_names() (+23 more)
 
 ### Community 244 - "test_deploy_compose.py"
 Cohesion: 0.16
 Nodes (14): compose(), _example_values(), Static checks of deploy/compose.yaml, the example env file and .dockerignore., _services(), test_a_local_mail_catcher_on_loopback(), test_credentials_come_from_a_required_env_file(), test_every_published_port_binds_to_loopback_by_default(), test_file_areas_live_on_a_named_volume_shared_by_web_and_worker() (+6 more)
 
 ### Community 245 - "test_prompt_caching_turns.py"
-Cohesion: 0.11
-Nodes (17): _context(), _history(), investigation(), Prompt caching across a scripted, tool-heavy conversation (no live model).  Two, The turn context the request ends with ("" when none)., The request's history without cache breakpoints or the turn context., The second point sits exactly where the previous call's history point was, so, Sub-agents (and debaters, who run as sub-agents) loop through the same service. (+9 more)
+Cohesion: 0.16
+Nodes (13): audited(), bridge(), _call(), _check(), _connections(), _documents(), _ledger(), The plan meter and its stop (MP4, MP8, MP9), on SQLite and PostgreSQL.  Calls on (+5 more)
 
 ### Community 246 - "InkDrawOutline"
-Cohesion: 0.17
-Nodes (30): actionsFor(), alertBox(), call(), declareForm(), declareRow(), declareTyped(), dialog(), discover() (+22 more)
+Cohesion: 0.16
+Nodes (33): actionsFor(), alertBox(), call(), declareForm(), declareRow(), declareTyped(), dialog(), discover() (+25 more)
 
 ### Community 247 - "stub_runtime"
-Cohesion: 0.50
-Nodes (3): database(), Database access for endpoints.  Endpoints run on the event loop: they await repo, The async database, opened by the app's lifespan on this event loop.
+Cohesion: 0.11
+Nodes (16): ConnectionModel, A model as one connection offers it: enabled or not, and its credit tier (M5, M7, ConnectionStore, Connections and the models each offers, in whichever place the mode keeps them., DiscoveredModel, The connection's model rows, or None when it has none stored (uncurated)., _stored_models(), listing() (+8 more)
 
 ### Community 248 - "_new"
 Cohesion: 0.19
 Nodes (5): _new(), User file metadata and the per-user usage counter (SQLite and PostgreSQL)., Twenty concurrent 10-byte records against a 55-byte quota: exactly five fit., TestQuota, TestRecord
 
 ### Community 249 - "security.py"
-Cohesion: 0.08
-Nodes (13): ASGIApp, ExemptSource, PolicySource, guarded(), _guarded_app(), Tests for the Origin and CSRF request guard (spark.web.security)., TestConstantTime, TestOriginPolicyForInstance (+5 more)
+Cohesion: 0.20
+Nodes (7): ASGIApp, ExemptSource, PolicySource, TestSameHostPolicy, TokenSource, ASGI middleware applying the Origin and CSRF checks described above., RequestGuardMiddleware
 
 ### Community 250 - "test_buttons_web.py"
 Cohesion: 0.10
@@ -1840,20 +1880,20 @@ Cohesion: 0.10
 Nodes (29): _content(), diagram_mistakes(), _first_statement(), _flowchart_mistakes(), _id_char(), _is_diagram_type(), _label(), Mistake (+21 more)
 
 ### Community 252 - "accessor.py"
-Cohesion: 0.12
-Nodes (14): _audit_within(), FileSettings, Call ``observer`` after every reload or change (for caches built from settings)., Store an instance setting; its audit event joins the write's transaction if it c, The audit call to run inside the write's transaction, when a transaction hook is, Personal mode: every setting from konfig (``config.yaml``, environment, defaults, Server mode: instance settings cached from the database, start-up keys from konf, ServerSettings (+6 more)
+Cohesion: 0.04
+Nodes (48): _audit_within(), FileSettings, Call ``observer`` after every reload or change (for caches built from settings)., Store an instance setting; its audit event joins the write's transaction if it c, The audit call to run inside the write's transaction, when a transaction hook is, Personal mode: every setting from konfig (``config.yaml``, environment, defaults, Server mode: instance settings cached from the database, start-up keys from konf, ServerSettings (+40 more)
 
 ### Community 253 - "PanelOrchestrator"
 Cohesion: 0.22
 Nodes (5): normalise_order(), Tool schemas used by panel agents, and speaking-order normalisation., Normalise a moderator-proposed speaking order.      Keeps valid roles in the giv, Panel tool schemas and speaking-order normalisation., TestNormaliseOrder
 
 ### Community 254 - "command_policy.py"
-Cohesion: 0.10
-Nodes (29): ai(), Bj(), ci(), cN(), eK(), fi(), gi(), hi() (+21 more)
+Cohesion: 0.12
+Nodes (25): ai(), Bj(), ci(), cl(), cN(), Dl(), fi(), gi() (+17 more)
 
 ### Community 255 - "_request"
-Cohesion: 0.05
-Nodes (39): BridgeError, The one sanctioned route from synchronous code to the async database.  Spark's o, The bridge cannot run the call (wrong thread, or the loop has stopped)., _cancel_pending(), _describe(), LoopThread, Event loops for the data layer.  :func:`new_event_loop` returns a loop psycopg c, The loop thread's current stack, for a diagnostic ("" when it is not running). (+31 more)
+Cohesion: 0.02
+Nodes (84): args, _assignment(), ContextLimits, _Conversation, is_compaction_marker(), Context compaction on conduit's compaction layer.  :class:`ContextCompactor` kee, A model's context window and output limit (the connections' catalogue)., What the compactor asks of a model service (:class:`spark.connections.Connection (+76 more)
 
 ### Community 256 - "Any"
 Cohesion: 0.10
@@ -1864,24 +1904,24 @@ Cohesion: 0.16
 Nodes (10): config(), conversation(), create_chart and create_diagram through the tool registry, on SQLite and Postgre, run(), _Settings, stored(), TestCreateChart, TestCreateDiagram (+2 more)
 
 ### Community 258 - "test_daemon_server_mode.py"
-Cohesion: 0.16
-Nodes (12): Kvasir, made(), Running buttons for the person who clicks (TB6 to TB12), with a recording runner, A recording stand-in for the clicker's tools: document tags and renditions., run(), _spec(), test_clicks_are_logged_for_the_note(), test_hover_detail_comes_from_the_saved_call() (+4 more)
+Cohesion: 0.06
+Nodes (24): The conversations where a turn of ``user_guid`` is running (a lease not gone, running_turns(), Kvasir, made(), Running buttons for the person who clicks (TB6 to TB12), with a recording runner, A recording stand-in for the clicker's tools: document tags and renditions., run(), _spec() (+16 more)
 
 ### Community 259 - "test_action_names_migration.py"
-Cohesion: 0.21
-Nodes (8): _pg_execute(), _pg_insert(), The per-user action names revision: upgrade and downgrade on SQLite and PostgreS, _sqlite(), _sqlite_insert(), _sqlite_rows(), TestPostgres, TestSqlite
+Cohesion: 0.10
+Nodes (15): decodeScan(), findNextFileMarker(), Jbig2Image, JpegImage, prepareComponents(), processSegment(), processSegments(), readDataBlock() (+7 more)
 
 ### Community 260 - "MCPRuntime"
-Cohesion: 0.11
-Nodes (18): _audit_connection(), Report a connection lost, restored or given up (never a token)., Whether tokens were held before a connection (so a refusal means 'expired')., Open ``link``'s connection and record how it went (see the module)., ``link``'s connection was found gone: reconnect it in the background., A use found ``link`` given up: try again now (with backoff from the start)., A shared server's connection state for its administrator (no token)., backoff() (+10 more)
+Cohesion: 0.06
+Nodes (37): _audit(), _audit_connection(), identity_changed(), MCPToolRefused, MCP server management: connection, tool discovery, and execution.  Each server i, List per-user server ``name``'s tools through a signed-in person's connection, The outcome of refreshing one server's tools.      ``tools`` is the server's lis, Call a tool, optionally on a named server, for a caller with ``permissions``. (+29 more)
 
 ### Community 261 - "meter"
-Cohesion: 0.09
-Nodes (31): before_web_serves(), before_worker(), missing(), missing_at(), _missing_table(), _poll(), probe_answer(), Web and worker wait for ``spark bootstrap`` rather than racing it or exiting at (+23 more)
+Cohesion: 0.06
+Nodes (40): before_web_serves(), before_worker(), missing(), missing_at(), _missing_table(), _poll(), probe_answer(), Web and worker wait for ``spark bootstrap`` rather than racing it or exiting at (+32 more)
 
 ### Community 262 - "attachments.js"
-Cohesion: 0.03
-Nodes (116): IdentityConflict, The guid or the warden user is already mapped to someone else., Exception, FetchLink, BridgeLike, The tool has nowhere it may read or write., ToolScopeUnavailable, A title that cannot be used; the message says what is needed. (+108 more)
+Cohesion: 0.04
+Nodes (84): The title and kind to store: given, or from the file name and the source., FetchLink, BridgeLike, kind_for_source(), Artefact titles and kinds: what a file in a user's area is called, and what it i, A title that cannot be used; the message says what is needed., A cleaned title, refusing one that is missing, blank or too long., The kind of a file recorded from ``source`` without one of its own. (+76 more)
 
 ### Community 263 - "Auth layout template"
 Cohesion: 0.25
@@ -1892,20 +1932,20 @@ Cohesion: 0.16
 Nodes (10): _approval(), Harness, _no_input_logged(), An unanswered permission prompt is not a deny; a stored deny explains itself.  C, A settings source whose auto-approve value a test sets., One conversation whose tools only record that they ran., Source, TestExplicitDeny (+2 more)
 
 ### Community 265 - "_Session"
-Cohesion: 0.12
-Nodes (11): Certificates, make_certificates(), _name(), Test-only: a small SMTP server on 127.0.0.1 for delivery tests, with no dependen, One accepted message and the session it arrived in., The test authority (to trust) and the server's certificate chain and key., A verifying client context that trusts only the test authority., A test authority and a server certificate for 127.0.0.1 and localhost, in ``dire (+3 more)
+Cohesion: 0.13
+Nodes (9): socket, make_certificates(), _name(), Test-only: a small SMTP server on 127.0.0.1 for delivery tests, with no dependen, One accepted message and the session it arrived in., A test authority and a server certificate for 127.0.0.1 and localhost, in ``dire, Received, _Session (+1 more)
 
 ### Community 266 - "TestTags"
-Cohesion: 0.07
-Nodes (44): _b64(), The live stack's scripted model server, checked without a stack (the default sui, Only a user message holding nothing but the turn context is skipped: a later use, The turn context may carry passages retrieved from earlier turns, directives, Since 0.3.0rc95 the turn context comes last: after a tool result it arrives as a, _reply(), stub(), test_a_directive_quoted_in_the_turn_context_is_not_obeyed() (+36 more)
+Cohesion: 0.11
+Nodes (19): _b64(), The live stack's scripted model server, checked without a stack (the default sui, Only a user message holding nothing but the turn context is skipped: a later use, The turn context may carry passages retrieved from earlier turns, directives, Since 0.3.0rc95 the turn context comes last: after a tool result it arrives as a, _reply(), stub(), test_a_directive_quoted_in_the_turn_context_is_not_obeyed() (+11 more)
 
 ### Community 267 - "_"
 Cohesion: 0.33
 Nodes (16): key_file(), published(), scripts/verify-image.sh against stub ``crane`` and ``cosign`` (tests/scripts/reg, test_a_missing_tag_fails(), test_a_signature_of_another_digest_does_not_count(), test_a_signature_whose_payload_names_another_digest_fails(), test_a_signed_tag_verifies_with_the_kms_key(), test_a_signed_tag_verifies_with_the_public_key_file() (+8 more)
 
 ### Community 268 - "MCPServerConfig"
-Cohesion: 0.02
-Nodes (195): The web layer's view of warden (server mode). See the module docstring., WardenAuthenticator, LogCaptureFixture, MCPClient, MCPServerConfig, Configuration for a single MCP server., A stdio server was asked for in server mode (A12)., Client for a single MCP server, over :class:`conduit.mcp.McpConnection`.      `` (+187 more)
+Cohesion: 0.01
+Nodes (167): AsyncBaseTransport, FakeAudit, conduit_name(), _HeaderTransport, _held(), MCPClient, MCPServerConfig, One MCP server, reached through conduit's MCP client over the official SDK (M2). (+159 more)
 
 ### Community 269 - "stamp_version.py"
 Cohesion: 0.21
@@ -1924,36 +1964,36 @@ Cohesion: 0.07
 Nodes (29): Agents, Autonomous Actions, Complete Configuration Reference, Config File Location, Configuration, Connections, Conversation Settings, Data and Log Locations (+21 more)
 
 ### Community 273 - "TestPostgres"
-Cohesion: 0.20
-Nodes (3): The credit metering revision: upgrade and downgrade on SQLite and PostgreSQL.  U, TestPostgres, TestSqlite
+Cohesion: 0.16
+Nodes (11): _config(), personal_files(), list_my_files and read_my_file: the signed-in user's own file area, nobody else', _run(), _save(), server_files(), _Settings, TestList (+3 more)
 
 ### Community 274 - "executor.py"
-Cohesion: 0.02
-Nodes (115): Run the agent's tool-use loop.          Returns a dict with: content, input_toke, _auto_approve_tools(), ConnectionNotAssigned, _get_tool_category_siblings(), _live_setting(), _neutralise_turn_context(), Conversation Manager — core orchestration layer for Spark., A server's current instance setting ``key`` (the administrator's, kept current b (+107 more)
+Cohesion: 0.06
+Nodes (42): Run the agent's tool-use loop.          Returns a dict with: content, input_toke, Execute a single tool call and return the tool_result dict.          Extracted f, Execute a batch of tool calls and return results.          Non-agent tools are p, Build a standard tool_result block., _tool_result(), audit(), _explain(), guard_tool_result() (+34 more)
 
 ### Community 275 - "aws_stub.py"
-Cohesion: 0.11
-Nodes (27): CG(), cR(), DG(), eg(), En(), fn(), fr(), Hr() (+19 more)
+Cohesion: 0.09
+Nodes (28): BP(), cP(), cR(), dp(), eg(), En(), EP(), et() (+20 more)
 
 ### Community 276 - "test_tables_browser.py"
-Cohesion: 0.11
-Nodes (24): _chromium(), Harness, Light and dark screenshots of a drawn table card, for the session summary., screenshots(), stored_table(), button_id(), coding_table(), desktop() (+16 more)
+Cohesion: 0.07
+Nodes (38): _chromium(), desktop(), Harness, phone(), Tables in a real browser: drawing, sort, filter, paging, downloads, the pane, ph, Light and dark screenshots of a drawn table card, for the session summary., run_page(), screenshots() (+30 more)
 
 ### Community 277 - "test_publish_central_script.py"
-Cohesion: 0.05
-Nodes (56): list_models(), API: list available models, respecting default_model settings., _area(), delete_file(), _describe(), _disposition(), download_file(), _error() (+48 more)
+Cohesion: 0.06
+Nodes (51): _already_building(), _build_in_process(), build_key(), _build_model(), kg_build(), kg_cancel(), kg_clear(), kg_graph() (+43 more)
 
 ### Community 278 - "sso.py"
 Cohesion: 0.08
 Nodes (27): available(), check_text(), GuardedUser, guide_for(), Single sign-on settings as SPARK's screens use them (server mode).  warden owns, The effective settings and whether a client secret is stored (never the secret)., An issuer, a client ID and a client secret: enough to sign in once switched on., Switched on and configured: the screens offer single sign-on only then. (+19 more)
 
 ### Community 279 - "knowledge.js"
-Cohesion: 0.10
-Nodes (8): MemoryIndex, The mode's store, chosen from the database's dialect on first use., Store a memory. Returns ID or None if duplicate., Delete all memories for this user., Re-embed every memory of this user with the current model; returns how many., Manages persistent user memories with vector-based semantic search., TestMemoryIndexOverTheStore, TestMemoryIndex
+Cohesion: 0.07
+Nodes (13): The user's MemoryIndex for tool use (created once per user), or None., MemoryIndex, The mode's store, chosen from the database's dialect on first use., Store a memory. Returns ID or None if duplicate., Search memories by semantic similarity., Auto-retrieve relevant memories for a user message.          Returns a formatted, Update an existing memory., List all memories, optionally filtered by category. (+5 more)
 
 ### Community 280 - "main.js"
-Cohesion: 0.15
-Nodes (11): RatesDocument, The shared rate document (``kind`` ``spark-plans-rates``)., c(), check(), r(), Validating a read before it replaces the last good copy (MP7)., reason(), TestAbsoluteBounds (+3 more)
+Cohesion: 0.07
+Nodes (15): Keep a reply's reasoning beside its message (failure never breaks a turn)., The turn's tools, with read_my_file and list_my_files first when the turn, ``base`` with the skills listing and loaded skills after it., The user's budget standing after a turn, for the UI's warning (None if unreadabl, The project context of a conversation in a project, read afresh every turn (a, The project conversations this turn draws on (:mod:`spark.projects.siblings`),, The user a tool call acts for.          A turn always names its user. Without on, Get or create the vector index for one of the user's conversations. (+7 more)
 
 ### Community 281 - "TestCoerce"
 Cohesion: 0.23
@@ -1965,35 +2005,35 @@ Nodes (7): debater_system(), judge_phase_instruction(), judge_system(), System p
 
 ### Community 283 - "TestClient"
 Cohesion: 0.13
-Nodes (26): xe(), ye, a(), Ce(), createHTML(), createScriptURL(), D(), De() (+18 more)
+Nodes (25): xe(), ye, a(), Ce(), createHTML(), createScriptURL(), D(), De() (+17 more)
 
 ### Community 284 - "test_tables_buttons_web.py"
-Cohesion: 0.12
-Nodes (31): addStreamingReasoning(), addToolCallsToPanel(), appendContentBlocks(), appendMessage(), appendPreviewCards(), appendSystemMessage(), appendTextMessage(), appendThoughtOnly() (+23 more)
+Cohesion: 0.16
+Nodes (24): addStreamingReasoning(), appendSystemMessage(), appendTextMessage(), appendThoughtOnly(), _buildCopyButton(), _buildMessageHeader(), _buildThoughtProcess(), _buildTimestamp() (+16 more)
 
 ### Community 285 - "get_tools"
 Cohesion: 0.15
 Nodes (26): $(), appendCard(), applyWidth(), cardElement(), closeAll(), closeTab(), esc(), fileUrl() (+18 more)
 
 ### Community 286 - "ActionExecutor"
-Cohesion: 0.13
-Nodes (9): _default_connect(), Finishing a person's sign-in to a per-user MCP server on whichever replica the b, A callback handed on: complete it here if this replica holds the sign-in., After a per-user sign-in ended on this replica: record its outcome for the     c, This replica's end of the hand-on (see the module). Runs on the manager's loop., Listen for callbacks handed on to this replica (from the manager's loop)., settle(), SignInRelay (+1 more)
+Cohesion: 0.10
+Nodes (14): complete_callback(), _default_connect(), Finishing a person's sign-in to a per-user MCP server on whichever replica the b, A callback handed on: complete it here if this replica holds the sign-in., Send a callback to the replica holding ``binding``'s sign-in., The manager's relay, made on first use: distributed on a PostgreSQL server., After a per-user sign-in ended on this replica: record its outcome for the     c, Complete the sign-in a callback's binding cookie names, here or on the replica (+6 more)
 
 ### Community 287 - "test_builtin_skills.py"
 Cohesion: 0.07
-Nodes (32): A cleaned title, refusing one that is missing, blank or too long., require_title(), button_entries(), chart_entries(), chart_tool_entries(), corpus(), create_table_entries(), diagram_entries() (+24 more)
+Nodes (30): button_entries(), chart_entries(), chart_tool_entries(), corpus(), create_table_entries(), diagram_entries(), document_entries(), json_blocks() (+22 more)
 
 ### Community 288 - ".getTextContent"
-Cohesion: 0.07
-Nodes (27): scope(), _auth(), client(), every_conversation_owned(), _mock_settings_get(), Tests for the new chat settings, memories, and actions endpoints., These apps have a mock manager and no database: every id is the local user's., TestActionsPage (+19 more)
+Cohesion: 0.13
+Nodes (12): _auth(), client(), every_conversation_owned(), _mock_settings_get(), Tests for the new chat settings, memories, and actions endpoints., These apps have a mock manager and no database: every id is the local user's., TestActionsPage, TestConversationExport (+4 more)
 
 ### Community 289 - "TestRefresh"
-Cohesion: 0.14
-Nodes (16): Adding a Model Service, Adding a New Built-in Tool, Adding a new LLM provider, Building, Code Style, Core Runtime, Database Drivers, Dependencies (+8 more)
+Cohesion: 0.13
+Nodes (17): Adding a Model Service, Adding a New Built-in Tool, Adding a new LLM provider, Adding a new built-in tool, Building, Code Style, Core Runtime, Database Drivers (+9 more)
 
 ### Community 290 - "test_migration_vector_store.py"
-Cohesion: 0.02
-Nodes (97): Barrier, load_runtime(), The tray daemon and the background daemon run only in personal mode.  In server, The daemon was started with a server-mode configuration., Read the mode and database settings through konfig, as the web interface does., refuse_server_mode(), ServerModeRefused, configure() (+89 more)
+Cohesion: 0.31
+Nodes (6): _columns(), _project(), The projects revision: on the chain, the five-level limit at the database bounda, _tables(), test_upgrade_and_downgrade_on_postgresql(), test_upgrade_and_downgrade_on_sqlite()
 
 ### Community 291 - "test_packaging.py"
 Cohesion: 0.17
@@ -2001,31 +2041,27 @@ Nodes (15): _project(), Packaging metadata: uv-friendly console entry point., Se
 
 ### Community 292 - "Architecture document"
 Cohesion: 0.05
-Nodes (54): Named model connections on conduit (0.3.0rc3), Deployment mode: personal and server, Per-user file areas and quotas, Knowledge graph build jobs on the worker, MCP servers in server mode (role grants), Untrusted content in tool results, Usage metering and monthly token budgets, warden identity integration (server mode) (+46 more)
-
-### Community 293 - "Any"
-Cohesion: 0.09
-Nodes (7): The working marker: a conversation where a turn of the user's is running.  ``GET, node(), projects.js under Node, and the screens' static guarantees (PC16, PC9 to PC14)., TestBreadcrumbs, TestKeyboard, TestSharePicker, TestStatic
+Nodes (55): Named model connections on conduit (0.3.0rc3), Deployment mode: personal and server, Per-user file areas and quotas, Knowledge graph build jobs on the worker, MCP servers in server mode (role grants), Untrusted content in tool results, Usage metering and monthly token budgets, warden identity integration (server mode) (+47 more)
 
 ### Community 294 - "TurnRecord"
-Cohesion: 0.06
-Nodes (6): M(), qi, removeDataAttribute(), setDataAttribute(), W, Y
+Cohesion: 0.12
+Nodes (4): M(), qi, removeDataAttribute(), setDataAttribute()
 
 ### Community 295 - "test_chat_message_limit.py"
-Cohesion: 0.08
-Nodes (43): _as(), _events(), ada(), _allow(), _conversation(), grace(), A signed-in browser and the SPARK guid its user acts as., _scripted() (+35 more)
+Cohesion: 0.07
+Nodes (52): _as(), _events(), A model that reads every attached file it is told of, then answers with what it, ReadsAttachments, ada(), _allow(), app_client(), _conversation() (+44 more)
 
 ### Community 296 - "test_connections_runtime_overlays.py"
-Cohesion: 0.09
-Nodes (7): createHeaders(), createResponseStatusError(), getResponseOrigin(), NetworkManager, PDFNetworkStreamFullRequestReader, PDFNetworkStreamRangeRequestReader, validateRangeRequestCapabilities()
+Cohesion: 0.11
+Nodes (28): attached_files(), attachment_context(), attachment_tools_first(), _describe(), execute(), _file_id(), get_tools(), _inherited() (+20 more)
 
 ### Community 297 - "classify_error"
 Cohesion: 0.18
 Nodes (6): Mapping ElevenLabs HTTP failures to fallback reasons., test_voice_unavailable_carries_reason(), TestClassifyError, classify_error(), Voice failures and their classification.  Every failure downgrades an utterance, Map an ElevenLabs HTTP failure to a fallback reason.      Quota detection is del
 
 ### Community 298 - "SkillsManager"
-Cohesion: 0.14
-Nodes (15): _chat(), frozen_clock(), SPARK's skills on conduit: the skill source, progressive disclosure and the cach, A model service that plays SPARK-format responses and records each call., The system prompt carries the time; hold it still so prompts compare byte for by, RecordingService, _skill_tools(), TestChatTurn (+7 more)
+Cohesion: 0.24
+Nodes (11): _chat(), frozen_clock(), SPARK's skills on conduit: the skill source, progressive disclosure and the cach, A model service that plays SPARK-format responses and records each call., The system prompt carries the time; hold it still so prompts compare byte for by, RecordingService, _skill_tools(), TestChatTurn (+3 more)
 
 ### Community 299 - "model_picker.js"
 Cohesion: 0.11
@@ -2056,20 +2092,20 @@ Cohesion: 0.11
 Nodes (15): _conversation(), _count(), Every repository read and write that takes a parent id is scoped to the caller's, _Skills, TestAgentRuns, TestContextIndex, TestConversationFiles, TestConversationLinks (+7 more)
 
 ### Community 306 - "McpOrigin"
-Cohesion: 0.08
-Nodes (32): BaseTransport, _address_url(), _Deadline, default_resolver(), _default_transport(), disposition_filename(), fetch(), Fetched (+24 more)
+Cohesion: 0.07
+Nodes (35): BaseTransport, _address_url(), _Deadline, default_resolver(), _default_transport(), disposition_filename(), fetch(), Fetched (+27 more)
 
 ### Community 307 - "test_user_scoping_db.py"
-Cohesion: 0.17
-Nodes (12): planned(), definition(), Buttons in tables, checked and read without a database (spark.tables.buttons)., A runner over synthetic tags, counting the calls., refusal(), Runner, saved(), test_template_is_an_action_button() (+4 more)
+Cohesion: 0.14
+Nodes (14): coerce_rows(), ``rows`` coerced to the column types: (rows, lost values per column, cut)., planned(), definition(), Buttons in tables, checked and read without a database (spark.tables.buttons)., A runner over synthetic tags, counting the calls., refusal(), Runner (+6 more)
 
 ### Community 308 - "webauthn.js"
-Cohesion: 0.14
-Nodes (20): chat_record(), _context_only(), _directives(), _graph_fragment(), Handler, _key_digest(), main(), ollama_reply() (+12 more)
+Cohesion: 0.12
+Nodes (23): BaseHTTPRequestHandler, chat_record(), _context_only(), _directives(), _graph_fragment(), Handler, _key_digest(), main() (+15 more)
 
 ### Community 309 - "AuthManager"
-Cohesion: 0.12
-Nodes (14): _create_icon_image(), System tray daemon for Spark Autonomous Actions.  Provides a persistent system t, Read action stats from the database once., Periodically read action stats from the database., Open the log folder in the system file browser., Convert a UTC ISO datetime string to local time display., Run the action scheduler loop., Entry point for the tray daemon process. (+6 more)
+Cohesion: 0.10
+Nodes (15): _create_icon_image(), System tray daemon for Spark Autonomous Actions.  Provides a persistent system t, Open the Spark web UI. If already running, opens the existing URL., Read action stats from the database once., Periodically read action stats from the database., Open the log folder in the system file browser., Convert a UTC ISO datetime string to local time display., Run the action scheduler loop. (+7 more)
 
 ### Community 311 - ".parseXml"
 Cohesion: 0.08
@@ -2112,16 +2148,16 @@ Cohesion: 0.17
 Nodes (23): cloudformation(), curl(), ecs(), finish_update(), hardened_container(), hardened_task_definition(), initial_state(), main() (+15 more)
 
 ### Community 321 - "TestServerMode"
-Cohesion: 0.08
-Nodes (7): AstArgument, AstBinaryOperation, AstLiteral, AstMin, AstVariable, AstVariableDefinition, ExpressionBuilderVisitor
+Cohesion: 0.20
+Nodes (25): The turn context the request's last user message ends with ("" when none)., system_text(), turn_context_text(), add(), click(), events(), _grant(), ids() (+17 more)
 
 ### Community 322 - "Executor"
 Cohesion: 0.01
-Nodes (316): _Row, CopyFiles, action_models_all_users(), action_stats(), _check_name_free(), clear_stale_locks(), complete_run(), create_action() (+308 more)
+Nodes (261): ButtonSetSpec, A checked set: its action buttons and its reply set., ReplyOption, ReplySpec, click_note(), _items(), _line(), The click note (TB13): what people did with the buttons since the last turn.  Cl (+253 more)
 
 ### Community 323 - "Runbook: the SPARK live end-to-end suite"
-Cohesion: 0.16
-Nodes (21): build_option(), The ECharts option for ``prepared`` in ``theme``.      ``title`` and ``caption``, _hostile(), make(), The chart definition: every refusal rule, the option per type, and that it is da, Keys and value types, with a list described by its first element., GOOD[name] with ``payload`` in every text field: column names, every text cell,, recorded() (+13 more)
+Cohesion: 0.12
+Nodes (20): _credits(), Credits to two places for the page (the CSV keeps all six)., Decimal, The rates :meth:`as_record` wrote., The client's effective rates: the shared document with the client's overrides., resolve(), ClientDocument, DocumentInvalid (+12 more)
 
 ### Community 324 - "Metering and allowances"
 Cohesion: 0.17
@@ -2132,24 +2168,24 @@ Cohesion: 0.10
 Nodes (29): claim_report(), delete_document(), _document(), get_document(), get_lock(), get_state(), insert_lock(), _lock() (+21 more)
 
 ### Community 326 - "en"
-Cohesion: 0.12
-Nodes (15): current(), SPARK's own actions in warden's audit trail (server mode; A9, A12, A16).  warden, ``details`` without any key that names a value or content, at any depth., Record one event; with ``conn``, inside that SPARK transaction. Raises on failur, Record one event; log and return None on failure, never raise., The untrusted-content hook (``spark.safety.untrusted.set_audit_hook``)., The tool refusal hook (``spark.tools.registry.set_refusal_hook``)., The installed recorder (server mode), or None. (+7 more)
+Cohesion: 0.11
+Nodes (17): current(), SPARK's own actions in warden's audit trail (server mode; A9, A12, A16).  warden, ``details`` without any key that names a value or content, at any depth., Record one event; with ``conn``, inside that SPARK transaction. Raises on failur, Record one event; log and return None on failure, never raise., The settings hook (``spark.instance_settings.audit.set_audit_hook``)., The settings transaction hook: the audit row joins the write's transaction., The untrusted-content hook (``spark.safety.untrusted.set_audit_hook``). (+9 more)
 
 ### Community 327 - "test_identity_passwords.py"
-Cohesion: 0.16
-Nodes (21): Flags, MemberPage, One member's chat page, served from the member's own signed-in client., Open every page in a headless Chromium of its own, together, and return each, Flags shared by the pages of one test., run_pages(), _members(), _name() (+13 more)
+Cohesion: 0.13
+Nodes (24): Flags, _live_view(), MemberPage, A real browser on the real chat page of a shared conversation, one page per memb, The member's live view: ``ready``, then what the app's live bus brings them., One member's chat page, served from the member's own signed-in client., Open every page in a headless Chromium of its own, together, and return each, Flags shared by the pages of one test. (+16 more)
 
 ### Community 328 - "TestClient"
-Cohesion: 0.08
-Nodes (21): _call(), _create(), _effective(), _identity(), _json(), _list(), _make_list(), _named() (+13 more)
+Cohesion: 0.09
+Nodes (19): _call(), _create(), _effective(), _identity(), _list(), _make_list(), _named(), _page() (+11 more)
 
 ### Community 329 - "csrf.js"
-Cohesion: 0.07
-Nodes (41): AuditQuery, date, _actor(), audit_page(), _day(), _details(), _details_formatted(), _emails() (+33 more)
+Cohesion: 0.16
+Nodes (19): date, _cell(), Entry, evaluate(), Finding, main(), Outcome, parse_ignore_file() (+11 more)
 
 ### Community 330 - "image_tags.py"
-Cohesion: 0.19
-Nodes (15): _attach(), A rename reaches warden's audit trail in server mode, through the real app (PC5), test_a_rename_is_audited_without_the_title(), test_a_stranger_and_a_refused_title_leave_no_row(), _call(), Server mode, through the real app: settings, downloads and exports reach warden', Personal mode: the lifespan starts no warden runtime, so no hook is installed., A browser signed in as a new user: (browser, SPARK guid, warden user id). (+7 more)
+Cohesion: 0.20
+Nodes (14): _attach(), A rename reaches warden's audit trail in server mode, through the real app (PC5), test_a_rename_is_audited_without_the_title(), test_a_stranger_and_a_refused_title_leave_no_row(), _call(), client(), Server mode, through the real app: settings, downloads and exports reach warden', A browser signed in as a new user: (browser, SPARK guid, warden user id). (+6 more)
 
 ### Community 331 - "check_no_nvidia.py"
 Cohesion: 0.36
@@ -2169,15 +2205,15 @@ Nodes (3): wave-gate.sh script, pytest_step(), step()
 
 ### Community 335 - "action_names_per_user.py"
 Cohesion: 0.10
-Nodes (26): Adding a new built-in tool, Agents, Archives, Built-in skills, Built-in Tools, Tool categories, create_zip, DateTime (+18 more)
+Nodes (25): Agents, Archives, Built-in skills, Built-in Tools, Tool categories, create_zip, DateTime, Document Creation (+17 more)
 
 ### Community 336 - "read_my_file tool doc"
 Cohesion: 0.36
 Nodes (8): read_excel_document tool doc, get_excel_structure, Excel pagination strategy, read_my_file tool doc, User file area (file ids), read_pdf_document tool doc, read_powerpoint_document tool doc, read_word_document tool doc
 
 ### Community 337 - "check_command"
-Cohesion: 0.16
-Nodes (3): The connections revision: upgrade and downgrade on SQLite and PostgreSQL.  Upgra, TestPostgres, TestSqlite
+Cohesion: 0.12
+Nodes (20): aws_equivalent(), EffectiveRates, _micro(), _plain(), plan_amount(), price_call(), price_key(), Prices (+12 more)
 
 ### Community 338 - "overlay_connection_scope.py"
 Cohesion: 0.16
@@ -2192,16 +2228,20 @@ Cohesion: 0.16
 Nodes (25): _all_tools(), _body(), _button_view(), choose(), click_button(), _clicker(), _error(), get_set() (+17 more)
 
 ### Community 341 - ".constructor"
-Cohesion: 0.12
-Nodes (16): Cost controls, ElevenLabs (optional), Enabling it, Entering Voice Mode, Exiting Voice Mode, How It Works, Lifecycle, Limitations (+8 more)
+Cohesion: 0.11
+Nodes (20): Voice and ElevenLabs configuration, Cost controls, ElevenLabs text-to-speech, ElevenLabs (optional), Enabling it, Entering Voice Mode, Exiting Voice Mode, How It Works (+12 more)
 
 ### Community 342 - "test_projects_retrieval.py"
 Cohesion: 0.24
 Nodes (15): _Index, passages(), A turn in a project conversation searches the project's other conversations (que, A vector index that records what it was asked and answers ``results``., stub_llm(), test_a_conversation_in_no_project_is_unchanged(), test_a_conversation_moved_out_is_not_searched_next_turn(), test_a_sibling_passage_names_its_conversation_and_is_untrusted() (+7 more)
 
 ### Community 343 - "vectors.py"
-Cohesion: 0.13
-Nodes (13): _call(), _identity(), _identity_id(), _link_on(), _page(), _post(), _roles(), TestAccess (+5 more)
+Cohesion: 0.03
+Nodes (87): adopt_session(), code(), enrol_under_challenge(), field(), form_token(), invite(), link_from(), message_of() (+79 more)
+
+### Community 344 - "test_new_endpoints.py"
+Cohesion: 0.11
+Nodes (4): ColorConverters, makeColorComp(), MurmurHash3_64, scaleAndClamp()
 
 ### Community 345 - "tables.js"
 Cohesion: 0.10
@@ -2216,36 +2256,36 @@ Cohesion: 0.20
 Nodes (9): AdminResult, create_admin(), describe(), Administrator recovery on a server: ``spark identity create-admin``.  A new serv, Create (or find) the administrator ``email``; ``password`` is asked for only whe, The new administrator's password: one line of stdin, or asked twice at a termina, What happened, for the command's output (never the password)., read_password() (+1 more)
 
 ### Community 349 - "SparkIdentity"
-Cohesion: 0.06
-Nodes (41): Who is signed in: for ``csrf.js`` (a cheap session check) and step 5's screens., session(), HTTPConnection, identity_from_principal(), The identity of a warden ``Principal`` whose SPARK guid is ``user_guid``.      `, _bearer(), csrf_token_for(), _decode() (+33 more)
+Cohesion: 0.05
+Nodes (56): Who is signed in: for ``csrf.js`` (a cheap session check) and step 5's screens., session(), _manager(), my_servers(), _per_user_server(), _person(), A person's own MCP servers: their status, and signing in to per-user servers.  *, Start the caller's own sign-in to per-user server ``name``. (+48 more)
 
 ### Community 350 - "test_project_cards_web.py"
 Cohesion: 0.17
 Nodes (15): _call(), _card_id(), _events(), _fetch(), _projects(), Project cards through the web, in both modes (PC17, PC18).  Server mode (Postgre, The stub's answers: the next planned tool call (once), then plain text., _send() (+7 more)
 
 ### Community 351 - "WorkerTransport"
-Cohesion: 0.03
-Nodes (86): _ColumnSpec, Chain, check_at_head(), _check_known(), _config(), _connect(), _current(), DatabaseTooNew (+78 more)
+Cohesion: 0.01
+Nodes (148): _ColumnSpec, Connection, One connection, held for a transaction or a single statement., Chain, check_at_head(), _check_known(), _config(), _connect() (+140 more)
 
 ### Community 352 - "mcp_server.py"
 Cohesion: 0.15
 Nodes (16): Auto-Retrieval, Memory categories, Configuration, Database Storage, delete_memory, Embedding Model, How It Works, Import/Export Format (+8 more)
 
 ### Community 353 - "TestWebUserScope"
-Cohesion: 0.10
-Nodes (15): app(), client(), _ctx(), Personal-mode sign-in, sign-out, cookies and CSRF wiring through the web app., TestInterface, TestPages, TestPublicPaths, TestServe (+7 more)
+Cohesion: 0.09
+Nodes (16): AbstractEventLoop, The event loop that owns the connections., _cancel_pending(), _describe(), new_event_loop(), Event loops for the data layer.  :func:`new_event_loop` returns a loop psycopg c, The loop thread's current stack, for a diagnostic ("" when it is not running)., The tasks not yet done on the loop, described, for a diagnostic. (+8 more)
 
 ### Community 354 - "generate_icons.py"
-Cohesion: 0.11
-Nodes (25): administrator_present(), completed(), _connect(), connect_reason(), _encryption_problem(), _invite(), _logins(), ``spark bootstrap``: a server's first run, with nobody at a keyboard (server mod (+17 more)
+Cohesion: 0.12
+Nodes (16): ClientsFor, _CancelToken, _embedder(), GraphBuilds, instance_clients(), The worker's knowledge graph builds (server mode, A8).  :func:`register` adds on, Why the job's owner may not have this build now, or None., The periodic job: claim queued builds and run each as its owner. (+8 more)
 
 ### Community 355 - "test_tables_web.py"
-Cohesion: 0.17
-Nodes (19): _entries(), execute(), _find_in_file(), _get_directory_tree(), _get_file_info(), get_tools(), _inside(), _list_directory() (+11 more)
+Cohesion: 0.06
+Nodes (36): _check_text(), contain(), contain_any(), Path containment: the one resolved-path check used by every file tool.  A path i, Validate ``text`` as written; return its anchor (or None) and its parts., The resolved-path check: ``candidate`` resolved must lie inside a resolved root., Resolve an area-relative ``key`` inside ``root``, or raise :class:`PathRefused`., Resolve ``path`` inside one of ``roots``, or raise :class:`PathRefused`.      An (+28 more)
 
 ### Community 356 - "set_secret.py"
-Cohesion: 0.26
-Nodes (14): _cell(), _csv(), _excel(), find_file(), _header(), load_file_table(), A chart's data from a CSV or Excel file of the conversation.  A definition can n, The table in a CSV or Excel file; raises :class:`ChartRefused` for anything else (+6 more)
+Cohesion: 0.10
+Nodes (6): B, br, i, layoutText(), P, TextMeasure
 
 ### Community 357 - "read_file tool doc"
 Cohesion: 0.40
@@ -2268,20 +2308,20 @@ Cohesion: 0.22
 Nodes (16): acceptBody(), act(), actions(), block(), body(), cardUrl(), destination(), diffRows() (+8 more)
 
 ### Community 362 - "test_tables_buttons.py"
-Cohesion: 0.12
-Nodes (10): A tool result saying why ``server`` cannot take the call, for the model and the, unavailable_result(), _complete(), An MCP server's state reaches the page with the tool's event, and nothing else d, An MCP manager whose every call answers ``result``., _run(), _sign_in_required(), StubMCP (+2 more)
+Cohesion: 0.09
+Nodes (15): Carry a tool result's inspection hit (if any) through to the chat sidecar., ``payload`` with an MCP server's state for the page's sign-in card or status lin, Map one event queued by the turn to the SSE event the page receives.      The po, _sse_event(), _with_inspection(), _with_mcp_status(), _complete(), An MCP server's state reaches the page with the tool's event, and nothing else d (+7 more)
 
 ### Community 363 - "FakeEngine"
-Cohesion: 0.11
-Nodes (8): FakeEngine, TestConfig, TestSpeak, TestVoices, Voice synthesis orchestration: cache, cap, API, billing., VoiceConfig, Raised when ElevenLabs cannot serve an utterance. Callers fall back., VoiceUnavailable
+Cohesion: 0.13
+Nodes (7): FakeEngine, TestConfig, TestSpeak, TestUsage, TestVoices, Raised when ElevenLabs cannot serve an utterance. Callers fall back., VoiceUnavailable
 
 ### Community 364 - "Windows Code Signing Setup"
 Cohesion: 0.11
 Nodes (18): SSL.com CodeSignTool, Docker Image Signing (Future), eSigner TOTP authentication, GitHub Repository Setup, GitHub signing secrets, Overview, Prerequisites, Release workflow signing steps (+10 more)
 
 ### Community 365 - "test_conduit_compaction.py"
-Cohesion: 0.10
-Nodes (21): add_agent_tokens(), add_exhibits(), add_turn(), _allow(), create_debate(), get_debate(), get_exhibits(), get_turns() (+13 more)
+Cohesion: 0.18
+Nodes (15): ask(), declared(), _discard(), make_runtime(), other(), A connection's provider follows the catalogue it was built with (wave 10 Q54)., Writes to the stored configuration, as the overlay endpoint does., _replicas_hear_of_a_declaration() (+7 more)
 
 ### Community 366 - "s"
 Cohesion: 0.11
@@ -2292,16 +2332,16 @@ Cohesion: 0.07
 Nodes (42): CancelOutcome, _job_result(), A finished job's outcome in the shape of an in-process build's result., active(), BuildJob, claim_next(), enqueue(), fail_stale() (+34 more)
 
 ### Community 368 - ".attr"
-Cohesion: 0.10
-Nodes (31): _load_personal(), Loaded, _parse(), ``spark export [--output PATH]``: write the personal user's bundle to a file.  R, ``spark export``; returns an exit code., What an export needs from the configuration., Read the configuration as ``spark web`` does; personal mode only., The output path, None for the default, or an error message. (+23 more)
+Cohesion: 0.15
+Nodes (16): _load_personal(), Loaded, _parse(), ``spark export [--output PATH]``: write the personal user's bundle to a file.  R, ``spark export``; returns an exit code., What an export needs from the configuration., Read the configuration as ``spark web`` does; personal mode only., The output path, None for the default, or an error message. (+8 more)
 
 ### Community 370 - "Any"
 Cohesion: 0.15
 Nodes (4): _http(), _stored(), TestServerSave, _wait()
 
 ### Community 371 - "credit_metering.py"
-Cohesion: 0.07
-Nodes (40): Run a coroutine on the loop from another thread and wait for its result., ac(), ad(), aR(), bc(), bd(), cc(), dc() (+32 more)
+Cohesion: 0.08
+Nodes (42): ac(), bc(), bd(), bu(), cc(), CG(), dc(), DG() (+34 more)
 
 ### Community 372 - "vector_store_1_pgvector_tables.py"
 Cohesion: 0.19
@@ -2328,12 +2368,12 @@ Cohesion: 0.18
 Nodes (13): conversation_context(), neutral_name(), ProjectContext, ProjectLevel, What a conversation in a project receives in its system prompt (PC7, PC8).  :fun, The system prompt block (see the module docstring)., The project context of a conversation ``user_guid`` may read, or None when it is, A user-chosen name as a safe label: one line (control characters and every kind (+5 more)
 
 ### Community 378 - "password_feedback.py"
-Cohesion: 0.25
-Nodes (16): Run, _check_rules(), model(), names(), publish(), publish-central.sh (.github/actions/publish-central) against stub ``crane`` and, test_a_central_tag_holding_another_digest_is_refused_and_nothing_is_signed(), test_a_copy_that_lands_as_another_digest_is_refused_before_signing() (+8 more)
+Cohesion: 0.12
+Nodes (25): Run, assert_nothing_identifying(), Shared set-up for the image script tests: invented registries, keys and the stub, Run ``bash command...`` with the registry stub (and the aws stub when ``aws``)., A registry with the release key and another key, and nothing published., Record a cosign v2 signature of ``repository@digest`` by ``key`` in ``model``., registry(), Run (+17 more)
 
 ### Community 379 - "versions/connections.py"
-Cohesion: 0.23
-Nodes (19): _as(), _csv(), _db(), _make(), _mock_settings_get(), _page(), The table API (spark.web.endpoints.tables), on SQLite and PostgreSQL.  * ``/tabl, _Settings (+11 more)
+Cohesion: 0.22
+Nodes (20): _as(), client(), _csv(), _db(), _make(), _mock_settings_get(), _page(), The table API (spark.web.endpoints.tables), on SQLite and PostgreSQL.  * ``/tabl (+12 more)
 
 ### Community 380 - "file_areas.py"
 Cohesion: 0.11
@@ -2345,15 +2385,15 @@ Nodes (17): Analysis Agent with Model Selection, Best Practices, Chain, Common P
 
 ### Community 382 - "kg_build_jobs.py"
 Cohesion: 0.12
-Nodes (14): TestExpiry, AuthManager, _Code, _digest(), _Failures, LoginPolicy, Personal-mode login codes: single use, short-lived and rate-limited.  A code is, Lifetime of a code and the per-address failure limit. (+6 more)
+Nodes (16): CaptureFixture, _loader(), personal_db(), ``spark export``: the personal user's bundle, written to a file., _seed(), test_export_names_the_file_itself_by_default(), test_export_never_overwrites_a_file(), test_export_refuses_server_mode() (+8 more)
 
 ### Community 383 - "usage_budgets.py"
 Cohesion: 0.14
 Nodes (16): choices(), factor_label(), in_force_label(), method_label(), method_text(), MethodText, How sign-in methods and their settings are worded on SPARK's screens (server mod, How a user in fact signs in: a method that includes single sign-on is a password (+8 more)
 
 ### Community 384 - "versions/user_identities.py"
-Cohesion: 0.11
-Nodes (17): _escapes_skill(), execute_write(), _quoted(), Approval-gated skill authoring: create_skill and update_skill.  Authoring stays, Write the skill folder atomically and reload the manager., Dispatch create_skill or update_skill. Returns (result_text, is_error)., True when a resource path could leave the skill folder on any platform.      Jud, ``value`` as a double-quoted front matter value (conduit's parser reads it back) (+9 more)
+Cohesion: 0.09
+Nodes (20): _escapes_skill(), execute_write(), _quoted(), Approval-gated skill authoring: create_skill and update_skill.  Authoring stays, Write the skill folder atomically and reload the manager., Dispatch create_skill or update_skill. Returns (result_text, is_error)., True when a resource path could leave the skill folder on any platform.      Jud, ``value`` as a double-quoted front matter value (conduit's parser reads it back) (+12 more)
 
 ### Community 385 - "skill-creator skill"
 Cohesion: 0.67
@@ -2361,15 +2401,15 @@ Nodes (3): skill-creator skill, create_skill / update_skill tools, Skill authori
 
 ### Community 386 - "BrowserTestServer"
 Cohesion: 0.03
-Nodes (95): BaseHTTPRequestHandler, Popen, BrowserTestServer, The HTTP server the browser tests serve their pages from.  A page answers each r, A threading HTTP server with room for a browser's burst of connections., A real browser on the real MCP sign-in pages, with the synthetic authorisation s, _live_view(), A real browser on the real chat page of a shared conversation, one page per memb (+87 more)
+Nodes (108): Popen, BrowserTestServer, The HTTP server the browser tests serve their pages from.  A page answers each r, A threading HTTP server with room for a browser's burst of connections., A page that comes back to the user's own running turn, in a real browser on the, The real application, with the conversation's live view scripted for a running t, run(), ServedAttach (+100 more)
 
 ### Community 387 - "test_projects_files_tools.py"
-Cohesion: 0.16
-Nodes (11): bridge(), config(), personal_files(), list_my_files and read_my_file in a project conversation (PC7, PC11): the conver, A resource uploaded into the project owner's area (as the projects route does)., server_files(), _Settings, test_personal_mode_reads_the_personal_area() (+3 more)
+Cohesion: 0.05
+Nodes (39): open_standalone(), Prepare the schema, then open the database on a new loop thread., The bridge (SyncDatabase) to a fresh SQLite database whose loop runs in a thread, sync_db(), bridge(), bridge(), bridge(), The bridge over a fresh database at head, on SQLite and (marked) PostgreSQL. (+31 more)
 
 ### Community 389 - "launcher.sh"
-Cohesion: 0.08
-Nodes (26): Bk(), bt(), cW(), dk(), E(), EP(), fk(), fL() (+18 more)
+Cohesion: 0.05
+Nodes (61): Ae(), ap(), Bk(), bt(), cm(), dk(), Dm(), E() (+53 more)
 
 ### Community 390 - "env.py"
 Cohesion: 0.12
@@ -2401,11 +2441,11 @@ Nodes (15): Before starting, Gotchas, Live provider (only when Matthew names the
 
 ### Community 405 - "test_charts_web.py"
 Cohesion: 0.09
-Nodes (34): _as(), client(), _db(), _make(), _mock_settings_get(), The chart API (spark.web.endpoints.charts), on SQLite and PostgreSQL.  * ``/char, _Settings, shared() (+26 more)
+Nodes (35): _as(), client(), _db(), _make(), _mock_settings_get(), The chart API (spark.web.endpoints.charts), on SQLite and PostgreSQL.  * ``/char, _Settings, shared() (+27 more)
 
 ### Community 406 - "PDFDocumentProxy"
-Cohesion: 0.17
-Nodes (5): The knowledge graph build jobs revision: upgrade and downgrade on SQLite and Pos, _sqlite_exec(), _sqlite_tables(), TestPostgres, TestSqlite
+Cohesion: 0.14
+Nodes (13): ada(), _create_key(), _drop_factor_keeping_the_session(), _key_on(), _page(), _post(), The signed-in user's own screens in server mode: profile, password, TOTP and API, A signed-in user holding no authenticator, as after single sign-on (synthetic). (+5 more)
 
 ### Community 407 - "bootstrap_record.py"
 Cohesion: 0.12
@@ -2413,7 +2453,7 @@ Nodes (15): Best Practices, Common Pitfalls, Examples, Extract Entire Archive, E
 
 ### Community 408 - "worker.py"
 Cohesion: 0.10
-Nodes (23): ActionRegistry, Identity, Register every SPARK action on warden's registry (idempotent)., register_actions(), _bootstrap(), check_webauthn(), _confirm_stored(), _ensure_secret() (+15 more)
+Nodes (26): ActionRegistry, Identity, Register every SPARK action on warden's registry (idempotent)., register_actions(), _purge_on(), The purge over its own pool on ``settings``, closed again when it is done., _bootstrap(), check_webauthn() (+18 more)
 
 ### Community 409 - "test_sidecar_browser.py"
 Cohesion: 0.23
@@ -2432,8 +2472,8 @@ Cohesion: 0.17
 Nodes (10): SkillInvalid, _parse_skill_dir(), Skill discovery, validation, and jailed resource access.  Skills are folders con, Raised when authored skill input is invalid., Raised on resource jail, size, or type violations., conduit's refusal of a SKILL.md, in words (never the text it found)., Parse one skill folder into a record; invalid records carry an error., refusal_text() (+2 more)
 
 ### Community 413 - "Release images: the vulnerability gate, the central repository and signing"
-Cohesion: 0.12
-Nodes (25): _checked(), database_view(), _DatabaseView, KonfigLike, locked_keys(), _locked_value_problem(), public_base_url(), Start-up configuration through konfig, validated before SPARK serves anything. (+17 more)
+Cohesion: 0.11
+Nodes (26): _checked(), database_view(), _DatabaseView, KonfigLike, locked_keys(), _locked_value_problem(), public_base_url(), Start-up configuration through konfig, validated before SPARK serves anything. (+18 more)
 
 ### Community 414 - ".buildPaintImageXObject"
 Cohesion: 0.13
@@ -2468,16 +2508,16 @@ Cohesion: 0.18
 Nodes (13): clean_error(), Failure, _Outcome, What the page reported when it drew a stored diagram, until the model is told., The conversation's failures not yet told to the model, now marked as told., The latest outcome kept for a diagram: (drawn, error), or None., Forget every outcome (tests)., A diagram the page could not draw, for the model. (+5 more)
 
 ### Community 422 - "my_files.py"
-Cohesion: 0.12
-Nodes (14): audited(), _concrete(), _locked_keys_now(), _no_leak(), _no_locked_control(), _payload(), Locked keys on every settings page and API, server mode on PostgreSQL (MP13).  G, Every endpoint route in the settings area, or reading or writing settings anywhe (+6 more)
+Cohesion: 0.08
+Nodes (41): MemorySecrets, executor(), Create an AgentExecutor with mocked dependencies., secrets(), secrets(), store(), _assert_nothing_logged(), auth() (+33 more)
 
 ### Community 423 - "LinkServer"
-Cohesion: 0.15
-Nodes (12): Fixture, LinkServer, origin_for(), One answer of the stub link server., A local stand-in for a KVASIR document link host, on 127.0.0.1., Serve ``fixture`` at ``path``; returns the link (http://127.0.0.1:<port><path>)., The MCP origin of a server at the link server's address (http, its port)., _fetch() (+4 more)
+Cohesion: 0.13
+Nodes (15): Fixture, LinkServer, origin_for(), One answer of the stub link server., A local stand-in for a KVASIR document link host, on 127.0.0.1., Serve ``fixture`` at ``path``; returns the link (http://127.0.0.1:<port><path>)., The MCP origin of a server at the link server's address (http, its port)., _fetch() (+7 more)
 
 ### Community 424 - "build"
-Cohesion: 0.14
-Nodes (17): _people(), Everyone who can read a conversation, for the chat page (``conversation_members., test_a_conversation_in_a_project_lists_the_people_who_reach_it_through_it(), test_a_conversation_outside_any_project_lists_its_members(), test_a_project_member_who_leaves_is_no_longer_listed(), test_a_stranger_and_a_project_only_member_get_nothing(), test_direct_members_come_first_and_keep_their_higher_role(), build() (+9 more)
+Cohesion: 0.26
+Nodes (21): decide(), entry(), _main(), The vulnerability gate's evaluator (.github/actions/vulnerability-gate/evaluate., report(), test_a_critical_with_a_fix_fails(), test_a_critical_without_a_fix_is_reported_only(), test_a_high_is_reported_only() (+13 more)
 
 ### Community 425 - "test_show_document_tool.py"
 Cohesion: 0.08
@@ -2500,20 +2540,16 @@ Cohesion: 0.16
 Nodes (9): access_check(), AccessCheck, Who may change what: the administrator check, a stub until wave 3.  Endpoints as, The pre-warden stub: the signed-in operator is the administrator and the only us, Replace the administrator check (wave 3: warden permissions)., Restore the stub (tests)., reset(), set_access_check() (+1 more)
 
 ### Community 430 - "add_connection"
-Cohesion: 0.08
-Nodes (18): Metering, ModelRow, A model on a connection: enabled or not, and its credit tier., A connection's credit settings (M6 to M8). The defaults apply until one is saved, add_connection(), assign(), Credit allowances per connection: which applies, 80%, 100% and the monthly reset, The synchronous check a turn makes before it starts. (+10 more)
+Cohesion: 0.07
+Nodes (23): Assignment, A connection assigned to a role or to one user, with its monthly credit allowanc, The connection guards below the web: a server turn or action on a connection not, _runtime(), server_mode(), TestActionOwnerAssignment, TestResidencySurfaces, TestTurnAssignment (+15 more)
 
 ### Community 431 - "publish-central.sh"
-Cohesion: 0.15
-Nodes (11): _as(), _db(), _get(), _mock_settings_get(), The preview's routes (spark.web.endpoints.preview) on SQLite.  * ``/preview/api/, _save(), _Settings, shared() (+3 more)
+Cohesion: 0.17
+Nodes (10): _as(), _db(), _get(), _mock_settings_get(), The preview's routes (spark.web.endpoints.preview) on SQLite.  * ``/preview/api/, _save(), shared(), TestFrame (+2 more)
 
 ### Community 432 - "pt"
 Cohesion: 0.14
 Nodes (13): Basic Tree, Best Practices, Common Pitfalls, Directory Structure Only, Examples, Handling Large Directories, Include Hidden Files, Parameters (+5 more)
-
-### Community 433 - "test_charts_frontend.py"
-Cohesion: 0.12
-Nodes (10): node(), charts.js and diagrams.js under Node, and the chart pages' static guarantees.  *, test_artefact_kinds(), test_file_names_come_from_the_title(), test_mermaid_is_strict_with_html_labels_off(), test_saved_images_are_on_white_unless_matching_the_dark_theme(), test_the_chart_api_urls(), test_the_toolbar_actions() (+2 more)
 
 ### Community 434 - "verify-image.sh"
 Cohesion: 0.60
@@ -2532,8 +2568,8 @@ Cohesion: 0.17
 Nodes (4): escapeHtml(), renderMarkdown(), renderMarkdownInto(), redrawLive()
 
 ### Community 438 - "roles.py"
-Cohesion: 0.11
-Nodes (27): AsyncConnection, AsyncConnectionPool, Composed, Adapt numpy arrays to and from pgvector's ``vector`` type on a pool connection., The psycopg pool in server mode (shared with warden); None on SQLite., register_vector(), apply_grants(), ensure_login() (+19 more)
+Cohesion: 0.07
+Nodes (50): AsyncConnection, AsyncConnectionPool, administrator_present(), BootstrapError, completed(), _connect(), connect_reason(), _encryption_problem() (+42 more)
 
 ### Community 440 - "ct"
 Cohesion: 0.26
@@ -2548,8 +2584,8 @@ Cohesion: 0.15
 Nodes (12): Basic Usage - Current Time, Best Practices, Common Pitfalls, Custom Format for Documents, Examples, Format Options, Parameters, Purpose (+4 more)
 
 ### Community 443 - "test_conversation_sharing_turns.py"
-Cohesion: 0.21
-Nodes (15): Stands in for MemoryIndex: records whose memories each call touched., RecordingMemoryIndex, _conversation(), _manager(), _memory_call(), A turn in a shared conversation: the sender's throughout, and nothing personal i, recorders(), test_a_memory_call_in_a_shared_turn_is_refused() (+7 more)
+Cohesion: 0.13
+Nodes (19): Stands in for MemoryIndex: records whose memories each call touched., RecordingMemoryIndex, _conversation(), _Index, _manager(), _memory_call(), A turn in a shared conversation: the sender's throughout, and nothing personal i, Records the tools and system prompt of every call; can answer with a memory call (+11 more)
 
 ### Community 444 - "copy-image.sh"
 Cohesion: 0.70
@@ -2572,8 +2608,8 @@ Cohesion: 0.15
 Nodes (12): Best Practices, Common Pitfalls, Examples, Fetch a Web Page, Fetch with Content Limit, Handling Large Pages, Parameters, Purpose (+4 more)
 
 ### Community 449 - "Any"
-Cohesion: 0.13
-Nodes (5): MemorySecrets, _policy_events(), Result actions for flagged tool results as an administrator's instance policy (D, _rows(), TestResultPolicyOnAServer
+Cohesion: 0.18
+Nodes (12): DiscoveryResults, The latest discovery per connection, in this process., StubFactory, FailingStub, _overlay(), Model discovery through conduit and the models view (M5), on conduit's stub prov, results(), _runtime() (+4 more)
 
 ### Community 450 - "ColorPicker"
 Cohesion: 0.15
@@ -2584,16 +2620,16 @@ Cohesion: 0.22
 Nodes (5): _ask(), Pages, Pages of the sender's giving signs of presence every 20 ms, as a sending stream', TestTheRecord, Thread
 
 ### Community 453 - "BundleWriter"
-Cohesion: 0.19
-Nodes (7): configure_runtime(), _get_default_db_path(), Return the default SQLite database path inside the data directory., Validate the mode and database settings and set the process-wide mode.      With, Tests for core application bootstrap., _Settings, TestRuntimeConfiguration
+Cohesion: 0.14
+Nodes (17): configure(), _configured(), file_area(), file_limits(), file_store(), _InstanceLimits, _limit_settings(), Per-user file areas: storage, containment, limits and quotas.  :func:`configure` (+9 more)
 
 ### Community 454 - "deploy/__init__.py"
 Cohesion: 0.17
 Nodes (12): A real mail server, Compose Deployment, Files, First start, Hardening, Logs, pgvector, Replicas (+4 more)
 
 ### Community 455 - "test_preview_web.py"
-Cohesion: 0.20
-Nodes (9): _call(), _events(), _guid(), The usage view, its export and credit allowances in server mode: administrators, _signed_in(), TestAccess, TestAllowances, TestAudit (+1 more)
+Cohesion: 0.16
+Nodes (9): admin(), client(), _configure(), Server mode, through the real app: warden's mail and the test message through th, _rows(), _stored(), TestInvitations, TestSettingsPage (+1 more)
 
 ### Community 456 - "preview.js"
 Cohesion: 0.17
@@ -2608,16 +2644,16 @@ Cohesion: 0.27
 Nodes (7): code(), escape(), markdown(), render(), renderInto(), sanitize(), sanitizer()
 
 ### Community 459 - "test_skill_authoring_roles_server.py"
-Cohesion: 0.18
-Nodes (12): admin(), _browser(), _call(), _empty(), power(), Skill authoring is for administrators on a server: three signed-in users, one Po, TestAdministrator, TestLoadingStaysOpen (+4 more)
+Cohesion: 0.16
+Nodes (13): admin(), app_client(), _browser(), _call(), _empty(), power(), Skill authoring is for administrators on a server: three signed-in users, one Po, TestAdministrator (+5 more)
 
 ### Community 460 - "_client"
 Cohesion: 0.22
 Nodes (5): _app(), _client(), The request guard's exemption for requests authenticated by a bearer API key.  A, TestExempt, TestNotExempt
 
 ### Community 461 - "aw"
-Cohesion: 0.03
-Nodes (19): AsciiHexStream, assert(), convertBlackAndWhiteToRGBA(), convertToRGBA(), decodeAndClamp(), DecodeStream, DecryptStream, GlobalImageCache (+11 more)
+Cohesion: 0.20
+Nodes (18): _certificates(), _compose_prefix(), _key(), _lines(), main(), _oidc_config(), _pem_key(), _posix() (+10 more)
 
 ### Community 462 - "email_tool.py"
 Cohesion: 0.17
@@ -2636,8 +2672,8 @@ Cohesion: 0.17
 Nodes (11): Basic File Read, Best Practices, Common Pitfalls, Examples, Handling Large Files, Parameters, Purpose, Read First 50 Lines (+3 more)
 
 ### Community 467 - "Person"
-Cohesion: 0.19
-Nodes (7): ClientConnection, CdpError, Page, Uncaught exceptions the page reported (Runtime.exceptionThrown)., One tab: navigate, evaluate, screenshot, and the events seen so far., The value of ``expression`` (awaited when it is a promise)., Poll ``expression`` in the page until it is truthy.
+Cohesion: 0.07
+Nodes (40): ClientConnection, CdpError, Chromium, chromium_session(), click(), Page, A headless Chromium for the live suite, driven over the DevTools protocol.  The, Uncaught exceptions the page reported (Runtime.exceptionThrown). (+32 more)
 
 ### Community 468 - "Document preview and Markdown libraries"
 Cohesion: 0.15
@@ -2652,16 +2688,16 @@ Cohesion: 0.36
 Nodes (10): _duplicate_groups(), _merge_edges(), _merge_nodes(), _merge_states(), Unique natural keys on knowledge graph nodes and edges, skills and conversation, Every group of rows sharing ``key``, each group ordered by id (earliest first)., _relation_keys(), _rows() (+2 more)
 
 ### Community 471 - ".isEmpty"
-Cohesion: 0.18
-Nodes (19): Kind, csv_bytes(), docx_bytes(), markdown_bytes(), pdf_bytes(), png_bytes(), Test helpers for the document preview: a stub link server and synthetic document, svg_bytes() (+11 more)
+Cohesion: 0.16
+Nodes (21): Kind, csv_bytes(), docx_bytes(), markdown_bytes(), pdf_bytes(), png_bytes(), Test helpers for the document preview: a stub link server and synthetic document, svg_bytes() (+13 more)
 
 ### Community 472 - "document_creation.py"
 Cohesion: 0.22
 Nodes (12): ImageResolver, _create_excel(), _create_pdf(), _create_powerpoint(), _create_word(), execute(), get_tools(), _image_resolver() (+4 more)
 
 ### Community 473 - "StubClient"
-Cohesion: 0.12
-Nodes (11): open_page(), The Refresh tools control on the MCP servers page, in a real browser.  A headles, Served, _settings_get(), test_the_refresh_control_works_by_keyboard_and_shows_what_changed(), _manager(), Refreshing one MCP server's tools in the manager (no restart, no other server to, An MCP client whose tools are set by the test between calls. (+3 more)
+Cohesion: 0.09
+Nodes (15): open_page(), The Refresh tools control on the MCP servers page, in a real browser.  A headles, Served, _settings_get(), test_the_refresh_control_works_by_keyboard_and_shows_what_changed(), _manager(), Refreshing one MCP server's tools in the manager (no restart, no other server to, An MCP client whose tools are set by the test between calls. (+7 more)
 
 ### Community 474 - "Live Integration Coverage"
 Cohesion: 0.25
@@ -2688,8 +2724,8 @@ Cohesion: 0.24
 Nodes (5): amount(), creditsLabel(), groups(), optionsHtml(), renderList()
 
 ### Community 482 - "make_skill"
-Cohesion: 0.04
-Nodes (36): Discovers skills from the bundled and user directories., Each valid skill's folder, by name., Rescan both sources. Bundled wins name collisions; user duplicate is invalid., Inject a manager (server wiring and tests)., set_skills_manager(), SkillsManager, _clean(), manager() (+28 more)
+Cohesion: 0.05
+Nodes (30): Discovers skills from the bundled and user directories., Each valid skill's folder, by name., Rescan both sources. Bundled wins name collisions; user duplicate is invalid., Inject a manager (server wiring and tests)., set_skills_manager(), SkillsManager, _clean(), manager() (+22 more)
 
 ### Community 483 - "role_permissions"
 Cohesion: 0.18
@@ -2720,16 +2756,12 @@ Cohesion: 0.31
 Nodes (10): assigned_connections(), catalogue_provider(), downgrade(), _insert(), Catalogue overlay entries scoped to a connection: ``catalogue_overlays.connectio, The catalogue provider of a connection's settings, as conduit 0.1.0 derives it, The ids of the connections that offer ``entry`` before this revision, by id., _refuse_differing_declarations() (+2 more)
 
 ### Community 492 - "Projects"
-Cohesion: 0.14
-Nodes (14): Audit (server mode), Bundles, Context from the project's other conversations, Deleting, Moving conversations, Notices, Projects, Sharing (server mode) (+6 more)
+Cohesion: 0.06
+Nodes (31): User bundle export and import, Bundle format version 1, Buttons in Replies, Buttons in tables, For developers, Kinds of button, Tool classes, What a click does (+23 more)
 
 ### Community 493 - "TestClient"
-Cohesion: 0.15
-Nodes (7): CancellationToken, Cooperative cancellation token used by the agent executor and conversation manag, Thread-safe flag for cooperative cancellation.      Holders check `is_cancelled(, Tests for cooperative cancellation in AgentExecutor.execute()., TestCancellation, Tests for the CancellationToken primitive., TestCancellationToken
-
-### Community 494 - "xe"
-Cohesion: 0.14
-Nodes (8): _configure(), The instance_settings rows, values decoded (they are stored as JSON)., _rows(), _stored(), TestMailedLinks, TestSettings, TestTestMail, _user_link()
+Cohesion: 0.20
+Nodes (6): _managed(), The managed connection lock in the repositories and the store (MP14), on both en, _row(), TestFlag, TestLock, TestStore
 
 ### Community 495 - "c"
 Cohesion: 0.20
@@ -2744,8 +2776,8 @@ Cohesion: 0.31
 Nodes (7): contrast(), _luminance(), _palette(), The participant colours and the sharing pieces of the pages.  Each of the six pa, test_every_colour_reads_on_every_background(), test_six_colours_each_theme(), test_the_colours_differ_from_one_another()
 
 ### Community 498 - "test_project_siblings.py"
-Cohesion: 0.18
-Nodes (24): conversation_readers(), The project conversations a conversation draws context from (question 106).  A c, Everyone who can read ``conversation_id``: its owner, its members, and those who, The project conversations ``conversation_id`` draws context from, for a turn, sibling_conversations(), build(), ids(), Which of a project's other conversations a conversation draws context from (ques (+16 more)
+Cohesion: 0.17
+Nodes (25): conversation_readers(), The project conversations a conversation draws context from (question 106).  A c, Everyone who can read ``conversation_id``: its owner, its members, and those who, The project conversations ``conversation_id`` draws context from, for a turn, _readable_in_tree(), sibling_conversations(), build(), ids() (+17 more)
 
 ### Community 499 - "Stack"
 Cohesion: 0.20
@@ -2812,12 +2844,12 @@ Cohesion: 0.22
 Nodes (8): Buttons in a table, Coding documents, Making a table, References, Tables and buttons, Titles and captions, When to use which, Which tools a button may run
 
 ### Community 516 - "Outcome"
-Cohesion: 0.04
-Nodes (63): build(), _fields(), _mark(), _NoSecrets, The Amazon Bedrock connection ``spark bootstrap`` adds (server mode).  On AWS a, Add the Bedrock connection unless it exists or an administrator removed it., The connection holds no secret reference; validation never resolves one., The connection ``seed`` describes: task role credentials, enabled. (+55 more)
+Cohesion: 0.06
+Nodes (39): Connection, ConnectionInvalid, default_residency(), _plain(), Named model connections (M3, M4, M15).  A connection is one configured service:, The M4 service a connection's settings describe (None for any other kind, such a, The residency policy a new connection starts with (M15).      In-Region services, A stored residency policy (a mapping, or its JSON text). Raises ConnectionInvali (+31 more)
 
 ### Community 517 - "build_registry"
-Cohesion: 0.27
-Nodes (13): Change, _drop(), The stub's task definitions, with ``change(task_definition)`` applied to one rol, _refused_before_any_change(), _set(), task_definitions(), test_a_rerun_is_checked_too(), test_a_warning_until_a_date_still_to_come() (+5 more)
+Cohesion: 0.24
+Nodes (13): export_bundle(), ExportReport, _file_rows(), Exporting one personal-mode user's data as a bundle (A15).  :func:`export_bundle, The transport of each MCP server the rows refer to (``unknown`` when not configu, Write ``user_guid``'s bundle to ``out``; returns what was written and left out., ``values`` limited to user-scope, non-secret settings (A4)., _Redactor (+5 more)
 
 ### Community 519 - "test_table_buttons_turn.py"
 Cohesion: 0.22
@@ -2852,24 +2884,24 @@ Cohesion: 0.25
 Nodes (8): Accepting a finding, How this was checked, Release images: the vulnerability gate, the central repository and signing, Signing, The central push, The vulnerability gate, Verifying an image, When it is first used
 
 ### Community 527 - "sign_in_settings.js"
-Cohesion: 0.25
-Nodes (8): Documentation, Features, Links, Quick Start, Security and Maintenance, Setup, Spark Documentation, Technical Reference
+Cohesion: 0.11
+Nodes (14): _auto_approve_tools(), _get_tool_category_siblings(), _live_setting(), _neutralise_turn_context(), Conversation Manager — core orchestration layer for Spark., A server's current instance setting ``key`` (the administrator's, kept current b, Whether a tool's first use in a conversation runs without asking: the instance, The result of a call refused by a deny the user stored earlier (TD2). (+6 more)
 
 ### Community 528 - "settings.html (Settings, instance and preferences pages)"
 Cohesion: 0.43
 Nodes (6): amount(), banner(), refresh(), resetDate(), setConnection(), show()
 
 ### Community 529 - "test_daemon.py"
-Cohesion: 0.19
-Nodes (4): DaemonManager, Daemon lifecycle management — start, stop, status., Manages the Spark daemon process lifecycle., TestDaemonManager
+Cohesion: 0.06
+Nodes (20): Daemon application — long-running process for autonomous actions., Main daemon entry point., run_daemon(), DaemonManager, Daemon lifecycle management — start, stop, status., Start the daemon as a detached background process., Check if a process is still running., Manages the Spark daemon process lifecycle. (+12 more)
 
 ### Community 530 - "test_chat_text_size_browser.py"
 Cohesion: 0.25
 Nodes (7): Making the diagram, Mermaid diagrams, Mermaid rather than a chart, References, The diagram types, Titles and captions, What SPARK refuses
 
 ### Community 531 - "artefact_titles.py"
-Cohesion: 0.25
-Nodes (4): Tests for daemon and scheduler modules., Verify action system prompt includes key fields., Verify failure count logic., TestActionExecutor
+Cohesion: 0.12
+Nodes (16): Run a coroutine on the loop from another thread and wait for its result., ad(), aR(), ld(), lR(), mu(), nO(), pc() (+8 more)
 
 ### Community 534 - "AdvisoryLock"
 Cohesion: 0.25
@@ -2880,8 +2912,8 @@ Cohesion: 0.25
 Nodes (7): Common refusals and the fix, Data, Encodings, Fields, Limits, The chart definition, Tool parameters
 
 ### Community 536 - "test_artefact_origins_db.py"
-Cohesion: 0.26
-Nodes (13): _assert_refused(), _call(), _conversation(), _guid(), _install_manager(), The plain send route and credits: roles passed down, a refusal answered 429.  ``, A real conversation manager on the app's database whose model is a counting stub, _send() (+5 more)
+Cohesion: 0.15
+Nodes (15): warden's database handle over SPARK's own psycopg pool.  warden never opens a po, warden's handle on ``database``'s pool; PostgreSQL (server mode) only., warden_database(), _audit_count(), _event(), pg_db(), pg_settings(), warden over SPARK's psycopg pool, and audit writes that join SPARK's transaction (+7 more)
 
 ### Community 537 - "suggest_project"
 Cohesion: 0.25
@@ -2889,7 +2921,7 @@ Nodes (7): Encoding, Examples, Notes, One line per column, One line per value of
 
 ### Community 538 - "test_skills_endpoints.py"
 Cohesion: 0.11
-Nodes (11): Action executor — runs a single autonomous action with LLM and tools., The MCP servers this process offers actions, read as the web application reads t, An MCP manager made as the web application makes its own.          SPARK's resol, Connect this run's MCP servers on a loop of its own.          A server that does, Disconnect MCP servers and stop the event loop., Execute an action by ID, as this executor's user.          On a server a user wi, Whether this process serves many users (a process with no mode is personal)., Why this executor's user may not run actions now (server mode), or None (A5). (+3 more)
+Nodes (13): No permissions were given: personal mode offers everything, a server nothing., Start ``user_guid``'s own sign-in to per-user server ``name``.          The pers, Record the sign-in for a callback reaching another replica (no secret)., ``user_guid``'s token store for per-user server ``name``., _Unscoped, binding_of(), What the database keeps of a binding cookie's nonce: its SHA-256, in hex., The binding cookie of one person's sign-in to a per-user server.      Each sign- (+5 more)
 
 ### Community 539 - "tools/web.py"
 Cohesion: 0.14
@@ -2900,12 +2932,12 @@ Cohesion: 0.25
 Nodes (7): Best Practices, create_diagram, Examples, Parameters, Purpose, Related Tools, Return Value
 
 ### Community 541 - "TestClient"
-Cohesion: 0.18
-Nodes (3): The front end refreshes a server-mode session transparently (``static/js/csrf.js, results(), TestRefresh
+Cohesion: 0.26
+Nodes (15): _check_rules(), copies(), copy_image(), scripts/copy-image.sh against a stub ``crane`` that records its calls.  The stub, Run, test_a_copy_that_comes_back_with_another_digest_fails(), test_a_failed_copy_fails_and_hides_the_registry_address(), test_a_failed_source_read_fails_without_a_copy() (+7 more)
 
 ### Community 542 - "skill_transcript"
-Cohesion: 0.19
-Nodes (12): _blocks(), _loaded_name(), conduit transcripts read from SPARK's stored conversations.  SPARK keeps its own, A stored message's content as SPARK sends it: its JSON blocks when it holds, The skill a ``use_skill`` call loads (not a resource read), if it names a valid, A ``loaded`` marker for each successful ``use_skill`` call in ``rows`` (stored, The conversation's skill-use markers as a conduit transcript, numbered in order., skill_transcript() (+4 more)
+Cohesion: 0.14
+Nodes (15): _blocks(), _loaded_name(), conduit transcripts read from SPARK's stored conversations.  SPARK keeps its own, A stored message's content as SPARK sends it: its JSON blocks when it holds, The skill a ``use_skill`` call loads (not a resource read), if it names a valid, A ``loaded`` marker for each successful ``use_skill`` call in ``rows`` (stored, The conversation's skill-use markers as a conduit transcript, numbered in order., skill_transcript() (+7 more)
 
 ### Community 543 - "move_conversation_to_project"
 Cohesion: 0.43
@@ -2956,8 +2988,8 @@ Cohesion: 0.29
 Nodes (6): A ring, Encoding, Examples, Notes, Options, The `pie` chart
 
 ### Community 557 - "test_provider_guides.py"
-Cohesion: 0.17
-Nodes (16): all_external_urls(), external_loads(), Page, pages_and_scripts(), The browser tests never reach the internet.  The pages under test name a few lib, Serves a page made of the very URLs the base template loads, plus a probe., The ``(tag, url)`` of every external resource a template or script loads. A link, test_a_page_loads_with_bootstrap_when_every_other_host_is_blocked() (+8 more)
+Cohesion: 0.20
+Nodes (14): all_external_urls(), external_loads(), Page, pages_and_scripts(), The browser tests never reach the internet.  The pages under test name a few lib, Serves a page made of the very URLs the base template loads, plus a probe., The ``(tag, url)`` of every external resource a template or script loads. A link, test_a_page_loads_with_bootstrap_when_every_other_host_is_blocked() (+6 more)
 
 ### Community 558 - "Bundle"
 Cohesion: 0.29
@@ -2972,8 +3004,8 @@ Cohesion: 0.29
 Nodes (6): A flow, Encoding, Examples, Notes, Options, The `sankey` chart
 
 ### Community 561 - "_auth"
-Cohesion: 0.25
-Nodes (8): _entry(), _follow(), Server mode: the MCP servers follow ``mcp.servers`` live, on every replica (D37,, Secrets, Source, Target, TestFollower, TestServerConfigs
+Cohesion: 0.26
+Nodes (6): The two plan documents, as Secrets Manager would answer (never called for real)., _seed(), Source, _stored(), TestApplied, TestSeed
 
 ### Community 562 - "TestDaemonManager"
 Cohesion: 0.29
@@ -3004,24 +3036,24 @@ Cohesion: 0.21
 Nodes (10): pid_alive(), Process liveness checks that never signal the process they probe.  On POSIX, sig, True when a process with this id is running., _windows_pid_alive(), pid_alive must probe a process without signalling it (Windows: signal 0 is Ctrl+, os.kill(pid, 0) sends CTRL_C_EVENT to the console group on Windows., test_current_process_is_alive(), test_finished_process_is_not_alive() (+2 more)
 
 ### Community 569 - "The `line` chart"
-Cohesion: 0.24
-Nodes (16): accept_card(), _announce(), _audit(), _card(), dismiss_card(), _edits(), _error(), get_card() (+8 more)
+Cohesion: 0.15
+Nodes (7): _auth(), Skills disabled globally must not appear in the debate/panel wizard., TestCapabilities, TestDebateCreate, TestDebatePage, TestDebatePrompt, TestDebateVoices
 
 ### Community 570 - "Mermaid diagrams"
 Cohesion: 0.27
 Nodes (16): _boolean(), _button_ids(), coerce(), Coerced, _date(), _datetime(), _number(), _number_text() (+8 more)
 
 ### Community 571 - "CompactionSettings"
-Cohesion: 0.18
-Nodes (9): assert_nothing_identifying(), Shared set-up for the image script tests: invented registries, keys and the stub, Run ``bash command...`` with the registry stub (and the aws stub when ``aws``)., A registry with the release key and another key, and nothing published., Record a cosign v2 signature of ``repository@digest`` by ``key`` in ``model``., registry(), Run, shim() (+1 more)
+Cohesion: 0.12
+Nodes (7): The deployment lock (MP13): keys the deployment owns, listed in start-up configu, Bundles carry user preferences only; every key a deployment may lock is left out, _store(), TestBundles, TestHelpers, Konfig, The flat ``prefix.*`` keys as a nested dict, as konfig returns them.
 
 ### Community 572 - "Connection"
-Cohesion: 0.17
-Nodes (6): _anthropic(), _entries(), TestDelete, TestList, TestSecretsAreWriteOnly, TestValidation
+Cohesion: 0.15
+Nodes (9): _Context, Every process configures its runtime first, with its secrets (D13).  ``spark web, konfig's AppContext with a real settings file and an encrypted secrets store., A server configuration whose database.url is ``secret://database_url``., The worker's duties (database, tools) start in the body: the mode is set by then, secret_url_config(), TestMigrate, TestWeb (+1 more)
 
 ### Community 573 - "TestCredits"
 Cohesion: 0.07
-Nodes (41): assignments(), _connection(), connections_for(), _credential_name(), delete_assignment(), delete_connection(), delete_model(), delete_overlay() (+33 more)
+Nodes (47): assignments(), _connection(), connections_for(), _credential_name(), delete_assignment(), delete_connection(), delete_model(), delete_overlay() (+39 more)
 
 ### Community 574 - "test_worker_pruning.py"
 Cohesion: 0.29
@@ -3068,8 +3100,8 @@ Cohesion: 0.40
 Nodes (5): [0.2.0] - 2026-10-28, Added, Beta history, Changed, Fixed
 
 ### Community 588 - "TestAcrossReplicas"
-Cohesion: 0.24
-Nodes (11): _check_rules(), _first_index(), published(), The registries after publish-central and the test copy: both tags, one signature, Run, test_a_missing_test_copy_changes_nothing(), test_a_normal_deploy_runs_two_change_sets_with_the_migrate_task_between(), test_a_rerun_also_verifies_first() (+3 more)
+Cohesion: 0.18
+Nodes (16): AuditQuery, _actor(), audit_page(), _day(), _details(), _details_formatted(), _emails(), FilterError (+8 more)
 
 ### Community 589 - "Tables"
 Cohesion: 0.15
@@ -3084,12 +3116,12 @@ Cohesion: 0.33
 Nodes (5): echo(), env(), A local stub MCP server spoken to over stdio, for personal-mode tests.  Run as `, Return the text given., Return an environment variable's value (empty when unset).
 
 ### Community 592 - "load_config"
-Cohesion: 0.14
-Nodes (9): Kind, Voice settings registration, plus the merged bool-key regression., _Secrets, _Settings, TestBoolKeysRegression, TestIntKeys, TestVoiceSecret, load_config() (+1 more)
+Cohesion: 0.11
+Nodes (10): Voice settings registration, plus the merged bool-key regression., _Secrets, _Settings, TestBoolKeysRegression, TestIntKeys, TestVoiceSecret, load_config(), Voice synthesis orchestration: cache, cap, API, billing. (+2 more)
 
 ### Community 593 - "_start_personal"
-Cohesion: 0.18
-Nodes (11): [0.3.0rc10] - 2026-11-18, [0.3.0rc15] - 2026-11-19, [0.3.0rc6] - 2026-11-16, Added, Added, Added, Changed, Changed (+3 more)
+Cohesion: 0.40
+Nodes (5): [0.3.0rc6] - 2026-11-16, Added, Changed, Removed, Upgrade notes
 
 ### Community 594 - "Titles for documents"
 Cohesion: 0.27
@@ -3117,7 +3149,7 @@ Nodes (5): GET /settings, POST /settings/api/lock, POST /settings/api/save, POST
 
 ### Community 600 - "_set_nested"
 Cohesion: 0.03
-Nodes (122): _actor(), AdminPage, _appearance_section(), _audit_policy_changes(), browse_directory(), _build_sections(), _build_tool_categories(), _checked() (+114 more)
+Nodes (117): _actor(), AdminPage, _appearance_section(), _audit_policy_changes(), browse_directory(), _build_sections(), _build_tool_categories(), _checked() (+109 more)
 
 ### Community 601 - "Common syntax mistakes"
 Cohesion: 0.40
@@ -3133,11 +3165,11 @@ Nodes (3): live_echo(), A streamable-HTTP MCP server for the live end-to-end sta
 
 ### Community 605 - "TestRecording"
 Cohesion: 0.18
-Nodes (8): _get_data_path(), _log_startup_paths(), Migrate 0.2 secret names, validate the start-up configuration and set the mode., Log key file locations at startup., Return the platform-conventional data directory., validate_startup(), Open the Spark web UI. If already running, opens the existing URL., TestPlatformPaths
+Nodes (5): _audit(), _rows(), TestAccess, TestExport, TestFilters
 
 ### Community 606 - "appendMessage"
-Cohesion: 0.26
-Nodes (9): _close(), _eventually(), pg_settings(), Propagation between web replicas over PostgreSQL LISTEN/NOTIFY (A8).  Each repli, A change made while the listener is down is picked up by the reload on reconnect, Replica, replicas(), _terminate_listeners() (+1 more)
+Cohesion: 0.12
+Nodes (8): Build additional system prompt context for enabled tools (``model_id``: the turn, Assemble the system instructions: only what stays the same from turn to turn, The callbacks given to the manager (an action or a test without a stream)., The models offered on the connection of a conversation's model (none when the, The model of one of the user's conversations ("" when it cannot be read)., A service of its own for ``model_id`` (``connection/model``, or a bare model id, Whether the turn's user may spawn sub-agents: ``spark.agents`` on a server., Spawn a sub-agent to execute a task for ``user_guid``.
 
 ### Community 607 - "Jl"
 Cohesion: 0.40
@@ -3152,8 +3184,8 @@ Cohesion: 0.40
 Nodes (3): db(), Tests for conversation links database module., A migrated SPARK database (SQLite, and PostgreSQL when marked).
 
 ### Community 610 - "trigger.py"
-Cohesion: 0.10
-Nodes (20): Build the agent's system prompt with environment context., Assemble the autonomous action's system prompt., Build context from previous completed runs for cumulative mode.          Returns, Build system prompt context describing available tools and constraints., get_skills_manager(), Process-wide manager, constructed from the platform paths on first use., build_skills_block(), The Available Skills system-prompt block (progressive disclosure). (+12 more)
+Cohesion: 0.07
+Nodes (26): Build the agent's system prompt with environment context., This turn's skills (:class:`spark.skills.session.TurnSkills`): the skills the, Assemble the autonomous action's system prompt., Build context from previous completed runs for cumulative mode.          Returns, Build system prompt context describing available tools and constraints., get_write_tools(), get_skills_manager(), Process-wide manager, constructed from the platform paths on first use. (+18 more)
 
 ### Community 611 - ".__init__"
 Cohesion: 0.50
@@ -3164,8 +3196,8 @@ Cohesion: 0.50
 Nodes (4): [0.3.0a21] - 2026-11-05, Added, Changed, Fixed
 
 ### Community 613 - "Buttons in Replies"
-Cohesion: 0.29
-Nodes (7): Buttons in Replies, Buttons in tables, For developers, Kinds of button, Tool classes, What a click does, Who can click
+Cohesion: 0.19
+Nodes (10): _fields(), _load(), parse_client(), parse_rates(), The locations of a validation error's problems, never the input values., The shared rate document in ``text``. Raises :class:`DocumentInvalid`., A client's plan document in ``text``. Raises :class:`DocumentInvalid`., _rates() (+2 more)
 
 ### Community 614 - "Buttons"
 Cohesion: 0.50
@@ -3176,40 +3208,40 @@ Cohesion: 0.50
 Nodes (4): [0.3.0a5] - 2026-10-30, Added, Changed, Fixed
 
 ### Community 616 - "TestClient"
-Cohesion: 0.33
-Nodes (9): mismatches(), The conversation's type scale in a real browser (question 99: option B).  A head, Each element whose computed size is not the agreed one., Mutation: the old oversized headings and a larger body must be reported., read(), test_every_size_follows_the_root_size_at_200_percent(), test_the_agreed_type_scale_holds(), test_the_check_catches_a_changed_scale() (+1 more)
+Cohesion: 0.21
+Nodes (7): _config(), picker(), _refresh(), rows_of(), _store_rows(), TestModelsDialog, TestStoredChoices
 
 ### Community 617 - "test_kg_surfaces.py"
 Cohesion: 0.50
 Nodes (4): API Reference, GET /help, GET /help/api/search, Help
 
 ### Community 619 - "exporter.py"
-Cohesion: 0.16
-Nodes (14): blocked(), desktop(), Harness, listing(), phone(), The right-hand panel in a real browser (PC2 to PC5), on the real clock.  A headl, run(), test_an_item_opens_in_the_pane_and_marks_its_message() (+6 more)
+Cohesion: 0.23
+Nodes (12): Headers, Receive, Send, _browser_provenance(), Origin and CSRF checks for the web interface.  ``RequestGuardMiddleware`` refuse, Whether a request carries any of the provenance headers a browser sends., Constant-time comparison; a missing value on either side never matches., The whole request body, or None if it is larger than a form should be. (+4 more)
 
 ### Community 620 - "test_index.py"
 Cohesion: 0.24
 Nodes (11): admin_bundles.html (Import a user bundle), Bundle import form (POST /admin/bundles), admin_invitations.html (Invitations), Invite a user form (POST /admin/invitations), admin_usage.html (Usage and token budgets), Token budgets (per user and per role), admin_user.html (User detail), admin_users.html (Users) (+3 more)
 
 ### Community 621 - ".__init__"
-Cohesion: 0.26
-Nodes (16): _context(), _create(), execute(), get_tools(), _id(), _move(), The project tools: create, suggest and update projects, and move this conversati, The tool definitions. (+8 more)
+Cohesion: 0.08
+Nodes (35): IdentityConflict, link(), The mapping of SPARK user guids onto warden users (``user_identities``).  SPARK', The guid or the warden user is already mapped to someone else., The guid mapped to ``warden_user_id``, created on first use, in one transaction., The warden user ``user_guid`` is mapped to, or None., Bind an existing guid to a warden user; refuse if either is already mapped elsew, user_guid_for() (+27 more)
 
 ### Community 622 - "_create"
-Cohesion: 0.18
-Nodes (6): Start the daemon as a detached background process., Check if a process is still running., Start the daemon. Returns True on success., Stop the daemon gracefully. Returns True if stopped., Check if the daemon is currently running., Run the daemon in the foreground (for debugging).
+Cohesion: 0.33
+Nodes (14): The saved buttons in the repositories (TB6, TB8, TB10, TB12, TB13), on SQLite an, shared(), spec(), test_a_bulk_confirmation(), test_a_deleted_conversation_takes_everything(), test_a_kept_document(), test_a_reply_choice_locks_the_set(), test_a_set_is_kept_with_its_buttons() (+6 more)
 
 ### Community 623 - "Cell types and columns"
 Cohesion: 0.50
 Nodes (3): SQLite databases made by earlier SPARK releases, Test fixtures, User bundles
 
 ### Community 625 - "tools/registry.py"
-Cohesion: 0.03
-Nodes (81): Get available tools, excluding spawn_agent to prevent recursive spawning., Execute a tool, reusing the parent's tool infrastructure., configure(), _configured(), file_area(), file_limits(), file_store(), _limit_settings() (+73 more)
+Cohesion: 0.05
+Nodes (47): Execute a tool, reusing the parent's tool infrastructure., Whether a conversation the user may read has anyone besides its owner., List the models of the connection of the conversation's model (``model_id``)., Execute a single tool for ``user_guid`` holding ``permissions``, in a turn of, A user's permissions without the memory and knowledge categories (a server user', Built-in tool definitions this deployment offers, whatever the user's role (cach, Check if a tool name belongs to the built-in tools., Return tool definitions for agent spawning when agents are enabled. (+39 more)
 
 ### Community 626 - "TestSparkSkillSourceConformance"
-Cohesion: 0.19
-Nodes (14): base_type(), classify(), content_matches(), _image_matches(), _is_cfb(), _is_text(), _is_zip(), _kind_of_type() (+6 more)
+Cohesion: 0.13
+Nodes (19): base_type(), classify(), content_matches(), describe_type(), _image_matches(), _is_cfb(), _is_text(), _is_zip() (+11 more)
 
 ### Community 627 - "Ref"
 Cohesion: 0.12
@@ -3227,25 +3259,25 @@ Nodes (3): Process, Quality bar, Skill Creator
 Cohesion: 0.50
 Nodes (3): main(), Entry point for the Spark application.  * ``spark`` or ``spark web`` starts the, Launch the Spark application in a role, or run a subcommand.
 
-### Community 633 - "TestReport"
-Cohesion: 0.16
-Nodes (6): args, Run ``fn(database, *args, **kwargs)`` on the database loop and return its result, Run a coroutine on the database loop and wait for it (closing it if refused)., kwargs, P, Params
+### Community 632 - "test_database.py"
+Cohesion: 0.17
+Nodes (4): Start-up configuration through konfig, validated with clear messages., Store, TestDatabaseView, TestPersonal
 
 ### Community 634 - "sign_in.py"
-Cohesion: 0.17
-Nodes (11): AsyncClient, conduit_name(), The name conduit knows server ``name`` by: lower-case words joined by ``_``., Ask the authorisation server to revoke ``tokens`` (RFC 7009), best effort., _endpoint(), issuer_of(), _metadata_urls(), Revoking a person's OAuth tokens at the authorisation server (RFC 7009), best ef (+3 more)
+Cohesion: 0.33
+Nodes (8): AsyncClient, _endpoint(), issuer_of(), _metadata_urls(), Revoking a person's OAuth tokens at the authorisation server (RFC 7009), best ef, The issuer conduit bound into ``tokens`` (``None`` when it named none)., Ask the issuer of ``tokens`` to revoke them; True when it said it did., revoke_tokens()
 
 ### Community 635 - "action_buttons.py"
 Cohesion: 0.50
 Nodes (3): execute(), Memory tools — store, query, update, and delete persistent memories., Execute a memory tool.
 
 ### Community 636 - ".__exit__"
-Cohesion: 0.08
-Nodes (20): BundleWriter, columns_for(), data_member(), decode_value(), encode_value(), _now(), The user bundle format, version 2: layout, the table allow-list and the writer., The columns a bundle of format ``version`` may carry for ``table`` (none for a (+12 more)
+Cohesion: 0.09
+Nodes (19): BundleWriter, columns_for(), data_member(), decode_value(), encode_value(), _now(), The user bundle format, version 2: layout, the table allow-list and the writer., The columns a bundle of format ``version`` may carry for ``table`` (none for a (+11 more)
 
 ### Community 638 - "blockquote"
-Cohesion: 0.36
-Nodes (3): _default_settings(), Sensible defaults so Spark can boot with an empty config., TestDefaultSettings
+Cohesion: 0.18
+Nodes (13): add_message(), apply_compaction(), delete_message(), get_messages(), mark_messages_as_rolled_up(), Message storage operations., Delete a message of a conversation the user owns and adjust its token count, in, Replace rolled-up messages with a marker, in one transaction. Returns the new to (+5 more)
 
 ### Community 639 - "every_conversation_owned"
 Cohesion: 0.67
@@ -3264,20 +3296,20 @@ Cohesion: 0.67
 Nodes (3): [0.3.0a15] - 2026-11-04, Added, Changed
 
 ### Community 643 - "test_the_conftest_marks_every_live_test_but_the_offline_checks"
-Cohesion: 0.08
-Nodes (37): create_memory(), delete_all_memories(), delete_memory(), export_memories(), _get_memory_index(), import_memories(), list_memories(), memories_page() (+29 more)
+Cohesion: 0.31
+Nodes (8): _disposition(), _error(), _iterate(), preview_file(), preview_frame(), The document preview's routes: a conversation's files for its members, and the f, A file of the conversation, for a member to preview (or download)., The sandboxed renderer page; it has no data of its own.
 
 ### Community 644 - "TestClient"
-Cohesion: 0.67
-Nodes (3): [0.3.0a6] - 2026-10-30, Added, Changed
+Cohesion: 0.33
+Nodes (6): [0.3.0a6] - 2026-10-30, [0.3.0a9] - 2026-11-02, Added, Added, Changed, Changed
 
 ### Community 645 - "MemorySecrets"
 Cohesion: 0.13
 Nodes (15): pattern, title, type, TopUp, amount, reference, maxLength, minLength (+7 more)
 
 ### Community 646 - "refresher"
-Cohesion: 0.67
-Nodes (3): [0.3.0a9] - 2026-11-02, Added, Changed
+Cohesion: 0.19
+Nodes (7): Dialect, _outcome(), The command blocklist applies to every command in a chain, in every shell dialec, test_cmd_chains(), test_host_dialect(), test_posix_chains(), test_powershell_chains()
 
 ### Community 647 - "Where the rows come from"
 Cohesion: 0.13
@@ -3296,12 +3328,12 @@ Cohesion: 0.67
 Nodes (3): [0.3.0rc12] - 2026-11-19, Added, Fixed
 
 ### Community 651 - "Limits"
-Cohesion: 0.29
-Nodes (7): [0.3.0rc14] - 2026-11-19, [0.3.0rc19] - 2026-11-19, [0.3.0rc8] - 2026-11-18, Changed, Changed, Changed, Fixed
+Cohesion: 0.67
+Nodes (3): [0.3.0rc14] - 2026-11-19, Changed, Fixed
 
 ### Community 652 - ".__call__"
-Cohesion: 0.67
-Nodes (3): [0.3.0rc16] - 2026-11-19, Added, Changed
+Cohesion: 0.20
+Nodes (13): _engine(), Voice endpoints: config, voice list, synthesis proxy, and usage.  Synthesis is p, Characters billed this month, against the configured cap., The app's voice engine, built on first use. Tests may pre-set it., What the frontend needs to pick an engine. Never includes the key., Premade voices for the pickers. Empty when ElevenLabs is off., Synthesise one utterance, or explain why the browser should do it., Test the ElevenLabs connection by synthesising a short phrase. (+5 more)
 
 ### Community 653 - ".__call__"
 Cohesion: 0.22
@@ -3332,24 +3364,24 @@ Cohesion: 0.67
 Nodes (3): [0.3.0rc40] - 2026-11-22, Added, Fixed
 
 ### Community 660 - "Community 660"
-Cohesion: 0.33
-Nodes (6): [0.3.0rc44] - 2026-11-23, [0.3.0rc49] - 2026-11-24, Added, Changed, Changed, Fixed
+Cohesion: 0.67
+Nodes (3): [0.3.0rc44] - 2026-11-23, Changed, Fixed
 
 ### Community 661 - "Community 661"
 Cohesion: 0.14
 Nodes (15): properties, $ref, items, title, type, items, minItems, title (+7 more)
 
 ### Community 662 - "Community 662"
-Cohesion: 0.17
+Cohesion: 0.19
 Nodes (7): good(), The table definition (spark.tables.schema and spark.tables.validate), with no da, refused(), test_refusal_names_are_plain_text(), test_refusals(), TestGood, TestSchema
 
 ### Community 663 - "Community 663"
-Cohesion: 0.67
-Nodes (3): [0.3.0rc50] - 2026-11-24, Added, Changed
+Cohesion: 0.33
+Nodes (6): [0.3.0rc50] - 2026-11-24, [0.3.0rc54] - 2026-11-25, Added, Added, Changed, Changed
 
 ### Community 664 - "Community 664"
-Cohesion: 0.67
-Nodes (3): [0.3.0rc54] - 2026-11-25, Added, Changed
+Cohesion: 0.23
+Nodes (12): compare(), compare_vectors(), kept(), norm(), Test-only: compare a personal user's rows with what an import made of them, row, Each imported memory and context element has its source vector in pgvector., One representation per value: timestamps as naive UTC text (SQLite keeps them as, Assert every kept row arrived unchanged (apart from intended changes); count per (+4 more)
 
 ### Community 665 - "Community 665"
 Cohesion: 0.67
@@ -3384,52 +3416,52 @@ Cohesion: 0.40
 Nodes (5): [0.3.0a1] - 2026-10-29, Added, Changed, Fixed, Removed
 
 ### Community 690 - "Community 690"
-Cohesion: 0.20
-Nodes (7): conversation(), HashEmbedding, memory_index(), MemoryIndex and ConversationVectorIndex over the VectorStore and EmbeddingModel, Deterministic unit vectors from a text hash; the same text always gives the same, test_the_stand_in_is_an_embedding_model(), TestConversationVectorIndexOverTheStore
+Cohesion: 0.12
+Nodes (11): EmbeddingModel, Turns texts into fixed-width vectors., The model's name, for messages and logs., The width of every vector this model produces., conversation(), HashEmbedding, memory_index(), MemoryIndex and ConversationVectorIndex over the VectorStore and EmbeddingModel (+3 more)
 
 ### Community 691 - "Community 691"
-Cohesion: 0.14
-Nodes (3): The sign-in mode of an MCP server in the ``mcp.servers`` setting.  Guards under, TestReading, TestValidation
+Cohesion: 0.20
+Nodes (3): The sign-in mode of an MCP server in the ``mcp.servers`` setting.  Guards under, server_mode(), TestValidation
 
 ### Community 692 - "Community 692"
-Cohesion: 0.38
-Nodes (6): main(), The image tags a GHCR push may use, for the container workflow.  Rules (0.3.0 ru, The version or ref may not be pushed., The tags for ``image`` at ``version`` pushed from ``ref``., TagRefused, tags()
+Cohesion: 0.14
+Nodes (7): manager(), Tests for the skills tools and their registry integration., TestAllowlist, TestDefinitions, TestReadResource, TestRegistry, TestUseSkill
 
 ### Community 693 - "Community 693"
 Cohesion: 0.33
 Nodes (3): _client(), The provider setup guides and help text point at connections, not 0.2 providers, test_an_unknown_guide_redirects_to_the_connections_screen()
 
 ### Community 694 - "Community 694"
-Cohesion: 0.23
-Nodes (11): _permission(), An opt-in browser notification for a permission prompt that arrives on a hidden, The real chat page with the probe injected, and a signal the probe waits for., Grant or deny notifications for ``origin`` through the browser's own DevTools, run_page(), Served, test_a_browser_without_notifications_is_told_so(), test_a_denied_permission_is_said_plainly_and_nothing_else_changes() (+3 more)
+Cohesion: 0.34
+Nodes (7): _answer(), _conversation(), _manager(), A plain conversation: no memory or retrieval (no embedding model needed)., Stub connections named after their scripts, each assigned to the staff role., _runtime(), _usage()
 
 ### Community 696 - "Community 696"
-Cohesion: 0.40
-Nodes (5): [0.3.0a4] - 2026-10-30, [0.3.0a7] - 2026-10-30, Added, Added, Changed
+Cohesion: 0.67
+Nodes (3): [0.3.0a7] - 2026-10-30, Added, Changed
 
 ### Community 697 - "Community 697"
-Cohesion: 0.11
-Nodes (20): [0.3.0rc100] - 2026-12-02, [0.3.0rc103] - 2026-12-03, [0.3.0rc104] - 2026-12-03, [0.3.0rc105] - 2026-12-03, [0.3.0rc109] - 2026-12-03, [0.3.0rc95] - 2026-12-01, [0.3.0rc97] - 2026-12-02, [0.3.0rc99] - 2026-12-02 (+12 more)
+Cohesion: 0.10
+Nodes (21): [0.3.0rc104] - 2026-12-03, [0.3.0rc105] - 2026-12-03, [0.3.0rc109] - 2026-12-03, [0.3.0rc112] - 2026-12-03, [0.3.0rc85] - 2026-12-01, [0.3.0rc92] - 2026-12-01, [0.3.0rc97] - 2026-12-02, [0.3.0rc99] - 2026-12-02 (+13 more)
 
 ### Community 698 - "Community 698"
 Cohesion: 0.15
-Nodes (6): server(), FakePostgresTLS, A verify-full URL with no sslrootcert (the AWS layout), unless ``query`` adds so, Wait until ``handshakes_ok`` (or another counter) reaches ``count``., Block until a handshake has succeeded or failed (True), or ``timeout`` passes (F, Answers SSLRequest with ``S`` and handshakes with ``authority``'s server certifi
+Nodes (5): ClientLike, What the manager needs of a client (:class:`MCPClient`, or a test's fake)., The OAuth token store of server ``name`` (``None`` without a secrets store)., A client for ``config`` made as the manager makes its own (not registered)., All registered MCP clients (unfiltered: for administration, never for a user).
 
 ### Community 700 - "Community 700"
 Cohesion: 0.15
 Nodes (12): A call with no price, A client document, A worked example, Managed plan rates, Reading and validation, Settings, The cost of a call, The inverse: a plan amount's AWS cost (+4 more)
 
 ### Community 701 - "Community 701"
-Cohesion: 0.23
-Nodes (11): EllipticCurvePrivateKey, TempPathFactory, stranger(), trusted(), Authority, make_authority(), _name(), Test-only helpers: a PostgreSQL stand-in that speaks only the TLS opening.  ``Fa (+3 more)
+Cohesion: 0.26
+Nodes (11): apply_default_metering(), default_metering(), Defaults, _median(), _metering_saved(), Cognisn's default credit metering for the managed connection, from the rates (MP, Set the managed connection's default metering once (see the module)., The metering bootstrap sets: weights, multipliers and each curated model's tier. (+3 more)
 
 ### Community 702 - "Community 702"
 Cohesion: 0.15
 Nodes (13): items, type, $ref, items, title, type, ^[0-9]{4}-(0[1-9]|1[0-2])$, items (+5 more)
 
 ### Community 703 - "Community 703"
-Cohesion: 0.21
-Nodes (5): A settings source holding the disabled list., What a turn's model is offered, and what loading a switched-off skill answers., Source, TestResolveEnabled, _turn()
+Cohesion: 0.30
+Nodes (11): BytesIO, _import(), _members(), User bundles, format version 2 (PC15): projects travel with a personal export an, _rebuild(), test_a_project_below_the_fifth_level_is_skipped(), test_a_version_1_bundle_with_project_tables_is_refused(), test_a_version_1_conversation_with_a_project_is_refused() (+3 more)
 
 ### Community 704 - "Community 704"
 Cohesion: 0.24
@@ -3443,45 +3475,57 @@ Nodes (12): anyOf, default, title, anyOf, default, title, properties, title (+4 
 Cohesion: 0.20
 Nodes (7): memory_index(), _mock_embedder(), Tests for the memory and vector indexing layer., Create a mock EmbeddingModel that returns random vectors., TestEmbeddingModel, TestValidCategories, vector_index()
 
-### Community 708 - "Community 708"
-Cohesion: 0.24
-Nodes (4): _attach(), _exercise(), TestPersonal, TestServer
-
 ### Community 709 - "Community 709"
 Cohesion: 0.30
 Nodes (10): _pg(), _pg_tables(), Revision vector_store_1: pgvector tables in server mode, nothing on SQLite.  Upg, _sqlite(), _sqlite_tables(), test_postgres_downgrade_drops_the_tables_and_upgrade_restores_them(), test_postgres_upgrade_backfills_vectors_from_stored_embeddings(), test_postgres_upgrade_creates_the_extension_and_tables() (+2 more)
+
+### Community 710 - "Community 710"
+Cohesion: 0.29
+Nodes (9): Barrier, Keep every test inside ``tmp_path`` even when the guard under test is broken., sandbox(), _loop(), Two genuinely parallel workers claim build jobs on PostgreSQL: each job once (A1, _run(), _seed(), test_two_parallel_workers_claim_each_job_once() (+1 more)
 
 ### Community 711 - "Community 711"
 Cohesion: 0.18
 Nodes (11): $defs, NegotiatedOption, Overrides, additionalProperties, required, title, type, additionalProperties (+3 more)
 
 ### Community 712 - "Community 712"
-Cohesion: 0.18
-Nodes (6): A fake ``fetch`` for Node harnesses that drive the chat page's ``sse-client.js``, The chat page's "Thought process" line (``static/js/chat.js`` and ``sse-client.j, seen(), TestStyles, The chat page sends its message in a POST body and reads the event stream itself, seen()
+Cohesion: 0.29
+Nodes (4): A fake ``fetch`` for Node harnesses that drive the chat page's ``sse-client.js``, The chat page's "Thought process" line (``static/js/chat.js`` and ``sse-client.j, seen(), TestStyles
 
 ### Community 713 - "Community 713"
-Cohesion: 0.22
-Nodes (8): _categorical(), Channel, describe(), Limits, The SPARK chart definition: a closed vocabulary the model fills in (PC19).  The, The whole vocabulary as data: types with their encodings, fields and limits., How much one chart may hold. Past a limit the definition is refused with a     m, One encoding of a chart type: which column plays which part.
+Cohesion: 0.27
+Nodes (9): characters_this_month(), _month_start(), Voice synthesis usage ledger: characters billed, per user and conversation., Start of the current calendar month (UTC), as both engines compare it., Bill characters against a user (and optionally a conversation)., Characters billed to this user since the start of the calendar month., This month's total, plus a per-conversation breakdown., record() (+1 more)
 
 ### Community 714 - "Community 714"
-Cohesion: 0.24
-Nodes (10): eU(), fo(), go(), nU(), ou(), po(), ru(), kQ() (+2 more)
+Cohesion: 0.06
+Nodes (40): av(), ay(), bv(), ey(), fo(), go(), iV(), j() (+32 more)
 
 ### Community 715 - "Community 715"
-Cohesion: 0.22
-Nodes (4): Search memories by semantic similarity., Auto-retrieve relevant memories for a user message.          Returns a formatted, Update an existing memory., List all memories, optionally filtered by category.
+Cohesion: 0.33
+Nodes (6): Admin tables: one shared scrolling wrapper, and the audit trail's one-line rows., _render(), _row(), test_a_row_with_nested_details_has_a_view_button_and_formatted_json(), test_a_row_without_details_has_no_view_button(), test_details_containing_markup_are_escaped()
 
 ### Community 719 - "Community 719"
 Cohesion: 0.20
 Nodes (10): enum, title, type, Plan, additionalProperties, properties, required, title (+2 more)
 
-### Community 723 - "Community 723"
-Cohesion: 0.29
-Nodes (4): is_public_address(), Whether ``address`` is a public unicast address (not private, loopback,     link, Rules 3 and 4: one lookup, pinned; private addresses only where the server is., TestAddresses
+### Community 721 - "Community 721"
+Cohesion: 0.39
+Nodes (4): _chat(), Which message produced or attached a file (the artefacts panel scrolls to it), o, _say(), TestOrigins
+
+### Community 722 - "Community 722"
+Cohesion: 0.08
+Nodes (9): db(), The usage repository: per-call rows with their credits, monthly totals and the r, Each call is charged when recorded, at its connection's rates and its model's ti, A migrated SPARK database (SQLite, and PostgreSQL when marked)., TestCredits, TestRecording, TestReport, TestTotals (+1 more)
+
+### Community 726 - "Community 726"
+Cohesion: 0.32
+Nodes (7): describe(), main(), parse(), ``spark bootstrap [--resend-invitation]``: run the server's first-run steps and, What happened, one line per step., Run ``spark bootstrap``; return the exit code., Namespace
 
 ### Community 727 - "Community 727"
 Cohesion: 0.67
 Nodes (3): [0.3.0rc87] - 2026-12-01, Added, Fixed
+
+### Community 728 - "Community 728"
+Cohesion: 0.29
+Nodes (3): ManagerRunner, The conversation manager as the buttons' :class:`~spark.buttons.clicks.Runner`., Buttons' access to the tools through a :class:`ConversationManager`.
 
 ### Community 733 - "Community 733"
 Cohesion: 0.25
@@ -3491,9 +3535,21 @@ Nodes (7): additionalProperties, description, $id, required, $schema, title, typ
 Cohesion: 0.25
 Nodes (7): additionalProperties, description, $id, required, $schema, title, type
 
-### Community 782 - "Community 782"
+### Community 736 - "Community 736"
+Cohesion: 0.25
+Nodes (8): [0.3.0rc100] - 2026-12-02, [0.3.0rc103] - 2026-12-03, [0.3.0rc110] - 2026-12-03, Fixed, Fixed, Fixed, Tests, Tests
+
+### Community 740 - "Community 740"
 Cohesion: 0.29
-Nodes (4): EmbeddingModel, Turns texts into fixed-width vectors., The model's name, for messages and logs., The width of every vector this model produces.
+Nodes (3): TestDescriptions, _get_tool_documentation(), Read tool documentation from the resources/tool_docs directory.
+
+### Community 741 - "Community 741"
+Cohesion: 0.36
+Nodes (6): quiet_audit(), Bootstrap stores no instance setting the deployment has locked (wave 45, questio, _stored(), test_a_locked_mail_key_is_not_stored(), test_every_key_locked_stores_nothing(), test_unlocked_keys_are_stored_as_before()
+
+### Community 784 - "Community 784"
+Cohesion: 0.33
+Nodes (7): addToolCallsToPanel(), appendContentBlocks(), appendMessage(), appendPreviewCards(), appendToolInlineIndicator(), appendToolResults(), finaliseStreamingToolGroup()
 
 ### Community 785 - "Community 785"
 Cohesion: 0.33
@@ -3507,9 +3563,13 @@ Nodes (6): items, title, type, pattern, type, hidden
 Cohesion: 0.33
 Nodes (6): PriceEntry, additionalProperties, description, required, title, type
 
-### Community 788 - "Community 788"
+### Community 789 - "Community 789"
+Cohesion: 0.12
+Nodes (7): Tests for scripts/stamp_version.py., _read(), _repo(), TestCheckFollows, TestMain, TestRollChangelog, TestStamp
+
+### Community 790 - "Community 790"
 Cohesion: 0.33
-Nodes (3): Verify cron expression parsing logic., Verify schedule config JSON parsing., TestActionRunnerScheduling
+Nodes (4): The artefact_titles revision: on the chain, its back-fill, and its downgrade on, _sqlite_columns(), test_upgrade_backfills_and_downgrade_drops_on_postgresql(), test_upgrade_backfills_and_downgrade_drops_on_sqlite()
 
 ### Community 791 - "Community 791"
 Cohesion: 0.40
@@ -3523,17 +3583,21 @@ Nodes (5): maxLength, pattern, title, type, model
 Cohesion: 0.40
 Nodes (5): maxLength, minLength, title, type, name
 
+### Community 795 - "Community 795"
+Cohesion: 0.33
+Nodes (4): The bootstrap_record revision: on the chain, and its upgrade and downgrade on bo, _sqlite_tables(), test_upgrade_and_downgrade_on_postgresql(), test_upgrade_and_downgrade_on_sqlite()
+
 ### Community 796 - "Community 796"
 Cohesion: 0.50
 Nodes (4): [0.3.0rc4] - 2026-11-16, Added, Changed, Upgrade notes
 
 ### Community 797 - "Community 797"
-Cohesion: 0.50
-Nodes (3): Daemon application — long-running process for autonomous actions., Main daemon entry point., run_daemon()
+Cohesion: 0.33
+Nodes (4): The action_buttons revision: on the chain after ``project_cards``, the closed ki, _tables(), test_upgrade_and_downgrade_on_postgresql(), test_upgrade_and_downgrade_on_sqlite()
 
 ### Community 798 - "Community 798"
-Cohesion: 0.50
-Nodes (3): kind_for_source(), Artefact titles and kinds: what a file in a user's area is called, and what it i, The kind of a file recorded from ``source`` without one of its own.
+Cohesion: 0.33
+Nodes (4): The conversation_sharing revision: on the chain, the owner back-fill, the turn t, _tables(), test_upgrade_and_downgrade_on_postgresql(), test_upgrade_and_downgrade_on_sqlite()
 
 ### Community 800 - "Community 800"
 Cohesion: 0.50
@@ -3558,6 +3622,14 @@ Nodes (4): schema_version, const, title, type
 ### Community 805 - "Community 805"
 Cohesion: 0.50
 Nodes (4): usd_aud, pattern, title, type
+
+### Community 806 - "Community 806"
+Cohesion: 0.33
+Nodes (4): The managed_connection revision: after ``plan_rates``, the managed flag on conne, _shape(), test_upgrade_and_downgrade_on_postgresql(), test_upgrade_and_downgrade_on_sqlite()
+
+### Community 807 - "Community 807"
+Cohesion: 0.33
+Nodes (4): The mcp_user_tokens revision: on the chain after ``action_buttons``, one token r, _tables(), test_upgrade_and_downgrade_on_postgresql(), test_upgrade_and_downgrade_on_sqlite()
 
 ### Community 808 - "Community 808"
 Cohesion: 0.67
@@ -3587,25 +3659,73 @@ Nodes (3): [0.3.0rc5] - 2026-11-16, Changed, Upgrade notes
 Cohesion: 0.67
 Nodes (3): key_kind(), How a key is described: a passkey signs in on its own; a security key does not., WebAuthnCredential
 
+### Community 817 - "Community 817"
+Cohesion: 0.33
+Nodes (4): The message_reasoning revision: on the chain, and its upgrade and downgrade on b, _tables(), test_upgrade_and_downgrade_on_postgresql(), test_upgrade_and_downgrade_on_sqlite()
+
+### Community 818 - "Community 818"
+Cohesion: 0.33
+Nodes (4): The plan_rates revision: on the chain after ``mcp_user_tokens``, the four plan t, _tables(), test_upgrade_and_downgrade_on_postgresql(), test_upgrade_and_downgrade_on_sqlite()
+
+### Community 819 - "Community 819"
+Cohesion: 0.33
+Nodes (4): The project_cards revision: on the chain after ``projects``, the one suggestion, _tables(), test_upgrade_and_downgrade_on_postgresql(), test_upgrade_and_downgrade_on_sqlite()
+
+### Community 821 - "Community 821"
+Cohesion: 0.40
+Nodes (5): [0.3.0rc11] - 2026-11-19, [0.3.0rc16] - 2026-11-19, Added, Changed, Changed
+
+### Community 822 - "Community 822"
+Cohesion: 0.33
+Nodes (4): User GUID management — generates and persists a unique user identifier., Reset the cached GUID (used in testing)., reset_cache(), TestUserGUID
+
+### Community 823 - "Community 823"
+Cohesion: 0.40
+Nodes (5): _get_platform_description(), get_tools(), System command tool — execute shell commands with safety controls., Return an OS-aware description of the shell environment., Return the tool definition for the run_command tool.
+
+### Community 824 - "Community 824"
+Cohesion: 0.40
+Nodes (4): _get_embedder(), get_tools(), The query_knowledge_graph tool., Module-cached embedding model (shared with the builder).
+
+### Community 830 - "Community 830"
+Cohesion: 0.40
+Nodes (4): execute(), get_tools(), show_document: present a document in the preview pane beside the conversation (C, Show the document for the turn's sender; returns (text, is_error).      Raises :
+
+### Community 831 - "Community 831"
+Cohesion: 0.50
+Nodes (4): [0.3.0rc55] - 2026-11-25, [0.3.0rc60] - 2026-11-26, Added, Added
+
+### Community 845 - "Community 845"
+Cohesion: 0.67
+Nodes (3): [0.3.0rc10] - 2026-11-18, Added, Changed
+
+### Community 846 - "Community 846"
+Cohesion: 0.67
+Nodes (3): [0.3.0rc15] - 2026-11-19, Added, Changed
+
+### Community 847 - "Community 847"
+Cohesion: 0.67
+Nodes (3): [0.3.0rc49] - 2026-11-24, Added, Changed
+
 ## Knowledge Gaps
-- **1711 isolated node(s):** `launcher.sh script`, `additionalProperties`, `pattern`, `title`, `type` (+1706 more)
+- **1718 isolated node(s):** `launcher.sh script`, `additionalProperties`, `pattern`, `title`, `type` (+1713 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **139 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `_t` connect `credit_metering.py` to `_manager`, `XFAObject`, `handler`, `ContextCompactor`, `TestReport`, `MCPManager`, `SparkSkillSource`?**
-  _High betweenness centrality (0.172) - this node is a cross-community bridge._
-- **Why does `_()` connect `test_deploy_test_script.py` to `launcher.sh`, `mermaid.min.js`, `identity.py`, `test_connections_live_reasoning.py`, `TestClient`, `t`, `_Row`, `_auth`, `test_vulnerability_gate.py`, `Role`, `identity/web.py`, `T`, `endpoints/audit.py`, `peekChar`, `test_files_area.py`, `Community 714`, `test_identity_screens_admin.py`, `DaemonManager`, `FormatError`, `stack.py`, `sidecar.js`, `endpoints/connections.py`?**
-  _High betweenness centrality (0.146) - this node is a cross-community bridge._
-- **Why does `DateTime` connect `make_xlsx_lib` to `buttons/store.py`, `live_helpers.py`, `test_daemon_server_mode.py`, `test_the_conftest_marks_every_live_test_but_the_offline_checks`, `Outcome`, `source_ip`, `panel.js`, `handler`, `FakeModels`, `_Session`, `Hn`, `TestTags`, `test_buttons_server.py`, `stamp_version.py`, `test_scheduler_mcp_oauth.py`, `connections/service.py`, `MCPServerConfig`, `cards.py`, `executor.py`, `Database`, `test_sqlite_export_imported_into_postgresql_row_for_row`, `test_models_offered.py`, `TestCoerce`, `DatabaseSettings`, `test_chat_send_budget.py`, `meter`, `test_bundles_import.py`, `TestClient`, `add_connection`, `_get_embedded_tool_summary`, `test_shared_presence_browser.py`, `test_worker_actions.py`, `Mermaid diagrams`, `TestCredits`, `Community 701`, `connections.js`, `Executor`, `wait.py`, `csrf.js`, `node`, `post_form`, `metered`, `sd`, `generate_icons.py`, `projects.js`, `set_secret.py`, `SyncDatabase`, `_enqueue`, `Path`, `test_verify_image_script.py`, `mode.py`, `jobs.py`, `.attr`, `.__exit__`?**
-  _High betweenness centrality (0.100) - this node is a cross-community bridge._
-- **Are the 438 inferred relationships involving `DatabaseSettings` (e.g. with `BootstrapError` and `Outcome`) actually correct?**
-  _`DatabaseSettings` has 438 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `_t` connect `artefact_titles.py` to `_manager`, `XFAObject`, `handler`, `TestReport`, `MCPManager`, `SparkSkillSource`, `_request`?**
+  _High betweenness centrality (0.180) - this node is a cross-community bridge._
+- **Why does `_()` connect `test_deploy_test_script.py` to `launcher.sh`, `test_db_roles.py`, `mermaid.min.js`, `identity.py`, `test_connections_live_reasoning.py`, `TestClient`, `t`, `_Row`, `_auth`, `test_vulnerability_gate.py`, `Role`, `identity/web.py`, `T`, `peekChar`, `test_files_area.py`, `Community 714`, `test_chat_message_body.py`, `test_identity_screens_admin.py`, `.add`, `TestClient`, `share.js`, `DaemonManager`, `FormatError`, `sidecar.js`, `stack.py`, `endpoints/connections.py`, `command_policy.py`?**
+  _High betweenness centrality (0.163) - this node is a cross-community bridge._
+- **Why does `DateTime` connect `connections.js` to `DatabaseSettings`, `test_daemon_server_mode.py`, `source_ip`, `panel.js`, `handler`, `connections/service.py`, `_Session`, `Hn`, `meter`, `stamp_version.py`, `test_scheduler_mcp_oauth.py`, `sign_in_settings.js`, `test_sqlite_export_imported_into_postgresql_row_for_row`, `B`, `cards.py`, `database`, `Database`, `Community 664`, `test_models_offered.py`, `TestCoerce`, `server.py`, `test_chat_send_budget.py`, `build`, `TestClient`, `add_connection`, `_get_embedded_tool_summary`, `test_shared_presence_browser.py`, `test_worker_actions.py`, `roles.py`, `Mermaid diagrams`, `TestCredits`, `TestServerMode`, `Executor`, `builder.py`, `wait.py`, `Community 713`, `make_xlsx_lib`, `csrf.js`, `TestAcrossReplicas`, `aw`, `UsageSink`, `node`, `Community 722`, `post_form`, `sent`, `metered`, `sd`, `projects.js`, `SyncDatabase`, `_enqueue`, `_create`, `jobs.py`, `.attr`, `.add`, `test_prompt_caching_turns.py`, `test_tls_rds.py`, `.__exit__`, `blockquote`, `_request`?**
+  _High betweenness centrality (0.111) - this node is a cross-community bridge._
+- **Are the 457 inferred relationships involving `DatabaseSettings` (e.g. with `BootstrapError` and `Outcome`) actually correct?**
+  _`DatabaseSettings` has 457 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `The vulnerability gate: decide on a Trivy JSON report and the accepted findings.`, `One accepted finding from the ignore file.`, `One vulnerability in one package of the image.` to the rest of the system?**
-  _5652 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _5728 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `DatabaseSettings` be split into smaller, more focused modules?**
-  _Cohesion score 0.012969939879759518 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.012321749965388342 - nodes in this community are weakly interconnected._
 - **Should `TestClient` be split into smaller, more focused modules?**
-  _Cohesion score 0.05411823522059742 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08345577431677931 - nodes in this community are weakly interconnected._
