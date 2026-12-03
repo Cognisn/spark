@@ -462,6 +462,16 @@ _SPECS: tuple[SettingSpec, ...] = (
     _text("plans.client_secret_arn", "", _S),
     _text("plans.client_id", "", _S),
     # end feat/0.3.0-plan-rates
+    # begin feat/0.3.0-plan-alerts-requests: plan alerts (MP10) are administrator settings;
+    # the address plan requests go to (MP11) is start-up configuration, locked on hosted
+    # instances like the other plans.* keys.
+    _toggle("plans.alerts.50.enabled", _I, False),
+    _toggle("plans.alerts.75.enabled", _I, True),
+    _toggle("plans.alerts.90.enabled", _I, True),
+    _toggle("plans.alerts.100.enabled", _I, True),
+    _text("plans.alerts.recipients", "all_admins", _I),
+    _text("plans.requests.to_address", "", _S),
+    # end feat/0.3.0-plan-alerts-requests
 )
 
 _REGISTRY: dict[str, SettingSpec] = {s.key: s for s in _SPECS}

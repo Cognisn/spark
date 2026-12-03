@@ -32,6 +32,7 @@ from spark.web.endpoints.navigation import router as navigation_router
 from spark.web.endpoints.panel import router as panel_router
 from spark.web.endpoints.password_feedback import router as password_feedback_router
 from spark.web.endpoints.password_policies import router as password_policies_router
+from spark.web.endpoints.plans import router as plans_router
 from spark.web.endpoints.preview import router as preview_router
 from spark.web.endpoints.project_cards import router as project_cards_router
 from spark.web.endpoints.projects import router as projects_router
@@ -92,5 +93,6 @@ def register_routes(app: FastAPI) -> None:
     app.include_router(provider_guides_router)
     app.include_router(usage_router)
     app.include_router(connections_router)
+    app.include_router(plans_router)
     app.include_router(bundles_router)
     app.include_router(projects_router)

@@ -225,7 +225,8 @@
             : null;
         dialog('Plan for ' + item.name, h('div', {}, state,
             h('div', { class: 'app-table-responsive' },
-                h('table', { class: 'app-table conn-table' }, h('tbody', {}, rows)))));
+                h('table', { class: 'app-table conn-table' }, h('tbody', {}, rows))),
+            window.SparkPlanRequests ? window.SparkPlanRequests.mount(item) : null));
     }
 
     async function toggle(item) {

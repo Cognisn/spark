@@ -574,12 +574,14 @@ def _serve(runtime: RuntimeSettings) -> None:
         if settings is not None:
             from spark.identity import pruning
             from spark.knowledge import build_jobs
+            from spark.plans import alerts as plan_alerts
             from spark.plans import polling as plan_polling
 
             purge_database = audit_purge_database(settings, getattr(app, "secrets", None))
             pruning.register(settings, purge_database=purge_database)
             build_jobs.register(settings)
             plan_polling.register(settings)
+            plan_alerts.register(secrets=getattr(app, "secrets", None))
             await _wait_for_bootstrap(runtime, app)
         services, periodic = default_duties()
         worker = Worker(
