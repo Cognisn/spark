@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Plan alert settings.** The Plan dialog on the Connections page has an Alerts section for the managed Bedrock connection, shown to administrators: a switch for each of 50, 75, 90 and 100%, and who is told (every administrator, or one active user chosen from a list), with the current values. A setting the deployment manages is shown read only with the reason. The section uses `GET` and `PUT /api/connections/{id}/plan/alerts`, which read and write the existing `plans.alerts.*` instance settings through the settings layer (its validation and audit), refuse a locked key (403), a non-administrator (403), a signed-out caller (401) and any connection that is not the managed one (404), and refuse a recipient who is not an active user (400). No new setting or migration.
+
+### Tests
+
+- **Plan alert settings.** Values round-trip, a recipient who is not an active user is refused, a locked key is refused and shown read only, each refusal, a threshold switched off staying silent and the named recipient alone receiving the next alert, on SQLite and PostgreSQL.
+
 ## [0.3.0rc114] - 2026-12-03
 
 ### Documentation
