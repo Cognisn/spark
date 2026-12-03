@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Tests
+
+- **Managed plans verification.** A live suite (`tests/live/test_managed_plans_live.py`, integration-marked) builds a managed instance inside the live stack (`tests/live/compose.plans.yaml`: its own database, web and worker, with `bootstrap.bedrock.managed`, the `plans.*` settings and a deployment lock on the mail transport) and answers every AWS call it makes from a local stub (`tests/live/aws_stub.py`: Secrets Manager, Bedrock, STS and SES v2, reached through `AWS_ENDPOINT_URL`; nothing reaches AWS). It covers synthetic shared and client documents read by the worker alone, the deployment lock on every settings route for an administrator, the managed connection locked, calls priced to the cent against a hand-worked example, the alert settings set through their routes, a turn started at 99% finishing and the next refused, a top-up request emailed and applied in the document, a malformed document keeping the last good copy, the suspended message, and an unmanaged instance unchanged. The alerts at 50, 75, 90 and 100% once each and the worker clearing an applied request are strict expected failures: the worker's plan watch does not run in a deployed worker (recorded for a fix). The stub is checked with real botocore clients in the default suite. The month turning at midnight Sydney time with the new month's rates locked, alerts starting again each month and a switched-off alert staying silent are proved in process on SQLite and PostgreSQL with a set clock (`tests/test_managed_plans_month_turn.py`). `docs/live-integration-coverage.md` lists the new cases.
+
 ## [0.3.0rc115] - 2026-12-03
 
 ### Added
