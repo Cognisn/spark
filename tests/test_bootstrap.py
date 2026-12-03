@@ -294,6 +294,46 @@ class TestFirstRun:
 
 
 @postgres
+class TestSesRole:
+    async def test_the_first_invitation_goes_through_the_sending_role(self, server: Server) -> None:
+        from spark.mail import ses
+        from tests.test_mail_ses import ROLE_ARN, StubClients
+
+        clients = StubClients()
+        ses.use_clients(clients)
+        try:
+            clients.expect_assume()
+            clients.expect_send()
+            settings = _settings(
+                0,
+                mail__smtp=None,
+                mail__transport="ses_role",
+                mail__ses__role_arn=ROLE_ARN,
+                mail__ses__region="ap-southeast-2",
+                mail__ses__sender_address=SENDER,
+                mail__ses__instance_id="acme01",
+            )
+            outcome = await _run(server, settings)
+            assert outcome.invited
+            clients.done()
+            assert "mail.transport" in outcome.mail_seeded
+            assert (
+                _one(
+                    server.url,
+                    "SELECT value FROM spark.instance_settings WHERE key = %s",
+                    "mail.ses.instance_id",
+                )
+                == '"acme01"'
+            )
+            # A restart with no start-up mail values uses the stored sending role.
+            settings = _settings(0, mail=None)
+            again = await _run(server, settings)
+            assert again.already_complete and not again.invited
+        finally:
+            ses.reset()
+
+
+@postgres
 class TestRestart:
     async def test_a_restart_sends_nothing_and_changes_nothing(
         self, server: Server, smtp: FakeSmtp

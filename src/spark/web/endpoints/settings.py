@@ -124,8 +124,9 @@ def _writer(request: Request) -> SecretsWriter:
     return SecretsWriter(ctx.secrets, ctx.settings, server=_server())
 
 
-# Settings only a server has: warden's mail (personal mode has no warden).
-_SERVER_ONLY_PREFIX = "mail.smtp."
+# Settings only a server has: warden's mail (personal mode has no warden), through SMTP
+# or the Amazon SES sending role.
+_SERVER_ONLY_PREFIX = ("mail.smtp.", "mail.ses.", "mail.transport")
 
 
 def _offered_here(key: str) -> bool:
@@ -574,7 +575,7 @@ async def save_instance_settings(request: Request) -> JSONResponse:
     if isinstance(checked, JSONResponse):
         return checked
     plain, secrets = checked
-    if refused := await _mail_refusal(request, plain):
+    if refused := await _mail_refusal(request, plain, secrets):
         return refused
     actor = _actor(request)
     writer = _writer(request)
@@ -594,21 +595,29 @@ async def save_instance_settings(request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "saved": sorted([*plain, *secrets])})
 
 
-async def _mail_refusal(request: Request, plain: dict[str, Any]) -> JSONResponse | None:
-    """Refuse a ``mail.smtp`` combination warden's mail may not use, before anything is written.
+async def _mail_refusal(
+    request: Request, plain: dict[str, Any], secrets: dict[str, str]
+) -> JSONResponse | None:
+    """Refuse a mail combination warden's mail may not use, before anything is written.
 
-    The combination is the saved settings with this request's values over them.
+    The combination is ``mail.transport`` with the SMTP and SES settings, the saved
+    values with this request's over them; the SES role's external id is checked on
+    its own. No reason carries a value.
     """
-    if not any(key.startswith("mail.smtp.") for key in plain):
+    if not any(key.startswith(_SERVER_ONLY_PREFIX) for key in [*plain, *secrets]):
         return None
     from spark.identity import mail
+    from spark.mail import ses
 
+    if ses.EXTERNAL_ID in secrets:
+        if (reason := ses.external_id_problem(secrets[ses.EXTERNAL_ID])) is not None:
+            return _refused(f"invalid value for {ses.EXTERNAL_ID}: {reason}", [ses.EXTERNAL_ID])
     source = await instance_settings.server_settings(
         request.app, database(request), request.app.state.ctx.settings
     )
     merged = {
         key: plain[key] if key in plain else source.get(key)
-        for key in mail.MAIL_SMTP_KEYS
+        for key in (mail.TRANSPORT, *mail.MAIL_SMTP_KEYS, *ses.MAIL_SES_KEYS)
         if not registry.spec(key).secret
     }
     problem = mail.settings_problem(merged)
@@ -618,13 +627,19 @@ async def _mail_refusal(request: Request, plain: dict[str, Any]) -> JSONResponse
     return _refused(f"invalid value for {key}: {reason}", [key])
 
 
+#: The test message's answer while no mail transport is set up.
+MAIL_NOT_SET_UP = "mail is not set up: choose a transport and save its settings, then send a test"
+
+
 @router.post("/api/mail/test")
 async def send_test_mail(request: Request) -> JSONResponse:
     """Server mode, administrators only: mail a test message to the administrator's own address.
 
-    Uses the saved ``mail.smtp`` settings. A failure answers 502 with a fixed
-    reason that never carries the credential or the server's reply. Audited
-    either way (``spark.mail.test_sent``).
+    Uses the transport in force (``mail.transport``: SMTP or the Amazon SES
+    sending role) with its saved settings, locked ones included, and answers with
+    the transport's label (``via``). A failure answers 502 with a fixed reason
+    that never carries the credential, the role or the server's reply. Audited
+    either way (``spark.mail.test_sent``, resource ``mail.smtp`` or ``mail.ses``).
     """
     if not _server():
         return JSONResponse({"detail": "Not found"}, status_code=404)
@@ -632,32 +647,32 @@ async def send_test_mail(request: Request) -> JSONResponse:
         return _refused("only an administrator can send a test message", [], 403)
     from spark.identity import audit, mail
     from spark.identity.access import current_identity
+    from spark.instance_settings import accessor
+    from spark.mail import MailRefused, ses
 
     identity = current_identity(request)
     to = identity.email if identity is not None else ""
     if not to:
         return _refused("the signed-in account has no email address", [], 409)
+    resource = "mail.ses" if accessor.current().get(mail.TRANSPORT) == ses.SES_ROLE else "mail.smtp"
     try:
-        await mail.send_test_mail(request.app.state.ctx.secrets, to)
+        via = await mail.send_test_mail(request.app.state.ctx.secrets, to)
     except mail.MailNotConfigured:
-        return JSONResponse(
-            {"status": "error", "reason": "set and save mail.smtp.host before sending a test"},
-            status_code=409,
-        )
-    except mail.SmtpRefused as exc:
+        return JSONResponse({"status": "error", "reason": MAIL_NOT_SET_UP}, status_code=409)
+    except MailRefused as exc:
         await audit.emit_request(
             request,
             audit.MAIL_TEST_SENT,
             "failure",
             resource_type="setting",
-            resource_id="mail.smtp",
+            resource_id=resource,
             details={"reason": exc.reason},
         )
         return JSONResponse({"status": "error", "reason": exc.reason}, status_code=502)
     await audit.emit_request(
-        request, audit.MAIL_TEST_SENT, resource_type="setting", resource_id="mail.smtp"
+        request, audit.MAIL_TEST_SENT, resource_type="setting", resource_id=resource
     )
-    return JSONResponse({"status": "ok", "to": to})
+    return JSONResponse({"status": "ok", "to": to, "via": via})
 
 
 @router.post("/api/preferences")
@@ -1586,18 +1601,34 @@ def _secret(key: str, label: str, settings: _SettingsGetter) -> dict[str, Any]:
 
 
 def _mail_section(settings: _SettingsGetter) -> dict[str, Any]:
-    """Server mode: the SMTP server warden's invitation, reset and notice mails go through."""
+    """Server mode: how warden's invitation, reset and notice mails and SPARK's notices go out,
+    through an SMTP server or the Amazon SES sending role."""
     return {
         "id": "mail",
         "title": "Mail",
         "icon": "bi-envelope-at",
         "description": (
-            "The SMTP server for invitations, password reset links and two-step verification "
-            "notices. While the host is empty no mail is sent: administrators are shown "
-            "invitation and reset links instead, and a signed-out reset request sends nothing. "
+            "How invitations, password reset links, two-step verification notices and "
+            "sharing notices are sent: through an SMTP server, or through Amazon SES after "
+            "this instance assumes a sending role (no mail password is stored). With SMTP "
+            "and an empty host no mail is sent: administrators are shown invitation and "
+            "reset links instead, and a signed-out reset request sends nothing. "
             "Save, then send a test message to your own address."
         ),
         "groups": [
+            {
+                "id": "mail_transport",
+                "title": "Transport",
+                "fields": [
+                    {
+                        **_select(
+                            "mail.transport", "Send through", settings, ["smtp", "ses_role"], "smtp"
+                        ),
+                        "help": "smtp: the SMTP server below. ses_role: Amazon SES through "
+                        "the sending role below.",
+                    }
+                ],
+            },
             {
                 "id": "mail_smtp",
                 "title": "SMTP",
@@ -1632,7 +1663,39 @@ def _mail_section(settings: _SettingsGetter) -> dict[str, Any]:
                         "help": "Kept in the secrets store, never shown.",
                     },
                 ],
-            }
+            },
+            {
+                "id": "mail_ses",
+                "title": "Amazon SES sending role",
+                "fields": [
+                    {
+                        **_text("mail.ses.role_arn", "Sending role ARN", settings),
+                        "help": "The role this instance assumes to send, "
+                        "arn:aws:iam::<account>:role/<name>.",
+                    },
+                    {
+                        **_text("mail.ses.region", "Region", settings),
+                        "help": "Where the role is assumed and Amazon SES is called, "
+                        "such as ap-southeast-2.",
+                    },
+                    _text("mail.ses.sender_address", "Sender address", settings),
+                    _text("mail.ses.sender_name", "Sender name", settings),
+                    {
+                        **_text("mail.ses.configuration_set", "Configuration set", settings),
+                        "help": "Optional.",
+                    },
+                    {
+                        **_text("mail.ses.instance_id", "Instance name", settings),
+                        "help": "This instance's short name; its sessions with the role are "
+                        "named spark-<name>.",
+                    },
+                    {
+                        **_secret("mail.ses.external_id", "External id", settings),
+                        "help": "Optional, if the role requires one. Kept in the secrets "
+                        "store, never shown.",
+                    },
+                ],
+            },
         ],
     }
 

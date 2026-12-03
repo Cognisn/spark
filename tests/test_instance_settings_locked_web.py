@@ -44,9 +44,12 @@ MANAGED = "Managed by your provider"
 
 #: The deployment's lock in these tests: a whole page section (mail), a whole tool
 #: category (web search), part of a group (conversation limits, ElevenLabs) and
-#: part of a tool category (documents).
+#: part of a tool category (documents). The mail section's three groups are locked by
+#: one exact key and two group prefixes.
 LOCK = [
+    "mail.transport",
     "mail.smtp.*",
+    "mail.ses.*",
     "embedded_tools.web.*",
     "conversation.max_tool_iterations",
     "voice.elevenlabs.model_id",
@@ -65,7 +68,17 @@ DEPLOYMENT: dict[str, Any] = {
             "sender_name": "Provider Mail Locked",
             "username": "provider-user-locked",
             "password": "secret://mail_smtp_password",
-        }
+        },
+        "transport": "smtp",
+        "ses": {
+            "role_arn": "arn:aws:iam::111122223333:role/LockedSenderRole",
+            "region": "eu-west-3",
+            "sender_address": "ses-locked@example.com",
+            "sender_name": "Provider SES Locked",
+            "configuration_set": "locked-configuration-set",
+            "instance_id": "lockedinstance01",
+            "external_id": "secret://mail_ses_external_id",
+        },
     },
     "embedded_tools": {
         "web": {
@@ -81,6 +94,7 @@ DEPLOYMENT: dict[str, Any] = {
 }
 LOCKED_SECRETS = {
     "mail_smtp_password": "pw-locked-mail-dev-only",
+    "mail_ses_external_id": "external-locked-dev-only",
     "embedded_tools_web_brave_api_key": "brave-locked-dev-only",
     "embedded_tools_web_google_api_key": "google-locked-dev-only",
     "embedded_tools_web_bing_api_key": "bing-locked-dev-only",
@@ -91,6 +105,11 @@ LEAKS = [
     "spark-locked@example.com",
     "Provider Mail Locked",
     "provider-user-locked",
+    "LockedSenderRole",
+    "ses-locked@example.com",
+    "Provider SES Locked",
+    "locked-configuration-set",
+    "lockedinstance01",
     "search.locked.example.net",
     *LOCKED_SECRETS.values(),
     UNLOCKED_SECRET,
@@ -267,6 +286,7 @@ class TestTheLockUsedHere:
         keys, problems = locks.expand(LOCK)
         assert problems == []
         assert "mail.smtp.password" in keys
+        assert {"mail.transport", "mail.ses.role_arn", "mail.ses.external_id"} <= keys
         assert "embedded_tools.web.brave_api_key" in keys
         assert "voice.elevenlabs.api_key" not in keys
 
@@ -283,8 +303,29 @@ class TestPages:
     def test_a_wholly_locked_section_shows_only_the_notice(self, server: TestClient) -> None:
         text = server.get("/admin/mail").text
         assert MANAGED in text
-        assert 'id="btn-mail-test"' not in text
         assert 'data-key="mail.' not in text
+
+    def test_the_mail_test_stays_when_mail_is_wholly_locked(self, server: TestClient) -> None:
+        # Question 132 (e): a client's administrator checks the provider's mail works.
+        assert 'id="btn-mail-test"' in server.get("/admin/mail").text
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"mail.transport": "ses_role"},
+            {"mail.ses.region": "Sydney"},
+            {"mail.ses.external_id": "x"},
+        ],
+        ids=str,
+    )
+    def test_the_lock_refuses_before_the_mail_check(
+        self, server: TestClient, audited: list[dict[str, Any]], change: dict[str, str]
+    ) -> None:
+        resp = server.post("/settings/api/instance", json=change)
+        assert resp.status_code == 403
+        assert resp.json()["keys"] == list(change)
+        assert [e["resource_id"] for e in audited] == list(change)
+        assert _rows(server) == []
 
     def test_a_wholly_locked_tool_category_has_no_control(self, server: TestClient) -> None:
         text = server.get("/admin/tools").text

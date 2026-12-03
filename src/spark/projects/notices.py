@@ -2,7 +2,8 @@
 
 In SPARK, notices are rows of ``project_notices``
 (:func:`spark.database.projects.add_notice`), shown until seen. By mail, through the
-instance's ``mail.smtp`` sender, three notices go out:
+system mail's transport in force (:mod:`spark.mail`: SMTP or Amazon SES), three notices
+go out, as kinds ``project_shared``, ``project_transferred`` and ``project_deleted``:
 
 * ``shared``: a project was shared with the person (their role and scope);
 * ``transferred``: they were made the owner of a project (PC14);
@@ -15,13 +16,11 @@ anything said in them, and never raises: a notice that cannot be delivered is lo
 
 from __future__ import annotations
 
-import asyncio
 import logging
-from email.message import EmailMessage
-from email.utils import formataddr, formatdate, make_msgid
 from typing import Final
 
-from spark.identity.mail import SecretReader, SmtpSender, SmtpSettings, smtp_settings
+from spark import mail
+from spark.mail.ses import SecretReader
 
 __all__ = ["KINDS", "build_project_notice", "send_project_notice"]
 
@@ -35,8 +34,6 @@ def _clean(text: str, limit: int = 200) -> str:
 
 
 def build_project_notice(
-    smtp: SmtpSettings,
-    to: str,
     *,
     kind: str,
     actor: str,
@@ -44,8 +41,8 @@ def build_project_notice(
     detail: str = "",
     count: int = 0,
     link: str = "",
-) -> EmailMessage:
-    """The notice ``kind`` for ``to``: ``detail`` is the role and scope of a share."""
+) -> tuple[str, str]:
+    """The subject and text of the notice ``kind``: ``detail`` is the role and scope of a share."""
     if kind not in KINDS:
         raise ValueError(f"unknown notice: {kind}")
     who, name = _clean(actor), _clean(project)
@@ -65,14 +62,7 @@ def build_project_notice(
             f'{who} deleted the project "{name}" in Spark, and with it {count} {noun} you '
             "had started there."
         )
-    email = EmailMessage()
-    email["From"] = formataddr((smtp.sender_name, smtp.sender_address))
-    email["To"] = to
-    email["Subject"] = subject
-    email["Date"] = formatdate(usegmt=True)
-    email["Message-ID"] = make_msgid(domain=smtp.sender_address.rpartition("@")[2] or "localhost")
-    email.set_content(f"{lead}\n\n" + (f"Open Spark: {link}\n" if link else ""))
-    return email
+    return subject, f"{lead}\n\n" + (f"Open Spark: {link}\n" if link else "")
 
 
 async def send_project_notice(
@@ -86,23 +76,13 @@ async def send_project_notice(
     count: int = 0,
     link: str = "",
 ) -> bool:
-    """Mail a project notice when a mail sender is configured; returns whether it was sent."""
+    """Mail a project notice through the transport in force; returns whether it was sent."""
     try:
-        smtp = await asyncio.to_thread(smtp_settings, secrets)
-        if smtp is None:
-            return False
-        email = build_project_notice(
-            smtp,
-            to,
-            kind=kind,
-            actor=actor,
-            project=project,
-            detail=detail,
-            count=count,
-            link=link,
+        subject, text = build_project_notice(
+            kind=kind, actor=actor, project=project, detail=detail, count=count, link=link
         )
-        await SmtpSender(smtp).deliver(email, f"project {kind}")
+        message = mail.SystemMessage(kind=f"project_{kind}", to=(to,), subject=subject, text=text)
+        return await mail.send_quietly(message, secrets) > 0
     except Exception:  # noqa: BLE001 - a notice never undoes what was done
         logger.warning("A project %s notice was not delivered", kind)
         return False
-    return True

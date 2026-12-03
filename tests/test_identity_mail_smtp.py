@@ -471,3 +471,27 @@ class TestPersonalMode:
         assert resp.status_code == 400
         assert resp.json()["keys"] == ["mail.smtp.host"]
         assert (tmp_path / "config.yaml").read_text(encoding="utf-8") == before
+
+    def test_the_ses_role_settings_are_not_personal(self, personal: TestClient) -> None:
+        page = personal.get("/settings").text
+        assert 'data-key="mail.transport"' not in page
+        assert 'data-key="mail.ses.' not in page
+        status = personal.get("/settings/api/secrets").json()
+        assert "mail.ses.external_id" not in status
+
+    @pytest.mark.parametrize(
+        ("key", "value"),
+        [
+            ("mail.transport", "ses_role"),
+            ("mail.ses.region", "ap-southeast-2"),
+            ("mail.ses.external_id", "external-dev-only"),
+        ],
+    )
+    def test_ses_role_settings_are_refused_and_nothing_written(
+        self, personal: TestClient, tmp_path: Path, key: str, value: str
+    ) -> None:
+        before = (tmp_path / "config.yaml").read_text(encoding="utf-8")
+        resp = personal.post("/settings/api/save", json={"voice.engine": "browser", key: value})
+        assert resp.status_code == 400
+        assert resp.json()["keys"] == [key]
+        assert (tmp_path / "config.yaml").read_text(encoding="utf-8") == before

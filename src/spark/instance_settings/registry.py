@@ -433,6 +433,18 @@ _SPECS: tuple[SettingSpec, ...] = (
     _text("mail.smtp.sender_name"),
     _text("mail.smtp.username"),
     _secret("mail.smtp.password"),
+    # -- begin feat/0.3.0-mail-sending-role --
+    # The mail transport: smtp (mail.smtp above) or ses_role, Amazon SES after assuming
+    # the sending role (spark.mail.ses; the combination is checked by its settings_problem).
+    _pick("mail.transport", ("smtp", "ses_role"), "smtp"),
+    _text("mail.ses.role_arn"),
+    _text("mail.ses.region"),
+    _text("mail.ses.sender_address"),
+    _text("mail.ses.sender_name"),
+    _text("mail.ses.configuration_set"),
+    _text("mail.ses.instance_id"),
+    _secret("mail.ses.external_id"),
+    # -- end feat/0.3.0-mail-sending-role --
     # Per-user preferences (A4)
     _text("default_model.model_id", "", _U),
     _text("conversation.global_instructions", "", _U),

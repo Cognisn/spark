@@ -10,7 +10,7 @@ advisory lock, so two runs at once agree:
    privileges and verify them (:mod:`spark.db.roles`), when they are configured;
 3. create the instance identity, warden's signing key, the TOTP key and the CSRF
    key, by the code web start-up runs (:meth:`spark.identity.runtime.IdentityRuntime.start`);
-4. store the start-up ``mail.smtp`` values while the database holds none, audited;
+4. store the start-up mail values while the database holds no transport, audited;
 5. add the Amazon Bedrock connection that uses the task role, when
    ``bootstrap.bedrock.region`` is set: once, never over an administrator's change
    or deletion (:mod:`spark.bootstrap.connections`), audited;
@@ -46,7 +46,6 @@ from spark.bootstrap.settings import BootstrapSettings, BootstrapSettingsError, 
 from spark.connections.model import ConnectionInvalid
 from spark.db import roles
 from spark.db.engine import Database, Executor
-from spark.identity.mail import SmtpSender
 from spark.identity.permissions import ADMINISTRATOR
 from spark.instance_settings.startup import StartupConfigError
 from spark.mode import DatabaseSettings
@@ -209,7 +208,7 @@ async def _invite(identity: Any, found: BootstrapSettings) -> None:
     except MailError:
         raise BootstrapError(
             "the first administrator's invitation could not be sent; nothing was written. "
-            "Check the mail.smtp settings and run spark bootstrap again"
+            "Check the mail settings and run spark bootstrap again"
         ) from None
     except InvitationError:
         raise BootstrapError(
@@ -233,7 +232,7 @@ async def _resend(identity: Any, found: BootstrapSettings) -> None:
         await identity.invitations.resend(user.id, actor=ACTOR)
     except MailError:
         raise BootstrapError(
-            "the invitation could not be resent; check the mail.smtp settings"
+            "the invitation could not be resent; check the mail settings"
         ) from None
     logger.info("Resent the first administrator's invitation")
 
@@ -280,16 +279,14 @@ async def run(
         db = await Database.open(database, max_size=4)
         try:
             stored = await repository.load_instance(db)
-            stored_mail = {k: v for k, v in stored.items() if k.startswith("mail.smtp.")}
+            stored_mail = {k: v for k, v in stored.items() if k.startswith("mail.")}
             found = bootstrap_settings.collect(
                 settings, secrets, owner_url=url, stored_mail=stored_mail, environ=env
             )
             already = await completed(db)
             name = unquote(urlsplit(url).path.lstrip("/"))
             changes = await _logins(lock, found, name)
-            sender = SmtpSender(
-                bootstrap_settings.smtp_of(found.mail, secrets), context=smtp_context
-            )
+            sender = bootstrap_settings.sender_of(found.mail, secrets, context=smtp_context)
             identity = await IdentityRuntime.start(db, settings, secrets, mail_sender=sender)
             invited = resent = False
             bedrock = ""

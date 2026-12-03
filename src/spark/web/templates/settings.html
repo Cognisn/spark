@@ -501,14 +501,15 @@
                         </div>
                         {% endif %}
                         {% endfor %}
+                        {% endif %}
                         {% if section.id == 'mail' %}
+                        <!-- Stays when the mail settings are the deployment's: it checks the provider's mail works -->
                         <div class="d-flex align-items-center gap-2 mt-3">
                             <button class="btn btn-app-outline btn-sm" type="button" id="btn-mail-test" onclick="sendTestMail()">
                                 <i class="bi bi-send me-1"></i>Send test message
                             </button>
                             <span id="mail-test-result" style="font-size: 0.8125rem;"></span>
                         </div>
-                        {% endif %}
                         {% endif %}
                     </div>
                 </div>
@@ -1748,7 +1749,7 @@ async function sendTestMail() {
         const data = await resp.json();
         if (resp.ok) {
             result.style.color = 'var(--app-success)';
-            result.textContent = `Sent to ${data.to}.`;
+            result.textContent = data.via ? `Sent to ${data.to} through ${data.via}.` : `Sent to ${data.to}.`;
         } else {
             result.style.color = 'var(--app-danger)';
             result.textContent = data.reason || data.detail || 'The test message was not sent.';
