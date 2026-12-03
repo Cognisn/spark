@@ -524,7 +524,7 @@ text to any host that is not loopback, and a host without a sender address. Chan
 apply to the next message on every replica, without a restart.
 
 Press **Send test message** to send one to your own address, through the transport in
-force. If it fails, the page says why (for example, the server refused the username or
+force; the page says which one (SMTP or Amazon SES) and nothing of its settings. If it fails, the page says why (for example, the server refused the username or
 password) without echoing the credential or the server's reply. Each test is audited as
 `spark.mail.test_sent`.
 

@@ -28,6 +28,7 @@ from spark.identity.db import warden_database
 from spark.identity.permissions import ADMINISTRATOR
 from spark.mode import DatabaseSettings
 from spark.web.endpoints.lifecycle import RESET_REQUESTED
+from spark.web.endpoints.settings import MAIL_NOT_SET_UP as NOT_SET_UP
 from tests.fake_smtp import PASSWORD, USERNAME, FakeSmtp
 from tests.identity_screen_helpers import (  # noqa: F401 - fixtures
     adopt_session,
@@ -360,7 +361,7 @@ class TestTestMail:
         _configure(admin, smtp.port)
         resp = admin.post("/settings/api/mail/test", json={})
         assert resp.status_code == 200, resp.text
-        assert resp.json() == {"status": "ok", "to": ROOT}
+        assert resp.json() == {"status": "ok", "to": ROOT, "via": "SMTP"}
         [received] = smtp.received
         assert received.recipients == [ROOT]
         assert smtp.last()["Subject"] == "Spark test message"
@@ -390,7 +391,7 @@ class TestTestMail:
     def test_without_a_host_there_is_nothing_to_test(self, admin: TestClient) -> None:
         resp = admin.post("/settings/api/mail/test", json={})
         assert resp.status_code == 409
-        assert resp.json()["status"] == "error"
+        assert resp.json() == {"status": "error", "reason": NOT_SET_UP}
 
     def test_a_user_cannot_send_one(self, admin: TestClient, smtp: FakeSmtp) -> None:
         # Ada's factor is enrolled before mail is set up, so its notice is not mailed.
