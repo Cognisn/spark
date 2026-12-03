@@ -90,11 +90,34 @@ your provider; it is not something to change in Spark.
 
 ## Alerts
 
-> Stub: completed once the alerts work has merged.
+Spark emails an alert when the month's use, plan plus top-ups, passes **50, 75, 90 and
+100%**. By default 75, 90 and 100% are on and 50% is off. Each threshold is sent once per
+plan month, to every administrator or to one named user, and says which connection, how
+much has been used and is left, and when the plan resets. Nothing from any conversation is
+in it. If one check finds several thresholds crossed (a large call), only the highest
+enabled one is sent. If an alert cannot be sent (for example no mail is set up), Spark
+tries again after 15 minutes.
+
+The thresholds and the recipient are the instance settings `plans.alerts.50.enabled`,
+`.75`, `.90`, `.100` and `plans.alerts.recipients` (`all_admins`, or one user's guid).
 
 ## Asking for a top-up or a plan change
 
-> Stub: completed once the plan requests work has merged.
+In the Plan dialog, an administrator can choose an option your provider offers, either a
+**top-up** (this plan month) or a **plan change** (from next month), and send the request.
+The options come from your provider's plan documents, in your plan's currency; options your
+provider has hidden from you are not shown, and your current plan is not offered as a
+change.
+
+- Spark emails the request to your provider and shows it as pending, with a reference
+  (`SPK-` and eight characters). Your provider approves it outside Spark.
+- One request can be pending at a time, and at most three can be made in 24 hours. You
+  can cancel a pending request from the dialog.
+- When your provider's documents show the request applied, Spark clears it and emails the
+  person who asked (every administrator, if they have gone).
+- A request still pending after 30 days, or a top-up whose month has ended, expires.
+- If requests are not set up on your instance, or mail is not working, the dialog says so
+  or the request is refused, and nothing is recorded.
 
 ## What you cannot change
 

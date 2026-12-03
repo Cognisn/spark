@@ -57,7 +57,7 @@ Things to know:
   refuses to start, naming the key and never a value, when one has none.
 - `mail.ses.*` matches the seven `mail.ses` keys. A prefix that matches no setting stops
   start-up, so a typing mistake cannot lock nothing quietly.
-- Do not list the three `plans.*` keys. They are start-up settings, which the lock cannot
+- Do not list the `plans.*` keys (the three above and `plans.requests.to_address`). They are start-up settings, which the lock cannot
   name (listing one stops start-up with "cannot be locked"); they need no lock, because a
   start-up setting is never stored in the database and never shown or changed on any page.
 - `mcp.servers`, `skills.disabled_builtin`, `buttons.tool_classes` and
@@ -72,8 +72,9 @@ Things to know:
 | `plans.rates_secret_arn` | `SPARK__PLANS__RATES_SECRET_ARN` | Full ARN of the shared rate secret |
 | `plans.client_secret_arn` | `SPARK__PLANS__CLIENT_SECRET_ARN` | Full ARN of this client's secret |
 | `plans.client_id` | `SPARK__PLANS__CLIENT_ID` | The client id the client document must carry |
+| `plans.requests.to_address` | `SPARK__PLANS__REQUESTS__TO_ADDRESS` | The provider's address that plan requests are emailed to (see [Alerts and plan requests](#alerts-and-plan-requests)); optional |
 
-Set all three or none. Spark reads each secret by its **full ARN, in the ARN's own
+Set the first three, all or none; `plans.requests.to_address` is separate. Spark reads each secret by its **full ARN, in the ARN's own
 Region**, so a secret in another account works and there is no Region setting. An
 example: `arn:aws:secretsmanager:ap-southeast-2:111122223333:secret:example/plans/rates-AbCdEf`.
 The documents themselves, their validation and the monthly lock are in [Managed plan
@@ -275,7 +276,61 @@ python -m spark.plans.schema check rates.json clients/c01.json
 
 ## Alerts and plan requests
 
-> Stub: completed once the alerts and requests work has merged.
+Both use the system mail interface, so they need a working transport (the [SES sending
+role](#the-ses-sending-role) on a managed instance). Neither sends any conversation
+content.
+
+### Alerts
+
+The active worker checks the managed connection's standing every minute and emails an
+alert when the month's use (plan plus top-ups) passes 50, 75, 90 or 100%. These are
+instance settings:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `plans.alerts.50.enabled` | off | Alert at 50% |
+| `plans.alerts.75.enabled` | on | Alert at 75% |
+| `plans.alerts.90.enabled` | on | Alert at 90% |
+| `plans.alerts.100.enabled` | on | Alert at 100% |
+| `plans.alerts.recipients` | `all_admins` | Every administrator, or the guid of one named user |
+
+Each threshold is sent **once per plan month**: it is claimed in the database before it is
+sent, so a second worker, a second tick or a restart never repeats it. When one check finds
+several thresholds crossed, only the highest enabled one is sent, and the rest are recorded
+as covered, so a threshold that was off is never sent late once switched on. A send that
+fails (no mail transport, or no recipient with an address) is audited as
+`spark.plans.alert_failed` and tried again after 15 minutes; a sent alert is audited as
+`spark.plans.alert_sent`. The message names the connection, the percentage, what has been
+used and what is left, and the reset in Sydney time, with a link to the plan view when
+`server.public_base_url` is set.
+
+The alert settings are administrator settings, not deployment-owned: a provider may change
+the defaults through the instance settings API or the start-up configuration, and the
+client's administrators may do the same.
+
+### Plan requests
+
+A client administrator asks for a top-up (this plan month) or a plan change (from next
+month) from the Plan dialog. The request is emailed to `plans.requests.to_address` with
+the client id, a reference (`SPK-` and eight hex digits), the option, the amount, the plan
+month, the use so far, the requester's name and address (also the reply-to) and the
+instance address. It is recorded as pending only if the email was accepted. Approval
+happens outside Spark: the provider changes the client's plan document and the pipeline
+writes it.
+
+- With no `plans.requests.to_address`, or no mail transport, a request fails visibly (409)
+  and nothing is recorded. The Plan dialog says requests are not set up.
+- One request may be pending per connection. At most three may be made per connection in
+  24 hours, cancelled ones included (429).
+- While a request is pending, the plan documents are read every few minutes. A request is
+  recognised as applied when the client document shows a top-up carrying its reference or
+  raising the month's total by its amount, or the new plan from its effective month. It is
+  then cleared and the requester is told by email (every administrator, if the requester
+  has gone). A request still pending after 30 days, or a top-up request whose month has
+  ended, expires.
+- Routes (administrators only, server mode): `GET`, `POST` and `DELETE`
+  `/api/connections/{id}/plan/requests`. Audited as `spark.plans.request_sent`,
+  `spark.plans.request_cancelled` and `spark.plans.request_applied`.
 
 ## Checking an instance
 
