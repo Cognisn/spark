@@ -7,6 +7,8 @@
 * :mod:`.secrets`: the write-only secrets writer over konfig.
 * :mod:`.startup`: start-up configuration, validated.
 * :mod:`.access`: the administrator check (a stub until warden, wave 3).
+* :mod:`.locks`: the keys a hosted deployment owns (MP13): :func:`is_locked`,
+  :func:`locked_keys`.
 * :mod:`.audit`: the single hook every settings change is reported to.
 
 The web lifespan calls :func:`attach` once the database is open and
@@ -29,6 +31,7 @@ from spark.instance_settings.accessor import (
     set_preference,
 )
 from spark.instance_settings.listener import SettingsListener, start_listener, stop_listener
+from spark.instance_settings.locks import is_locked, locked_keys
 from spark.instance_settings.secrets import refresher
 
 __all__ = [
@@ -40,6 +43,8 @@ __all__ = [
     "current",
     "detach",
     "get",
+    "is_locked",
+    "locked_keys",
     "preferences",
     "server_settings",
     "set_preference",

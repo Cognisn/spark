@@ -497,3 +497,31 @@ async def test_a_concurrent_second_import_is_refused_by_the_receipt_claim(
         await _import(spark_db, data, _target(store))
     assert await _count(spark_db, "conversations") == 2
     assert sorted(f.key for f in store.list(TARGET)) == files_before
+
+
+async def test_a_locked_key_in_a_bundle_is_dropped_and_never_stored(
+    spark_db: Any, store: Any
+) -> None:
+    """A bundle never carries a deployment-locked setting into a server (MP13)."""
+    from spark.instance_settings import locks, repository
+
+    locks.configure(["mail.smtp.host", "voice.elevenlabs.model_id"])
+    try:
+        out = io.BytesIO()
+        with bf.BundleWriter(out, spark_version="x") as writer:
+            writer.set_preferences(
+                {
+                    "interface.theme": "dark",
+                    "mail.smtp.host": "smtp.bundle.example.org",
+                    "voice.elevenlabs.model_id": "eleven_v3",
+                }
+            )
+        report = await _import(spark_db, out.getvalue(), _target(store))
+    finally:
+        locks.reset()
+    assert await repository.load_preferences(spark_db, TARGET) == {"interface.theme": "dark"}
+    assert sorted(report.dropped) == [
+        "setting mail.smtp.host (not a user preference)",
+        "setting voice.elevenlabs.model_id (not a user preference)",
+    ]
+    assert await spark_db.fetch_value("SELECT COUNT(*) FROM instance_settings") == 0

@@ -157,12 +157,26 @@
                         {% for cat in tool_categories %}
                         <div class="app-card mb-3" style="border-left: 3px solid var(--app-accent-border);">
                             <div class="card-body py-3 px-3">
+                                {% if cat.managed_all %}
+                                <!-- Every setting of this category is the deployment's (MP13): no control -->
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <i class="bi {{ cat.icon }}" style="font-size: 1.125rem; color: var(--app-accent);"></i>
+                                    <strong style="font-size: 0.9375rem;">{{ cat.title }}</strong>
+                                </div>
+                                <p style="color: var(--app-text-secondary); font-size: 0.8125rem; margin-bottom: 0.75rem;">
+                                    {{ cat.description }}
+                                </p>
+                                <div class="managed-by-provider d-flex align-items-center gap-2" style="font-size: 0.8125rem; color: var(--app-text-muted);">
+                                    <i class="bi bi-lock" aria-hidden="true"></i>Managed by your provider
+                                </div>
+                                {% else %}
                                 <!-- Category header with toggle -->
                                 <div class="d-flex align-items-center justify-content-between mb-2">
                                     <div class="d-flex align-items-center gap-2">
                                         <i class="bi {{ cat.icon }}" style="font-size: 1.125rem; color: var(--app-accent);"></i>
                                         <strong style="font-size: 0.9375rem;">{{ cat.title }}</strong>
                                     </div>
+                                    {% if not cat.enabled_locked %}
                                     <div class="form-switch">
                                         <input class="form-check-input setting-input tool-category-toggle"
                                                type="checkbox"
@@ -172,10 +186,16 @@
                                                data-tool-category="{{ cat.id }}"
                                                {% if cat.enabled %}checked{% endif %}>
                                     </div>
+                                    {% endif %}
                                 </div>
                                 <p style="color: var(--app-text-secondary); font-size: 0.8125rem; margin-bottom: 0.75rem;">
                                     {{ cat.description }}
                                 </p>
+                                {% if cat.managed %}
+                                <div class="managed-by-provider d-flex align-items-center gap-2 mb-2" style="font-size: 0.8125rem; color: var(--app-text-muted);">
+                                    <i class="bi bi-lock" aria-hidden="true"></i>Managed by your provider
+                                </div>
+                                {% endif %}
 
                                 <!-- Category body (greyed out when disabled) -->
                                 <div class="tool-category-body" data-tool-category-body="{{ cat.id }}">
@@ -307,6 +327,7 @@
                                     </div>
                                     {% endif %}
                                 </div>
+                                {% endif %}
                             </div>
                         </div>
                         {% endfor %}
@@ -356,6 +377,12 @@
                             {{ section.description }}
                         </p>
 
+                        {% if section.managed %}
+                        <!-- Every setting of this section is the deployment's (MP13): no control -->
+                        <div class="managed-by-provider d-flex align-items-center gap-2" style="font-size: 0.8125rem; color: var(--app-text-muted);">
+                            <i class="bi bi-lock" aria-hidden="true"></i>Managed by your provider
+                        </div>
+                        {% else %}
                         {% for group in section.groups %}
                         {% if section.groups|length > 1 %}
                         <div class="d-flex align-items-center justify-content-between mb-3 mt-4">
@@ -468,6 +495,11 @@
                             </div>
                         </div>
                         {% endfor %}
+                        {% if group.managed %}
+                        <div class="managed-by-provider d-flex align-items-center gap-2 mb-3" style="font-size: 0.8125rem; color: var(--app-text-muted);">
+                            <i class="bi bi-lock" aria-hidden="true"></i>Managed by your provider
+                        </div>
+                        {% endif %}
                         {% endfor %}
                         {% if section.id == 'mail' %}
                         <div class="d-flex align-items-center gap-2 mt-3">
@@ -476,6 +508,7 @@
                             </button>
                             <span id="mail-test-result" style="font-size: 0.8125rem;"></span>
                         </div>
+                        {% endif %}
                         {% endif %}
                     </div>
                 </div>

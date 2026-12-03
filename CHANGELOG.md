@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Settings managed by the deployment (server mode).** A hosted deployment lists the instance settings it owns in its start-up configuration, `deployment.locked_keys` (exact keys, or group prefixes ending in `.*` such as `mail.smtp.*`; `SPARK__DEPLOYMENT__LOCKED_KEYS` comma-separated). Spark takes a locked setting's value from the same start-up configuration at the key's own dotted path (a secret from the konfig secrets store), ignores any value stored in the database for it (listed once at start-up, by name), and lets its own code read it through the settings accessor as before. No page or API shows a locked setting or which locked secrets are set: the Administration settings pages show "Managed by your provider" in its place. Any request naming a locked key is refused 403, for every role including administrators, nothing in it is saved, and each refused key is audited as a failed settings or secret change naming the key, never a value; the repository, the instance settings cache and the secrets writer refuse a locked key as well. Start-up stops, naming every problem by key and never a value, on an unknown, malformed or unlockable entry, a prefix that matches nothing, a locked setting with no or an invalid value, or a lock in personal mode. `mcp.servers`, `skills.disabled_builtin` and the two `buttons.*` settings cannot be locked in this release. `spark.instance_settings.is_locked(key)` and `locked_keys()` answer for other code. See `docs/configuration.md` (Settings Managed by the Deployment).
+
+### Tests
+
+- **The deployment lock.** Start-up validation and the helpers; the accessor, repository and secrets writer on SQLite and PostgreSQL; every settings-area route, enumerated so a new one fails until it is listed with its guard, checked on PostgreSQL for no locked value or control in any read and no locked key changed by any write, for every role; the pages' notices; bundles; personal mode unchanged. Every guard mutation-checked.
+
 ## [0.3.0rc105] - 2026-12-03
 
 ### Added

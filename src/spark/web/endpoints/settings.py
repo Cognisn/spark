@@ -14,6 +14,10 @@ against the settings registry before anything is written: an unknown key, a key
 of the wrong scope or an invalid value refuses the whole request. Secrets go
 only to konfig's secrets store and are reported as set or not set; no endpoint
 returns a secret value.
+
+A key the deployment has locked (MP13, :mod:`spark.instance_settings.locks`) is
+left out of every page and read here and refused 403, audited, on every write, for
+every role; see "The deployment lock" below.
 """
 
 from __future__ import annotations
@@ -30,7 +34,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 
 import spark.instance_settings as instance_settings
 from spark import mode
-from spark.instance_settings import access, accessor, registry
+from spark.instance_settings import access, accessor, locks, registry
 from spark.instance_settings.registry import Scope, SettingsError
 from spark.instance_settings.secrets import SecretsWriter, announce, reference
 from spark.settings_values import setting_bool
@@ -125,8 +129,13 @@ _SERVER_ONLY_PREFIX = "mail.smtp."
 
 
 def _offered_here(key: str) -> bool:
-    """Whether this mode offers ``key``: the registry's answer, less the server-only keys."""
-    return registry.is_offered(key) and (_server() or not key.startswith(_SERVER_ONLY_PREFIX))
+    """Whether this page or read offers ``key``: the registry's answer, less the server-only
+    keys and the keys the deployment has locked."""
+    return (
+        registry.is_offered(key)
+        and (_server() or not key.startswith(_SERVER_ONLY_PREFIX))
+        and not locks.is_locked(key)
+    )
 
 
 def _secret_status(request: Request) -> dict[str, bool]:
@@ -185,8 +194,10 @@ class _View:
 
 
 def _source_value(source: accessor.SettingsSource) -> Callable[[str, Any], Any]:
+    """The page builders' values from ``source``; a locked key's value never reaches them."""
+
     def value(key: str, default: Any) -> Any:
-        if registry.is_known(key):
+        if registry.is_known(key) and not locks.is_locked(key):
             return source.get(key)
         return default
 
@@ -359,8 +370,8 @@ async def _instance_page(request: Request, page: AdminPage) -> Response:
     return _render(
         request,
         page="instance",
-        sections=sections,
-        tool_categories=_build_tool_categories(view) if page.tools else [],
+        sections=_without_locked_fields(sections),
+        tool_categories=_without_locked_tools(_build_tool_categories(view)) if page.tools else [],
         save_url="/settings/api/instance",
         admin_page=page,
     )
@@ -405,6 +416,101 @@ async def preferences_page(request: Request) -> Response:
         tool_categories=[],
         save_url="/settings/api/preferences",
     )
+
+
+# -- The deployment lock (MP13) ---------------------------------------------------------
+#
+# A locked key is the deployment's: the pages leave it out and show "Managed by your
+# provider" (:func:`_without_locked_fields`, :func:`_without_locked_tools`), the reads
+# leave it out (:func:`_offered_here`, :func:`_source_value`), and a write naming it is
+# refused 403 and audited before anything else is checked (:func:`_locked_refusal`).
+# The writers below (ServerSettings, SecretsWriter, the repository) refuse it as well.
+
+
+def _locked_fields(fields: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], bool]:
+    """``fields`` without the locked ones, and whether any was locked."""
+    kept = [f for f in fields if not locks.is_locked(str(f.get("key", "")))]
+    return kept, len(kept) < len(fields)
+
+
+def _without_locked_fields(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Sections with locked fields removed; a group or section that lost any is ``managed``.
+
+    A section whose every field is locked keeps only its title, description and notice.
+    """
+    shown: list[dict[str, Any]] = []
+    for section in sections:
+        groups: list[dict[str, Any]] = []
+        for group in section["groups"]:
+            fields, managed = _locked_fields(group["fields"])
+            groups.append({**group, "fields": fields, "managed": managed} if managed else group)
+        if groups and all(g.get("managed") and not g["fields"] for g in groups):
+            shown.append({**section, "groups": [], "managed": True})
+        else:
+            shown.append({**section, "groups": groups})
+    return shown
+
+
+def _tool_keys(category: dict[str, Any]) -> tuple[str, str | None, list[str]]:
+    """A tool category's switch key, mode key (if it has modes) and other field keys."""
+    prefix = f"embedded_tools.{category['id']}."
+    mode_key = prefix + "mode" if category.get("mode_options") else None
+    return prefix + "enabled", mode_key, [str(f["key"]) for f in category.get("extra_fields", [])]
+
+
+def _without_locked_tools(categories: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Tool categories with locked controls removed; one that lost any is ``managed``,
+    and one whose every control is locked (``managed_all``) shows no control at all."""
+    shown: list[dict[str, Any]] = []
+    for category in categories:
+        enabled_key, mode_key, field_keys = _tool_keys(category)
+        keys = [enabled_key, *([mode_key] if mode_key else []), *field_keys]
+        locked = [k for k in keys if locks.is_locked(k)]
+        if not locked:
+            shown.append(category)
+        elif len(locked) == len(keys):
+            shown.append({**category, "managed": True, "managed_all": True, "extra_fields": []})
+        else:
+            fields, _ = _locked_fields(category.get("extra_fields", []))
+            shown.append(
+                {
+                    **category,
+                    "managed": True,
+                    "enabled_locked": locks.is_locked(enabled_key),
+                    "mode_options": (
+                        [] if mode_key and locks.is_locked(mode_key) else category["mode_options"]
+                    ),
+                    "extra_fields": fields,
+                }
+            )
+    return shown
+
+
+async def _locked_refusal(request: Request, keys: list[str], change: str) -> JSONResponse | None:
+    """Refuse, 403 with the fixed reason, a write naming any locked key; audit each one.
+
+    The audit event names the key, never a value. Every role is refused, administrators
+    included. Nothing is written.
+    """
+    locked = sorted({key for key in keys if locks.is_locked(key)})
+    if not locked:
+        return None
+    from spark.identity import audit
+
+    for key in locked:
+        await audit.emit_request(
+            request,
+            audit.SECRET_CHANGED if registry.spec(key).secret else audit.SETTING_CHANGED,
+            "failure",
+            resource_type="setting",
+            resource_id=key,
+            details={"scope": Scope.INSTANCE.value, "change": change, "reason": "locked"},
+        )
+    return _refused(locks.REASON, locked, 403)
+
+
+def _keys_of(data: Any) -> list[str]:
+    return [k for k in data if isinstance(k, str)] if isinstance(data, dict) else []
 
 
 def _unavailable_tool_settings(data: Any) -> JSONResponse | None:
@@ -457,9 +563,11 @@ async def save_instance_settings(request: Request) -> JSONResponse:
     """Server mode, administrators only: store instance settings and secrets."""
     if not _server():
         return _refused("personal mode saves settings with /settings/api/save", [], 409)
+    data = await request.json()
+    if refused := await _locked_refusal(request, _keys_of(data), "set"):
+        return refused
     if not _is_admin(request):
         return _refused("only an administrator can change instance settings", [], 403)
-    data = await request.json()
     if refused := _unavailable_tool_settings(data):
         return refused
     checked = _checked(data, {Scope.INSTANCE})
@@ -585,10 +693,12 @@ async def secret_status(request: Request) -> JSONResponse:
 @router.post("/api/secrets/clear")
 async def clear_secret(request: Request) -> JSONResponse:
     """Remove one secret from the store; administrators only in server mode."""
-    if _server() and not _is_admin(request):
-        return _refused("only an administrator can change secrets", [], 403)
     data = await request.json()
     key = data.get("key") if isinstance(data, dict) else None
+    if refused := await _locked_refusal(request, [key] if isinstance(key, str) else [], "clear"):
+        return refused
+    if _server() and not _is_admin(request):
+        return _refused("only an administrator can change secrets", [], 403)
     if not isinstance(key, str) or not registry.is_known(key) or not registry.spec(key).secret:
         return _refused("expected the key of a secret", [str(key)])
     _writer(request).clear(key, actor=_actor(request))
