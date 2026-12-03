@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc114] - 2026-12-03
+
 ### Documentation
 
 - **Managed Bedrock plans.** An operator guide (`docs/deployment/managed-plans.md`: the deployment-locked keys, the `plans.*` start-up settings, the Amazon SES sending role, `bootstrap.bedrock.managed`, what the task role, the cross-account secret and its customer managed key and the Budgets backstop need, how the plan documents are kept, alerts and plan requests), an administrator guide (`docs/managed-plans.md`: the plan view, the stop at 100%, alerts, plan requests and what stays with the client), the rates reference reviewed against the code, and links from the deployment index, the documentation index and the README.
