@@ -1,0 +1,275 @@
+{
+  "$defs": {
+    "NegotiatedOption": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "title": "Amount",
+          "type": "string"
+        },
+        "currency": {
+          "enum": [
+            "AUD",
+            "USD"
+          ],
+          "title": "Currency",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "plan",
+            "top_up"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "currency",
+        "amount",
+        "name",
+        "kind"
+      ],
+      "title": "NegotiatedOption",
+      "type": "object"
+    },
+    "Overrides": {
+      "additionalProperties": false,
+      "description": "Per-client values that replace the shared ones (a price entry replaces its key).",
+      "properties": {
+        "buffer": {
+          "anyOf": [
+            {
+              "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Buffer"
+        },
+        "margin": {
+          "anyOf": [
+            {
+              "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Margin"
+        },
+        "prices": {
+          "items": {
+            "$ref": "#/$defs/PriceEntry"
+          },
+          "title": "Prices",
+          "type": "array"
+        }
+      },
+      "title": "Overrides",
+      "type": "object"
+    },
+    "Plan": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "title": "Amount",
+          "type": "string"
+        },
+        "currency": {
+          "enum": [
+            "AUD",
+            "USD"
+          ],
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "currency",
+        "amount"
+      ],
+      "title": "Plan",
+      "type": "object"
+    },
+    "PriceEntry": {
+      "additionalProperties": false,
+      "description": "AWS's USD price per million tokens of one price key.",
+      "properties": {
+        "cache_read": {
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "title": "Cache Read",
+          "type": "string"
+        },
+        "cache_write": {
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "title": "Cache Write",
+          "type": "string"
+        },
+        "input": {
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "title": "Input",
+          "type": "string"
+        },
+        "model": {
+          "maxLength": 200,
+          "pattern": "^(?!(apac|au|ca|eu|global|in|jp|us|us-gov)\\.)[a-z0-9][a-z0-9._:-]*$",
+          "title": "Model",
+          "type": "string"
+        },
+        "output": {
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "title": "Output",
+          "type": "string"
+        },
+        "profile": {
+          "enum": [
+            "in_region",
+            "geographic",
+            "global"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "region": {
+          "pattern": "^[a-z]{2}(-[a-z]+)+-[0-9]$",
+          "title": "Region",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "profile",
+        "region",
+        "input",
+        "output",
+        "cache_read",
+        "cache_write"
+      ],
+      "title": "PriceEntry",
+      "type": "object"
+    },
+    "TopUp": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "title": "Amount",
+          "type": "string"
+        },
+        "reference": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount",
+        "reference"
+      ],
+      "title": "TopUp",
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/Cognisn/spark/docs/schemas/spark-plans-client.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One client's plan document (``kind`` ``spark-plans-client``).",
+  "properties": {
+    "client_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "title": "Client Id",
+      "type": "string"
+    },
+    "effective_from": {
+      "format": "date",
+      "title": "Effective From",
+      "type": "string"
+    },
+    "hidden": {
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+        "type": "string"
+      },
+      "title": "Hidden",
+      "type": "array"
+    },
+    "kind": {
+      "const": "spark-plans-client",
+      "title": "Kind",
+      "type": "string"
+    },
+    "large_changes_confirmed": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Large Changes Confirmed"
+    },
+    "negotiated": {
+      "items": {
+        "$ref": "#/$defs/NegotiatedOption"
+      },
+      "title": "Negotiated",
+      "type": "array"
+    },
+    "overrides": {
+      "$ref": "#/$defs/Overrides"
+    },
+    "plan": {
+      "$ref": "#/$defs/Plan"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "top_ups": {
+      "patternProperties": {
+        "^[0-9]{4}-(0[1-9]|1[0-2])$": {
+          "items": {
+            "$ref": "#/$defs/TopUp"
+          },
+          "type": "array"
+        }
+      },
+      "title": "Top Ups",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "effective_from",
+    "kind",
+    "client_id",
+    "plan"
+  ],
+  "title": "ClientDocument",
+  "type": "object"
+}

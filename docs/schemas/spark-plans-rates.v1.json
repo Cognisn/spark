@@ -1,0 +1,221 @@
+{
+  "$defs": {
+    "Catalogue": {
+      "additionalProperties": false,
+      "description": "Standard plans and top-up amounts, per currency.",
+      "properties": {
+        "plans": {
+          "items": {
+            "$ref": "#/$defs/NamedOption"
+          },
+          "title": "Plans",
+          "type": "array"
+        },
+        "top_ups": {
+          "items": {
+            "$ref": "#/$defs/CatalogueOption"
+          },
+          "title": "Top Ups",
+          "type": "array"
+        }
+      },
+      "title": "Catalogue",
+      "type": "object"
+    },
+    "CatalogueOption": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "title": "Amount",
+          "type": "string"
+        },
+        "currency": {
+          "enum": [
+            "AUD",
+            "USD"
+          ],
+          "title": "Currency",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "currency",
+        "amount"
+      ],
+      "title": "CatalogueOption",
+      "type": "object"
+    },
+    "NamedOption": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "title": "Amount",
+          "type": "string"
+        },
+        "currency": {
+          "enum": [
+            "AUD",
+            "USD"
+          ],
+          "title": "Currency",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "currency",
+        "amount",
+        "name"
+      ],
+      "title": "NamedOption",
+      "type": "object"
+    },
+    "PriceEntry": {
+      "additionalProperties": false,
+      "description": "AWS's USD price per million tokens of one price key.",
+      "properties": {
+        "cache_read": {
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "title": "Cache Read",
+          "type": "string"
+        },
+        "cache_write": {
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "title": "Cache Write",
+          "type": "string"
+        },
+        "input": {
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "title": "Input",
+          "type": "string"
+        },
+        "model": {
+          "maxLength": 200,
+          "pattern": "^(?!(apac|au|ca|eu|global|in|jp|us|us-gov)\\.)[a-z0-9][a-z0-9._:-]*$",
+          "title": "Model",
+          "type": "string"
+        },
+        "output": {
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "title": "Output",
+          "type": "string"
+        },
+        "profile": {
+          "enum": [
+            "in_region",
+            "geographic",
+            "global"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "region": {
+          "pattern": "^[a-z]{2}(-[a-z]+)+-[0-9]$",
+          "title": "Region",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "profile",
+        "region",
+        "input",
+        "output",
+        "cache_read",
+        "cache_write"
+      ],
+      "title": "PriceEntry",
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/Cognisn/spark/docs/schemas/spark-plans-rates.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The shared rate document (``kind`` ``spark-plans-rates``).",
+  "properties": {
+    "buffer": {
+      "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+      "title": "Buffer",
+      "type": "string"
+    },
+    "catalogue": {
+      "$ref": "#/$defs/Catalogue"
+    },
+    "effective_from": {
+      "format": "date",
+      "title": "Effective From",
+      "type": "string"
+    },
+    "kind": {
+      "const": "spark-plans-rates",
+      "title": "Kind",
+      "type": "string"
+    },
+    "large_changes_confirmed": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Large Changes Confirmed"
+    },
+    "margin": {
+      "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+      "title": "Margin",
+      "type": "string"
+    },
+    "prices": {
+      "items": {
+        "$ref": "#/$defs/PriceEntry"
+      },
+      "minItems": 1,
+      "title": "Prices",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "usd_aud": {
+      "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+      "title": "Usd Aud",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "effective_from",
+    "kind",
+    "usd_aud",
+    "buffer",
+    "margin",
+    "prices"
+  ],
+  "title": "RatesDocument",
+  "type": "object"
+}
