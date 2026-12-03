@@ -355,6 +355,31 @@ def _check_plan(db: SyncDatabase, user_guid: str, connection_id: str, now: datet
     raise PlanExhausted(standing)
 
 
+def standing_after(
+    db: SyncDatabase,
+    user_guid: str,
+    roles: Iterable[str] | None,
+    *,
+    connection_id: str | None = None,
+) -> dict[str, Any]:
+    """What a turn on ``connection_id`` reports to the chat page once it has finished.
+
+    On the managed connection (server mode) it is the plan's standing, as the refusal
+    and the plan view show it (``kind`` ``plan``, in plan currency); on any other
+    connection it is the user's credit standing, unchanged (the most used of their metered
+    connections). The plan is the
+    deployment's, so it carries no user data; the credit standing stays scoped to
+    ``user_guid``.
+    """
+    if connection_id is not None and _server():
+        from spark.usage import plan
+
+        found = db.call(plan.standing, connection_id)
+        if found is not None:
+            return found.as_dict()
+    return db.call(status_for, user_guid, roles).as_dict()
+
+
 def check(
     db: SyncDatabase,
     user_guid: str,
