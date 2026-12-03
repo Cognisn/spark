@@ -192,8 +192,8 @@
     "semantic_hash": ""
   },
   "src/spark/core/conversation_manager.py": {
-    "mtime": 1796253020.4380019,
-    "ast_hash": "51d12c106d0c7e8ca2fb5db85779f1bf",
+    "mtime": 1796337312.6234276,
+    "ast_hash": "020ceec75ee19870e2dc8549e283bfa7",
     "semantic_hash": ""
   },
   "src/spark/core/debate/__init__.py": {
@@ -883,8 +883,8 @@
     "semantic_hash": ""
   },
   "src/spark/usage/budgets.py": {
-    "mtime": 1796269840.8709576,
-    "ast_hash": "908e37189c1da9bbcdc7059cf40fa86e",
+    "mtime": 1796337312.6238713,
+    "ast_hash": "7393d22e81fcf10b4e49e369b0b5bcbe",
     "semantic_hash": ""
   },
   "src/spark/usage/meter.py": {
@@ -1173,8 +1173,8 @@
     "semantic_hash": "0a64cbff19e0e4bbfd0266fe80745b52"
   },
   "src/spark/worker.py": {
-    "mtime": 1796277516.6008062,
-    "ast_hash": "719c4865fb1c5c6898b2c1b0cde3d6fa",
+    "mtime": 1796337178.1047356,
+    "ast_hash": "17c1823d3d06d62523764f714b995e8e",
     "semantic_hash": ""
   },
   "tests/__init__.py": {
@@ -2260,9 +2260,9 @@
     "semantic_hash": "e50ac172c4e3b90d30eac6d590425d40"
   },
   "tests/test_worker.py": {
-    "mtime": 1796191701.5733144,
-    "ast_hash": "3e79d200969a68dce36d0692ef01e627",
-    "semantic_hash": "3e79d200969a68dce36d0692ef01e627"
+    "mtime": 1796337178.1051075,
+    "ast_hash": "a2898eae8deb2a2d8e8843dfe83a77b1",
+    "semantic_hash": ""
   },
   "tests/test_worker_actions.py": {
     "mtime": 1796191701.5733144,
@@ -2315,8 +2315,8 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796299306.5603223,
-    "ast_hash": "b0d0916863b44f1bbff2a82a2713b8c5",
+    "mtime": 1796337328.6394627,
+    "ast_hash": "0b98c8779107088d9f3af3580c9ea9c7",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": "4de009412d83575c16d793c2c8b20b19"
   },
   "src/spark/_version.txt": {
-    "mtime": 1796299306.560184,
-    "ast_hash": "2d613ed7661c4fbc580da5321c0ad527",
+    "mtime": 1796337328.632539,
+    "ast_hash": "1f3bb32b9ad74135e526ae3cffd094e1",
     "semantic_hash": ""
   },
   "src/spark/resources/skills/skill-creator/SKILL.md": {
@@ -3112,8 +3112,8 @@
     "semantic_hash": ""
   },
   "src/spark/bootstrap/settings.py": {
-    "mtime": 1796269840.8704607,
-    "ast_hash": "2d4701b0fa4c781ce023172a5e283b9d",
+    "mtime": 1796334175.7668386,
+    "ast_hash": "0da0e8302ee2e5d5bc11c89de756d8f2",
     "semantic_hash": ""
   },
   "src/spark/bootstrap/wait.py": {
@@ -4471,8 +4471,8 @@
     "semantic_hash": ""
   },
   "tests/live/coverage.py": {
-    "mtime": 1796299300.6496494,
-    "ast_hash": "093e243e5113aae41720b5ba44d81be0",
+    "mtime": 1796337178.104918,
+    "ast_hash": "f204e4982430ffe2c9cfa0675e71886a",
     "semantic_hash": ""
   },
   "tests/live/live_helpers.py": {
@@ -4526,8 +4526,8 @@
     "semantic_hash": ""
   },
   "docs/live-integration-coverage.md": {
-    "mtime": 1796299300.6482038,
-    "ast_hash": "a8bcee008dff34ee03f7163f225dcf0c",
+    "mtime": 1796337178.104572,
+    "ast_hash": "a3b84c5c4018d97e481984d828022c4a",
     "semantic_hash": ""
   },
   "tests/test_mcp_refresh_browser.py": {
@@ -5596,8 +5596,8 @@
     "semantic_hash": ""
   },
   "tests/live/test_managed_plans_live.py": {
-    "mtime": 1796299300.6500916,
-    "ast_hash": "b2bec3fe30c9299796d23f0a581f6c79",
+    "mtime": 1796337178.1051075,
+    "ast_hash": "9058ed0e6a5a807c9ca227a597e28801",
     "semantic_hash": ""
   },
   "tests/test_managed_plans_month_turn.py": {
@@ -5608,6 +5608,21 @@
   "tests/live/compose.plans.yaml": {
     "mtime": 1796299300.6493764,
     "ast_hash": "9f70a8b6002a2dba13401d76714defed",
+    "semantic_hash": ""
+  },
+  "tests/test_bootstrap_locked_mail.py": {
+    "mtime": 1796334175.7679722,
+    "ast_hash": "c41e719a4d1ad2a2db5c095e7e510bc5",
+    "semantic_hash": ""
+  },
+  "tests/test_chat_plan_budget.py": {
+    "mtime": 1796337312.6238713,
+    "ast_hash": "b6d8bfde7ac9f8545d463a7f7117e63f",
+    "semantic_hash": ""
+  },
+  "tests/test_worker_plan_watch.py": {
+    "mtime": 1796337178.1051075,
+    "ast_hash": "44911b59f8c247a99ee3a9321cc4debd",
     "semantic_hash": ""
   }
 }
