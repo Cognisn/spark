@@ -417,9 +417,22 @@ def mail_to_seed(stored: Mapping[str, Any], startup: Mapping[str, Any]) -> dict[
     return dict(startup)
 
 
-def _effective_mail(stored: Mapping[str, Any], seed: Mapping[str, Any]) -> dict[str, Any]:
+def _effective_mail(
+    stored: Mapping[str, Any], seed: Mapping[str, Any], startup: Mapping[str, Any]
+) -> dict[str, Any]:
+    """The mail values in force: stored (or seeded), with each locked key from start-up.
+
+    A key the deployment has locked is read from the start-up settings whatever the
+    database holds (its default when start-up leaves it unset), as the accessor does,
+    so a locked transport is the one checked on every bootstrap, not only the first.
+    """
+    from spark.instance_settings import locks
+
     source = seed if seed else stored
-    return {key: source.get(key, registry.spec(key).default) for key in MAIL_KEYS}
+    return {
+        key: (startup if locks.is_locked(key) else source).get(key, registry.spec(key).default)
+        for key in MAIL_KEYS
+    }
 
 
 def _mail_problems(values: Mapping[str, Any], secrets: SecretReader, problems: list[str]) -> None:
@@ -606,7 +619,7 @@ def collect(
     logins = _logins(settings, secrets, owner_url, env, problems)
     startup_mail = _startup_mail(settings, problems)
     seed = mail_to_seed(stored_mail, startup_mail)
-    effective = _effective_mail(stored_mail, seed)
+    effective = _effective_mail(stored_mail, seed, startup_mail)
     _mail_problems(effective, secrets, problems)
     bedrock = _bedrock(settings, problems)
     if problems or administrator is None:
