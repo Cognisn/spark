@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Bootstrap checks the locked mail transport on every run.** A managed deployment that locks `mail.transport` (`ses_role`) and `mail.ses.*` while its start-up settings also name an SMTP host and username failed its second `spark bootstrap` with the SMTP rules, because the locked transport is never stored and the stored SMTP host won. Bootstrap's effective mail values now take every deployment-locked key from the start-up settings, as the instance settings accessor does. An unlocked deployment behaves as before.
+
 ## [0.3.0rc116] - 2026-12-03
 
 ### Tests
