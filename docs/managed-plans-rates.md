@@ -8,6 +8,9 @@ describes the two rate documents, the cost formula, the monthly lock and the set
 Nothing on this page applies to a self-hosted instance: unless the three `plans.*`
 settings are set, SPARK reads no plan document and prices nothing in a plan currency.
 
+Operators: see [Managed Bedrock plans](deployment/managed-plans.md) for the deployment
+side; administrators: [Managed plans](managed-plans.md).
+
 Every value on this page is made up. The model ids name no real model, the prices are no
 provider's price list, and the account ids are AWS's documentation examples.
 
@@ -167,7 +170,8 @@ plan change takes effect from the next month's lock.
 
 ## Reading and validation
 
-Only the active worker (`spark worker`) reads the documents, with the task role's
+Only the active worker (`spark worker`) reads the documents (and `spark bootstrap` reads
+them once, to set the managed connection's default metering), with the task role's
 credentials, by each secret's full ARN, in the ARN's own Region. It reads:
 
 - when it starts, or takes over as the active worker;
@@ -203,7 +207,7 @@ audited.
 
 Three start-up settings, in konfig's start-up configuration (or `SPARK__PLANS__...`
 environment variables). They are never stored in the database and never shown on a page;
-a hosted instance's deployment sets and locks them.
+a hosted instance's deployment sets them, and nobody in Spark can change them.
 
 | Setting | Meaning |
 |---|---|

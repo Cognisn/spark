@@ -22,6 +22,7 @@ To try a server on your own computer first, see [Docker Desktop](docker-desktop.
 | [Release images](release-images.md) | The vulnerability gate, the central repository push, cosign signing with the KMS key, and verifying an image with `scripts/verify-image.sh` before deploying it |
 | [Reverse proxy and TLS](reverse-proxy.md) | `server.public_base_url`, what the Origin check and the sign-in cookies need from the proxy, with Caddy and nginx examples |
 | [Identity](identity.md) | The first run (`spark bootstrap` and its settings), restoring an administrator (`spark identity create-admin`), roles, two-step verification, single sign-on through warden's settings, and identity mail (`mail.smtp`) |
+| [Managed Bedrock plans](managed-plans.md) | For a provider hosting Spark for clients: the managed Bedrock connection and its plan, deployment-locked settings, the plan settings, the Amazon SES sending role, and what the AWS side must provide |
 | [Database](database.md) | An external PostgreSQL, database roles, and the grants warden's audit purge needs on `warden.audit_events` |
 | [Backups and upgrades](operations.md) | What to back up, restoring, upgrading with `spark migrate`, and rolling back |
 | [Moving from personal mode](from-personal.md) | Exporting a personal user's bundle and importing it on the server as an administrator |
@@ -81,7 +82,8 @@ To try a server on your own computer first, see [Docker Desktop](docker-desktop.
    roles (and [meter it](../metering.md) if you want allowances); then, on
    **Administration > Mail**, [set up mail](identity.md#mail), and optionally
    [single sign-on](identity.md#single-sign-on).
-7. Invite users and give them roles.
+7. Invite users and give them roles. (A provider hosting Spark for clients also follows
+   [Managed Bedrock plans](managed-plans.md).)
 8. [Schedule backups](operations.md#backups).
 
 ## What the server fetches for document previews

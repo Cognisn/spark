@@ -183,6 +183,13 @@ address. The [server deployment guide](https://github.com/Cognisn/spark/blob/mai
 stack, secrets, the reverse proxy, identity and mail, database roles, backups,
 upgrades, and moving people over from personal mode with a user bundle.
 
+A provider that hosts Spark for clients can give each a managed Amazon Bedrock connection
+sold as a monthly plan: Spark prices each call, shows the plan's standing and stops new
+requests when it is used up. See the
+[operator guide](https://github.com/Cognisn/spark/blob/main/docs/deployment/managed-plans.md),
+the [administrator guide](https://github.com/Cognisn/spark/blob/main/docs/managed-plans.md)
+and the [rates reference](https://github.com/Cognisn/spark/blob/main/docs/managed-plans-rates.md).
+
 ## Architecture
 
 ```mermaid
