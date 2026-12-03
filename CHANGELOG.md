@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc113] - 2026-12-03
+
 ### Added
 
 - **Plan alerts.** On the managed Bedrock connection an alert is emailed at 50, 75, 90 and 100% of the month's plan (top-ups included), each one switchable (`plans.alerts.50.enabled`, `.75`, `.90` and `.100`; 50 is off by default) and sent to every administrator or to one named user (`plans.alerts.recipients`). Each threshold is sent once per plan month: it is claimed in a new table (`plan_alert_sent`) before it is sent, a jump past several thresholds sends only the highest enabled one, and a threshold that was off is never sent late. The message names the connection, the percentage, what has been used and is left, and the reset in Sydney time, with a link to the plan view, and carries no conversation content. A send that fails (for example with no mail transport) is audited (`spark.plans.alert_failed`) and tried again after 15 minutes. The check runs every minute on the active worker.
