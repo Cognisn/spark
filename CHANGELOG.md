@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc106] - 2026-12-03
+
 ### Added
 
 - **An opt-in notification for a waiting permission prompt.** A new **Alerts** button in a conversation's toolbar asks the browser for notification permission when it is clicked (never on load, and never because a prompt arrived) and keeps the choice in that browser only. When it is on, a permission prompt that arrives while the page is hidden shows one notification, "Permission needed", carrying the tool's name and nothing else; clicking it focuses the tab, and it closes when the prompt is answered or ends, or when the page is seen again. A blocked or unavailable Notification API is said plainly and changes nothing else. A new script, `static/js/prompt-notification.js`; no server change. See `docs/security.md` (Notifications for a waiting prompt).
