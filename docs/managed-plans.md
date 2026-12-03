@@ -98,8 +98,15 @@ in it. If one check finds several thresholds crossed (a large call), only the hi
 enabled one is sent. If an alert cannot be sent (for example no mail is set up), Spark
 tries again after 15 minutes.
 
-The thresholds and the recipient are the instance settings `plans.alerts.50.enabled`,
-`.75`, `.90`, `.100` and `plans.alerts.recipients` (`all_admins`, or one user's guid).
+An administrator sets the thresholds and the recipient in the **Alerts** section of the
+Plan dialog on the Connections page: a switch for each of 50, 75, 90 and 100%, and who is
+told (every administrator, or one active user chosen from a list). The dialog shows the
+current values. A setting your provider manages is shown but cannot be changed, and says so.
+
+For automation, the same settings are the instance settings `plans.alerts.50.enabled`,
+`.75`, `.90`, `.100` and `plans.alerts.recipients` (`all_admins`, or one user's guid), and
+`GET` and `PUT /api/connections/{id}/plan/alerts` read and write them (administrators only,
+the managed connection only). The recipient must be an active user of the instance.
 
 ## Asking for a top-up or a plan change
 

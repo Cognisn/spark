@@ -6,8 +6,15 @@
   to the provider and record it pending. 409 while one is waiting, 409 with no address
   or mail transport, 429 past the day's limit, 503 while the plan has not been read.
 * ``DELETE /api/connections/{id}/plan/requests/{request_id}``: cancel a pending request.
+* ``GET /api/connections/{id}/plan/alerts``: the plan alert switches (50, 75, 90 and 100%),
+  who is told, which of these the deployment locks, and the active users to choose from.
+* ``PUT /api/connections/{id}/plan/alerts`` ``{"thresholds": {"50": true, ...},
+  "recipient": "all_admins" | <user guid>}``: write the ``plans.alerts.*`` instance settings
+  through the settings layer (validation, audit, lock refusal). Either part may be left
+  out; one bad part refuses the whole request.
 
-Server mode only (404 in personal mode and for a connection with no plan). Every route
+Server mode only (404 in personal mode and for a connection with no plan; the alert
+routes answer only for the managed connection). Every route
 needs ``spark.admin.connections`` (401 signed out, 403 without it). A plan belongs to the
 client, so a request is the instance's, not a user's: any administrator sees and may
 cancel it.
@@ -24,7 +31,7 @@ from fastapi.responses import JSONResponse
 from spark.database import plan_requests as repo
 from spark.identity.access import SparkIdentity, require_permission
 from spark.identity.permissions import ADMIN_CONNECTIONS
-from spark.plans import requests
+from spark.plans import alerts, requests
 from spark.plans.alerts import Person, WardenDirectory
 from spark.usage import plan as meter
 from spark.web.db import database
@@ -152,3 +159,124 @@ async def cancel_request(
     except requests.RequestRefused as exc:
         return _error(exc.message, exc.status)
     return JSONResponse(cancelled.as_dict())
+
+
+class _Users(WardenDirectory):
+    """Every active user, for the recipient list (an instance-wide list, administrators only)."""
+
+    async def active(self) -> list[Person]:
+        rows = await self._db.fetch_all(self._SELECT + " ORDER BY u.email")
+        return [self._person(r) for r in rows]
+
+
+async def _is_managed(db: Any, connection_id: str) -> bool:
+    row = await alerts.managed(db)
+    return row is not None and row.id == connection_id
+
+
+def _locked_parts() -> list[int | str]:
+    from spark.instance_settings import locks
+
+    parts: list[int | str] = [t for t in alerts.THRESHOLDS if locks.is_locked(alerts.ALERT_KEYS[t])]
+    if locks.is_locked(alerts.RECIPIENTS_KEY):
+        parts.append("recipient")
+    return parts
+
+
+async def _alert_state(db: Any) -> dict[str, Any]:
+    from spark.instance_settings import locks
+
+    config = alerts.AlertConfig.read(_get)
+    users = await _Users(db).active()
+    return {
+        "thresholds": [{"threshold": t, "enabled": t in config.enabled} for t in alerts.THRESHOLDS],
+        "recipient": config.recipients,
+        "locked": _locked_parts(),
+        "reason": locks.REASON,
+        "users": [{"guid": u.guid, "name": u.name, "email": u.email} for u in users],
+    }
+
+
+@router.get(API + "/{connection_id}/plan/alerts")
+async def get_alerts(connection_id: str, request: Request) -> JSONResponse:
+    """The alert switches, who is told and what the deployment locks."""
+    if not _server():
+        return _error("No such connection.", 404)
+    db = database(request)
+    if not await _is_managed(db, connection_id):
+        return _error("No such connection.", 404)
+    return JSONResponse(await _alert_state(db))
+
+
+async def _checked_alerts(
+    db: Any, data: dict[str, Any]
+) -> tuple[dict[str, Any], None] | tuple[None, JSONResponse]:
+    """The settings a request asks to write, or the refusal. Nothing is written here."""
+    changes: dict[str, Any] = {}
+    if "thresholds" in data:
+        wanted = data["thresholds"]
+        if not isinstance(wanted, dict) or not wanted:
+            return None, _error("thresholds must be an object of switches.", 400)
+        names = {str(t): t for t in alerts.THRESHOLDS}
+        for name, value in wanted.items():
+            if name not in names:
+                return None, _error(f"{name}% is not a plan alert threshold.", 400)
+            if not isinstance(value, bool):
+                return None, _error(f"The {name}% switch must be true or false.", 400)
+            changes[alerts.ALERT_KEYS[names[name]]] = value
+    if "recipient" in data:
+        who = data["recipient"]
+        if not isinstance(who, str) or not who.strip():
+            return None, _error("Choose every administrator or one user.", 400)
+        who = who.strip()
+        if who != alerts.ALL_ADMINS and await WardenDirectory(db).person(who) is None:
+            return None, _error("The recipient must be an active user of this instance.", 400)
+        changes[alerts.RECIPIENTS_KEY] = who
+    if not changes:
+        return None, _error("Nothing to change.", 400)
+    return changes, None
+
+
+@router.put(API + "/{connection_id}/plan/alerts")
+async def put_alerts(
+    connection_id: str,
+    request: Request,
+    identity: SparkIdentity = Depends(administrator),
+) -> JSONResponse:
+    """Write the alert switches and the recipient; the new state is the answer."""
+    from spark import instance_settings
+    from spark.identity import audit
+    from spark.instance_settings import locks
+    from spark.instance_settings.registry import SettingsError
+
+    if not _server():
+        return _error("No such connection.", 404)
+    db = database(request)
+    if not await _is_managed(db, connection_id):
+        return _error("No such connection.", 404)
+    changes, refusal = await _checked_alerts(db, await _body(request))
+    if refusal is not None or changes is None:
+        return refusal or _error("Nothing to change.", 400)
+    locked = sorted(key for key in changes if locks.is_locked(key))
+    if locked:
+        for key in locked:
+            await audit.emit_request(
+                request,
+                audit.SETTING_CHANGED,
+                "failure",
+                resource_type="setting",
+                resource_id=key,
+                details={"scope": "instance", "change": "set", "reason": "locked"},
+            )
+        return JSONResponse(
+            {"error": f"These settings are {locks.REASON}.", "keys": locked}, status_code=403
+        )
+    source = await instance_settings.server_settings(
+        request.app, db, request.app.state.ctx.settings
+    )
+    try:
+        for key, value in changes.items():
+            await source.set(key, value, actor=identity.user_guid)
+    except SettingsError as exc:
+        return _error(str(exc), 400)
+    return JSONResponse(await _alert_state(db))
