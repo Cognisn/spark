@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc129] - 2026-12-04
+
 ### Added
 
 - A **Canned prompts** drop-down under the prompt box in a conversation. It lists your prompts in System, Mine and, on a server, Shared (by owner), with folders as nested groups and a filter by title, and shows a link to the Canned prompts page when there are none. Choosing a prompt puts its instructions in the prompt box and never sends them: Return or the send button sends as usual. When the box already has text it asks whether to replace it or add to it. The box grows to fit, the caret ends at the end of the text and focus returns to the box. Enter, Space, the arrow keys and Escape work the drop-down, and its controls carry screen reader labels.
