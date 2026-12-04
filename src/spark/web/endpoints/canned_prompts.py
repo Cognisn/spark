@@ -7,6 +7,8 @@ signed-in user sees (System, My Canned Prompts and Shared, the shape in
 * ``POST /api/canned-prompts``: create (``title``, ``instructions``, ``folder_id``,
   ``system``); ``GET``, ``PATCH`` and ``DELETE /api/canned-prompts/{id}``: read, edit
   (``title``, ``instructions``) and delete; ``POST .../{id}/move`` (``folder_id``);
+* ``GET`` and ``POST /api/canned-prompts/preferences`` (``suggest``): whether the model
+  may suggest a canned prompt unprompted (SC17), the user's own preference;
 * ``GET .../{id}/shares``, ``POST .../{id}/share``, ``.../{id}/unshare`` and
   ``.../{id}/transfer``: sharing as on the skills page (server mode; 404 in personal
   mode);
@@ -33,7 +35,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from spark import mode
-from spark.canned_prompts import listing
+from spark.canned_prompts import listing, suggestions
 from spark.database import canned_prompts as repo
 from spark.database.skill_shares import EVERYONE, SHARE_ROLES
 from spark.identity import audit
@@ -170,6 +172,64 @@ async def list_canned_prompts(request: Request) -> JSONResponse:
         owner_names=names,
     )
     return JSONResponse(body, headers=_NO_STORE)
+
+
+# -- The "Suggest canned prompts" preference (SC17) ------------------------------------------
+
+PREFERENCES = API + "/preferences"
+
+
+def _save_personal(request: Request, on: bool) -> None:
+    """Personal mode: write the preference to ``config.yaml`` and reload the settings."""
+    import yaml
+
+    from spark.core.application import _get_config_path
+
+    path = _get_config_path()
+    raw = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}) if path.exists() else {}
+    if not isinstance(raw, dict):
+        raw = {}
+    section = raw.get("canned_prompts")
+    if not isinstance(section, dict):
+        section = {}
+        raw["canned_prompts"] = section
+    section["suggest"] = on
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        yaml.safe_dump(raw, fh, default_flow_style=False, sort_keys=False)
+    ctx = getattr(request.app.state, "ctx", None)
+    if ctx is not None:
+        ctx.settings.reload()
+
+
+@router.get(PREFERENCES)
+async def get_preferences(request: Request) -> JSONResponse:
+    """Whether the model may suggest canned prompts to the signed-in user unprompted."""
+    me = current_user_guid(request)
+    on = await suggestions.suggestions_on(database(request), me, server=_server())
+    return JSONResponse({"suggest": on}, headers=_NO_STORE)
+
+
+@router.post(PREFERENCES)
+async def save_preferences(request: Request) -> JSONResponse:
+    """Turn the model's unprompted suggestions on or off for the signed-in user
+    (``{"suggest": bool}``); an explicit request in the chat works either way."""
+    me = current_user_guid(request)
+    try:
+        data = await _body(request)
+    except _BadRequest as bad:
+        return _error(400, str(bad))
+    value = data.get("suggest")
+    if not isinstance(value, bool):
+        return _error(400, "suggest must be true or false")
+    if _server():
+        await suggestions.set_suggestions(database(request), me, value)
+    else:
+        try:
+            _save_personal(request, value)
+        except OSError:
+            logger.exception("Could not save the canned prompt suggestions preference")
+            return _error(500, "The preference could not be saved")
+    return JSONResponse({"status": "ok", "suggest": value})
 
 
 # -- Prompts --------------------------------------------------------------------------------

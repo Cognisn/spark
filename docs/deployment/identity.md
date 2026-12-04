@@ -127,6 +127,12 @@ somewhere safe.
 | `power_user` | A user's capabilities, plus scheduled actions, sub-agents and the instance-wide knowledge graph |
 | `user` | Chat, debates and panels, memories, their own skills (authoring, import and sharing), their own knowledge graphs and files, the built-in tools a server offers, and their own API keys |
 
+The canned prompt tools (`propose_canned_prompt`, `list_canned_prompts` and
+`recent_user_prompts`, permission `spark.tools.canned_prompts`, held by every role but the
+auditor) act for the turn's sender only: a proposal is saved only from its card, as that
+user, and `recent_user_prompts` reads only that user's own messages. See
+[Canned Prompts](../canned-prompts.md#proposed-by-the-model).
+
 Each user's skills are their own: the model's `create_skill` and `update_skill`, and importing a skill on the skills page, write to the acting user's My Skills (permission `spark.tools.skill_authoring`, held by every role but the auditor). A skill reaches other users only when its owner shares it, read-only or as a modifier; an administrator has no other user's skill unless it is shared. Every role keeps `use_skill` and `read_skill_resource`, and each user turns skills on or off for themselves. See [Tools: Skills](../tools.md#skills).
 
 A user may hold several roles; their permissions add up. warden never lets the last

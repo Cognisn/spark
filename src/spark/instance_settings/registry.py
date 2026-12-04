@@ -456,6 +456,10 @@ _SPECS: tuple[SettingSpec, ...] = (
         "listen_along",
         _U,
     ),
+    # begin feat/0.3.0-canned-prompt-suggestions: the model may suggest a canned prompt
+    # unprompted (SC17); an explicit request works either way.
+    _toggle("canned_prompts.suggest", _U, True),
+    # end feat/0.3.0-canned-prompt-suggestions
     # begin feat/0.3.0-plan-rates: managed Bedrock plans (spark.plans.settings). Start-up
     # configuration set by the deployment; locked on hosted instances (MP13).
     _text("plans.rates_secret_arn", "", _S),

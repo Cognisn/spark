@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from spark.database.scope import READABLE_CONVERSATIONS
 from spark.database.skill_shares import (
     EVERYONE,
     MODIFIER,
@@ -49,6 +50,7 @@ __all__ = [
     "FOLDER_NAME_MAX",
     "INSTRUCTIONS_MAX",
     "TITLE_MAX",
+    "TOOL_RESULTS_PREFIX",
     "FolderNameTaken",
     "FolderNotEmpty",
     "FolderTooDeep",
@@ -64,6 +66,8 @@ __all__ = [
     "move_folder",
     "move_prompt",
     "owned_shares",
+    "proposals_in",
+    "recent_user_messages",
     "rename_folder",
     "require",
     "role_of",
@@ -795,3 +799,60 @@ async def visible(db: Executor, user_guid: str) -> Visible:
     # A shared prompt's folder is its owner's: never shown to the grantee.
     found.shared = [{**p, "folder_id": None} for p in sorted(best.values(), key=lambda p: p["id"])]
     return found
+
+
+# -- The user's own recent prompts (SC17) ---------------------------------------------------
+
+#: Opens a message holding tool results, stored in the user's place with the role ``user``.
+TOOL_RESULTS_PREFIX = "[TOOL_RESULTS]"
+
+
+async def recent_user_messages(
+    db: Executor, user_guid: str, since: str, limit: int
+) -> list[dict[str, Any]]:
+    """The newest messages ``user_guid`` wrote themselves since ``since``, newest first.
+
+    Only rows with the role ``user`` sent by ``user_guid``, in conversations they may
+    still read: the model's messages, other members' messages and conversations the user
+    has left never come back. Tool results are stored in the user's place with the role
+    ``user``, so the caller still filters those out (:mod:`spark.canned_prompts.suggestions`).
+    An empty guid sees nothing.
+    """
+    if not user_guid or limit <= 0:
+        return []
+    rows = await db.fetch_all(
+        "SELECT id, conversation_id, content, timestamp FROM messages"
+        " WHERE user_guid = ? AND role = 'user' AND timestamp >= ?"
+        f" AND conversation_id IN ({READABLE_CONVERSATIONS})"
+        " ORDER BY id DESC LIMIT ?",
+        (user_guid, since, user_guid, int(limit)),
+    )
+    return [
+        {
+            "id": int(r["id"]),
+            "conversation_id": int(r["conversation_id"]),
+            "content": str(r["content"] or ""),
+            "timestamp": str(r["timestamp"]),
+        }
+        for r in rows
+    ]
+
+
+async def proposals_in(db: Executor, user_guid: str, conversation_id: int, marker: str) -> int:
+    """How many tool results in a conversation ``user_guid`` may read carry ``marker``.
+
+    Tool results are stored with the role ``user``, opened by :data:`TOOL_RESULTS_PREFIX`;
+    a message a person typed never counts, and a conversation the user may not read
+    counts nothing.
+    """
+    if not user_guid:
+        return 0
+    if "%" in marker or "_" in marker:
+        raise ValueError("a marker holds no LIKE wildcards")
+    value = await db.fetch_value(
+        "SELECT COUNT(*) FROM messages WHERE conversation_id = ? AND role = 'user'"
+        " AND content LIKE ? AND content LIKE ?"
+        f" AND conversation_id IN ({READABLE_CONVERSATIONS})",
+        (conversation_id, TOOL_RESULTS_PREFIX + "%", "%" + marker + "%", user_guid),
+    )
+    return int(value or 0)

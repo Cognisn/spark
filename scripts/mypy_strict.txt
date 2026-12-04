@@ -75,3 +75,4 @@ src/spark/skills/library.py
 src/spark/web/endpoints/skills.py
 src/spark/canned_prompts
 src/spark/web/endpoints/canned_prompts.py
+src/spark/tools/canned_prompts.py

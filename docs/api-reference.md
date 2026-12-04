@@ -515,6 +515,17 @@ Everything the user sees, in three sections:
 Create a prompt: `title`, `instructions`, optional `folder_id`, and `system: true` for a
 System prompt. **Response:** `{"status": "ok", "id": 12}`.
 
+### GET /api/canned-prompts/preferences
+
+The signed-in user's "Suggest canned prompts" preference: `{"suggest": true}` (on by
+default).
+
+### POST /api/canned-prompts/preferences
+
+Turn the model's unprompted canned prompt suggestions on or off for the signed-in user:
+`{"suggest": false}`. A server keeps it as the user's preference `canned_prompts.suggest`;
+personal mode writes it to `config.yaml`. 400 unless `suggest` is true or false.
+
 ### GET /api/canned-prompts/{id}
 
 One prompt: `id`, `title`, `instructions`, `folder_id` (null for a prompt shared with you),

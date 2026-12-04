@@ -86,6 +86,13 @@ Files attached in chat are named at the end of the message by file id: read them
 | `update_project` | Propose a change to a project the user owns, shown before and after, applied when they confirm |
 | `move_conversation_to_project` | Propose moving this conversation into or out of a project, with who would gain or lose sight of it |
 
+### Canned prompts
+| Tool | Description |
+|------|-------------|
+| `propose_canned_prompt` | Propose a canned prompt on a card the user can edit, then Save or Dismiss; nothing is saved by the tool |
+| `list_canned_prompts` | List the canned prompts the user can see (System, Mine, Shared) by title and folder |
+| `recent_user_prompts` | Short excerpts of the user's own recent messages, to notice a request they keep repeating |
+
 ### Memory (always available)
 | Tool | Description |
 |------|-------------|
