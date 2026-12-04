@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc127] - 2026-12-04
+
 ### Added
 
 - Charts and diagrams in documents: `create_word` and `create_pdf` take `chart` and `diagram` blocks, and `create_powerpoint` takes `chart` and `diagram` slides. A block names a chart or diagram the sender may read by its file id or title (one of the conversation's, by any member, or one of the sender's own), or gives a chart definition or Mermaid source inline, checked as `create_chart` and `create_diagram` check them. Spark renders it on the server and places it with an optional caption, width and alignment; on a slide it is sized to fit under the title. A block that cannot be found, read or drawn refuses the whole document with the block and the reason, and no file is written.
