@@ -12,6 +12,8 @@ Creates a Microsoft Word (.docx) document with rich formatting. Use for generati
 | content | array | Yes | Array of content blocks in document order |
 | title | string | Yes | A short, specific title such as "Quarterly sales review" (no file extension, at most 120 characters). It names the document in the conversation, is stored with the file and is set as its title metadata |
 | author | string | No | Document author metadata |
+| template | object | No | Start from a Word template a skill carries: `{"skill": "<skill name>", "file": "<path in the skill>"}`, as the skill's instructions give it. See "Templates" below |
+| fields | object | No | With a template: text for the places it marks, by name, such as `{"client": "Wattle Creek Council"}` |
 
 ### Content Block Types
 
@@ -88,6 +90,32 @@ SPARK draws the chart or diagram on the server as the conversation draws it, wit
 
 
 The answer names the title, where the document was written and its file id (`file 12`), which `show_document` and `read_my_file` take. In personal mode the document is written to the allowed folder and a copy is kept in your files for its id. A missing or blank title is refused before anything is written.
+
+## Templates
+
+A report skill can carry its organisation's template (`.docx` or `.dotx`). When a skill you loaded names one, pass it as `template` exactly as the skill gives it:
+
+- The document starts from the template: its styles, theme, page setup, headers and footers, and any cover page in its body. Your blocks follow.
+- Give a heading, paragraph, list or table block a `style` the skill names (such as `"style": "Body Text"`, or a table style for a table). Leave `style` out to use the template's `Normal`, `Heading 1` to `Heading 4`, `List Bullet` and `List Number`. Avoid `colour` and `font_size` with a template: its styles carry the look.
+- `fields` fills the places the template marks (content controls by tag or title, and bookmarks), such as the client's name and the date. The skill says which fields there are.
+- Only a template from a skill the user has turned on can be used. A template that cannot be used (not found, a style or field it lacks, macros, embedded objects or links to outside files) refuses the document with the reason: fix the call, or tell the user what is wrong with the template.
+
+```json
+{
+  "tool": "create_word",
+  "input": {
+    "path": "reports/wattle-creek-findings.docx",
+    "title": "Wattle Creek Council findings report",
+    "template": {"skill": "bellbird-client-report", "file": "templates/report.dotx"},
+    "fields": {"client": "Wattle Creek Council", "report_date": "4 December 2026", "reference": "BA-0042"},
+    "content": [
+      {"type": "heading", "text": "Summary", "level": 1},
+      {"type": "paragraph", "text": "Water quality improved at four of five sites.", "style": "Bellbird Body"},
+      {"type": "table", "style": "Bellbird Grid", "rows": [["Site", "Turbidity (NTU)"], ["Creek mouth", 4.2]]}
+    ]
+  }
+}
+```
 
 ## Examples
 

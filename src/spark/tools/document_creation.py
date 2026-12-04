@@ -25,7 +25,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, BinaryIO, Final
 from xml.sax.saxutils import escape
 
 from spark import files as files_pkg
@@ -47,6 +47,7 @@ from spark.files.paths import PathRefused
 from spark.files.scope import ToolScope
 from spark.files.titles import TITLE_LIMIT, TitleRefused, clean_text, require_title
 from spark.rendering import RenderError, RenderOptions, configured_settings, render_png
+from spark.skills.templates import Template, TemplateRefused, find_template
 
 logger = logging.getLogger(__name__)
 
@@ -133,6 +134,28 @@ FIGURE_OPTIONS: Final[dict[str, Any]] = {
     },
 }
 
+_TEMPLATE: Final[dict[str, Any]] = {
+    "type": "object",
+    "description": (
+        "Start from a template one of your enabled skills carries: {skill, file}, the "
+        "skill's name and the template's path in it, as the skill's instructions give "
+        "them. The document takes the template's styles, theme, page setup, headers and "
+        "footers; a skill's template is used only when the skill says to."
+    ),
+    "properties": {
+        "skill": {"type": "string", "description": "The skill's name."},
+        "file": {"type": "string", "description": "The template's path in the skill."},
+    },
+    "required": ["skill", "file"],
+}
+_STYLE: Final[dict[str, Any]] = {
+    "type": "string",
+    "description": (
+        "heading, paragraph, list or table: the name of a style in the template (or the "
+        "document), such as 'Body Text'; a table takes a table style."
+    ),
+}
+
 TOOLS = [
     {
         "name": "create_word",
@@ -204,6 +227,7 @@ TOOLS = [
                                 "for an image, 6 for a chart or diagram).",
                             },
                             **FIGURE_OPTIONS,
+                            "style": _STYLE,
                         },
                         "required": ["type"],
                     },
@@ -212,6 +236,15 @@ TOOLS = [
                 "author": {
                     "type": "string",
                     "description": "Document author metadata.",
+                },
+                "template": _TEMPLATE,
+                "fields": {
+                    "type": "object",
+                    "description": (
+                        "With a template: text for the places it marks, by name (its "
+                        "content controls' tags or titles and its bookmarks), such as "
+                        '{"client": "Wattle Creek Council"}.'
+                    ),
                 },
             },
             "required": ["path", "title", "content"],
@@ -341,6 +374,22 @@ TOOLS = [
                                 "description": "chart or diagram: default center.",
                             },
                             "notes": {"type": "string"},
+                            "layout_name": {
+                                "type": "string",
+                                "description": (
+                                    "The name of a layout in the template (or the default "
+                                    "deck) for this slide, such as 'Section Header'; "
+                                    "layout still says what the slide holds."
+                                ),
+                            },
+                            "placeholders": {
+                                "type": "object",
+                                "description": (
+                                    "Text for the layout's placeholders by name, such as "
+                                    '{"Client": "Wattle Creek Council"}; a list '
+                                    "gives one line each."
+                                ),
+                            },
                         },
                         "required": ["layout"],
                     },
@@ -350,6 +399,7 @@ TOOLS = [
                     "type": "string",
                     "description": "Presentation author metadata.",
                 },
+                "template": _TEMPLATE,
             },
             "required": ["path", "title", "slides"],
         },
@@ -486,9 +536,11 @@ def execute(tool_name: str, tool_input: dict[str, Any], *, scope: ToolScope) -> 
     :class:`~spark.database.files.QuotaExceeded` when the document would exceed the
     user's quota (nothing is written then).
 
-    Every table is checked and every chart and diagram rendered before anything is
-    written; a block that cannot be made is answered "The document was not made:"
-    with the block and the reason, and no file is written.
+    Every table is checked, every chart and diagram rendered and the template (when
+    one is named) found and checked before anything is written; a block or template
+    that cannot be used is answered "The document was not made:" with the block and the
+    reason, and no file is written. That answer, and an error, is a
+    :class:`DocumentRefusal`.
     """
     creators: dict[str, Creator] = {
         "create_word": _create_word,
@@ -503,15 +555,20 @@ def execute(tool_name: str, tool_input: dict[str, Any], *, scope: ToolScope) -> 
     title = require_title(tool_input.get("title"))
     target = scope.resolve(str(tool_input["path"]))
     images = _image_resolver(scope)
-    details: list[str] = []
     document = {**tool_input, "title": title}
+    # The whole document is made in memory first: a refusal or an error leaves nothing.
+    built = io.BytesIO()
     try:
         parts = _prepare(tool_name, document, scope)
+        detail = creator(built, document, images, parts)
     except DocumentRefused as refused:
-        return f"The document was not made: {refused}"
+        return DocumentRefusal(f"The document was not made: {refused}")
+    except Exception as e:
+        logger.error("Document creation error (%s): %s", tool_name, e, exc_info=True)
+        return DocumentRefusal(f"Error creating document: {e}")
 
     def write(path: Path) -> None:
-        details.append(creator(path, document, images, parts))
+        path.write_bytes(built.getvalue())
 
     try:
         _, file_id = scope.write_artefact(
@@ -521,14 +578,20 @@ def execute(tool_name: str, tool_input: dict[str, Any], *, scope: ToolScope) -> 
         raise
     except Exception as e:
         logger.error("Document creation error (%s): %s", tool_name, e, exc_info=True)
-        return f"Error creating document: {e}"
-    made = f'{_LABELS[tool_name]} "{title}" created: {scope.show(target)}'
-    made += details[0] if details else ""
+        return DocumentRefusal(f"Error creating document: {e}")
+    made = f'{_LABELS[tool_name]} "{title}" created: {scope.show(target)}{detail}'
     if file_id is None:
         return f"{made}."
     if scope.is_server:
         return f"{made}, file {file_id}."
     return f"{made}, kept in your files as file {file_id}."
+
+
+class DocumentRefusal(str):
+    """An answer saying no document was made (a refusal or an error): the registry
+    reports it to the model as a tool error (Q145). Its text is the answer."""
+
+    __slots__ = ()
 
 
 # ---------------------------------------------------------------------------
@@ -593,20 +656,26 @@ class Parts:
 
     figures: dict[int, Figure]
     tables: dict[int, TableSpec]
+    template: Template | None = None
 
 
-Creator = Callable[[Path, dict[str, Any], ImageResolver, Parts], str]
+Creator = Callable[[BinaryIO, dict[str, Any], ImageResolver, Parts], str]
 Sender = tuple[str, BridgeLike, int | None]
 
 
 def _prepare(tool_name: str, document: dict[str, Any], scope: ToolScope) -> Parts:
-    """Check every table and render every chart and diagram of the document.
+    """Check every table, render every chart and diagram and find the template.
 
-    Raises :class:`DocumentRefused` naming the first block that cannot be made.
+    Raises :class:`DocumentRefused` naming the first block (or the template) that
+    cannot be used.
     """
-    parts = Parts({}, {})
     if tool_name == "create_excel":
-        return parts
+        sheets = document.get("sheets")
+        if not isinstance(sheets, list) or not all(isinstance(s, dict) for s in sheets):
+            raise DocumentRefused("sheets must be a list of sheets, each with a name and rows.")
+        return Parts({}, {})
+    template = _template(tool_name, document, scope)
+    parts = Parts({}, {}, template)
     slides = tool_name == "create_powerpoint"
     blocks = document.get("slides" if slides else "content") or []
     if not isinstance(blocks, list):
@@ -627,6 +696,40 @@ def _prepare(tool_name: str, document: dict[str, Any], scope: ToolScope) -> Part
         except (DocumentRefused, ChartRefused, TitleRefused) as exc:
             raise DocumentRefused(f"{where}: {exc}") from exc
     return parts
+
+
+# The document a template is for, by tool.
+_TEMPLATE_KINDS: Final = {"create_word": "word", "create_powerpoint": "powerpoint"}
+
+
+def _template(tool_name: str, document: dict[str, Any], scope: ToolScope) -> Template | None:
+    """The cleaned template the document names, from one of the sender's enabled skills
+    (:mod:`spark.skills.templates`), or ``None`` when it names none."""
+    ref = document.get("template")
+    fields = document.get("fields")
+    if ref is None:
+        if fields is not None:
+            raise DocumentRefused("fields fill the places a template marks: give template too.")
+        return None
+    kind = _TEMPLATE_KINDS.get(tool_name)
+    if kind is None:
+        raise DocumentRefused("template: only create_word and create_powerpoint take one.")
+    if fields is not None and (
+        not isinstance(fields, dict)
+        or not all(
+            isinstance(v, str) or (isinstance(v, int | float) and not isinstance(v, bool))
+            for v in fields.values()
+        )
+    ):
+        raise DocumentRefused("fields must be an object of field names and their text.")
+    sender = _sender(scope)
+    if sender is None:
+        raise DocumentRefused("template: a template comes from your skills, not available here.")
+    user, db, conversation_id = sender
+    try:
+        return find_template(ref, kind, user_guid=user, db=db, conversation_id=conversation_id)
+    except TemplateRefused as exc:
+        raise DocumentRefused(f"template: {exc}") from exc
 
 
 class _Renderer:
@@ -1140,7 +1243,9 @@ def _word_borders(table: Any, borders: str) -> None:
     )
 
 
-def _word_table(doc: Any, spec: TableSpec) -> None:
+def _word_table(
+    doc: Any, spec: TableSpec, text_width: float = _WORD_TEXT_WIDTH, style: str | None = None
+) -> None:
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.oxml import OxmlElement
     from docx.shared import Inches, RGBColor
@@ -1151,13 +1256,15 @@ def _word_table(doc: Any, spec: TableSpec) -> None:
         "right": WD_ALIGN_PARAGRAPH.RIGHT,
     }
     if spec.caption:
-        caption = doc.add_paragraph(spec.caption, style="Caption")
+        caption = _word_caption(doc, spec.caption)
         caption.paragraph_format.keep_with_next = True
     table = doc.add_table(rows=spec.rows, cols=spec.cols)
+    if style is not None:
+        table.style = doc.styles[style]
     _word_borders(table, spec.borders)
     if any(w is not None for w in spec.widths):
         table.autofit = False
-        for i, width in enumerate(_fill_widths(spec.widths, _WORD_TEXT_WIDTH)):
+        for i, width in enumerate(_fill_widths(spec.widths, text_width)):
             table.columns[i].width = Inches(width)
             for row in table.rows:
                 row.cells[i].width = Inches(width)
@@ -1200,24 +1307,82 @@ def _word_figure(doc: Any, figure: Figure) -> None:
     picture.alignment = align
     if figure.caption:
         picture.paragraph_format.keep_with_next = True
-        caption = doc.add_paragraph(figure.caption, style="Caption")
+        caption = _word_caption(doc, figure.caption)
         caption.alignment = align
 
 
+def _word_has_style(doc: Any, name: str, kind: Any) -> bool:
+    try:
+        return bool(doc.styles[name].type == kind)
+    except KeyError:
+        return False
+
+
+def _word_caption(doc: Any, text: str) -> Any:
+    """A caption in the Caption style, or in italics when a template has no such style."""
+    from docx.enum.style import WD_STYLE_TYPE
+
+    if _word_has_style(doc, "Caption", WD_STYLE_TYPE.PARAGRAPH):
+        return doc.add_paragraph(text, style="Caption")
+    paragraph = doc.add_paragraph()
+    paragraph.add_run(text).italic = True
+    return paragraph
+
+
+def _word_style(doc: Any, block: dict[str, Any], table: bool = False) -> str | None:
+    """The style a block names, checked against the document's (the template's) styles.
+
+    Raises :class:`DocumentRefused` naming the styles there are.
+    """
+    from docx.enum.style import WD_STYLE_TYPE
+
+    name = block.get("style")
+    if name is None:
+        return None
+    kind = WD_STYLE_TYPE.TABLE if table else WD_STYLE_TYPE.PARAGRAPH
+    label = "table" if table else "paragraph"
+    if not isinstance(name, str) or not name.strip():
+        raise DocumentRefused(f"style must be the name of a {label} style.")
+    if _word_has_style(doc, name.strip(), kind):
+        return name.strip()
+    names = sorted(str(s.name) for s in doc.styles if s.type == kind and s.name)
+    shown = ", ".join(names[:_STYLES_SHOWN]) + (", ..." if len(names) > _STYLES_SHOWN else "")
+    raise DocumentRefused(f"style '{name}' is not a {label} style here; there are: {shown}.")
+
+
+_STYLES_SHOWN: Final = 40
+
+
+def _word_text_width(doc: Any) -> float:
+    """The width between the margins of the last section, in inches."""
+    section = doc.sections[-1]
+    try:
+        width = (section.page_width - section.left_margin - section.right_margin) / 914400
+    except TypeError:
+        return _WORD_TEXT_WIDTH
+    return float(width) if width > 0 else _WORD_TEXT_WIDTH
+
+
 def _create_word(
-    path: Path, tool_input: dict[str, Any], images: ImageResolver, parts: Parts
+    out: BinaryIO, tool_input: dict[str, Any], images: ImageResolver, parts: Parts
 ) -> str:
     from docx import Document
+    from docx.enum.style import WD_STYLE_TYPE
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.shared import Inches, Pt, RGBColor
 
-    doc = Document()
+    # A template's styles, theme, page setup, headers, footers and body come with it.
+    template = parts.template
+    doc = Document(io.BytesIO(template.data)) if template is not None else Document()
 
     # Metadata
     if tool_input.get("title"):
         doc.core_properties.title = tool_input["title"]
     if tool_input.get("author"):
         doc.core_properties.author = tool_input["author"]
+    if tool_input.get("fields"):
+        fill_word_fields(doc, tool_input["fields"])
+    text_width = _word_text_width(doc)
 
     align_map = {
         "left": WD_ALIGN_PARAGRAPH.LEFT,
@@ -1226,17 +1391,33 @@ def _create_word(
         "justify": WD_ALIGN_PARAGRAPH.JUSTIFY,
     }
 
+    def has(name: str) -> bool:
+        return _word_has_style(doc, name, WD_STYLE_TYPE.PARAGRAPH)
+
     for index, block in enumerate(tool_input.get("content", [])):
         block_type = block.get("type", "")
+        try:
+            style = _word_style(doc, block, table=block_type == "table")
+        except DocumentRefused as exc:
+            raise DocumentRefused(f"block {index + 1} ({block_type}): {exc}") from exc
 
         if block_type == "heading":
             level = min(max(block.get("level", 1), 1), 4)
-            p = doc.add_heading(block.get("text", ""), level=level)
-            if block.get("alignment"):
-                p.alignment = align_map.get(block["alignment"])
+            text = block.get("text", "")
+            if style is not None:
+                p = doc.add_paragraph(text, style=style)
+            elif has(f"Heading {level}"):
+                p = doc.add_heading(text, level=level)
+            else:  # a template without heading styles
+                p = doc.add_paragraph()
+                run = p.add_run(text)
+                run.bold = True
+                run.font.size = Pt({1: 16, 2: 14, 3: 12, 4: 11}[level])
+            if block.get("alignment") in align_map:
+                p.alignment = align_map[block["alignment"]]
 
         elif block_type == "paragraph":
-            p = doc.add_paragraph()
+            p = doc.add_paragraph(style=style)
             if block.get("alignment") in align_map:
                 p.alignment = align_map[block["alignment"]]
             run = p.add_run(block.get("text", ""))
@@ -1262,14 +1443,20 @@ def _create_word(
         elif block_type == "table":
             spec = parts.tables.get(index)
             if spec is not None:
-                _word_table(doc, spec)
+                _word_table(doc, spec, text_width, style)
 
         elif block_type == "list":
             items = block.get("items", [])
             ordered = block.get("ordered", False)
+            list_style = style or ("List Number" if ordered else "List Bullet")
             for i, item in enumerate(items):
-                style = "List Number" if ordered else "List Bullet"
-                doc.add_paragraph(item, style=style)
+                if has(list_style):
+                    doc.add_paragraph(item, style=list_style)
+                else:  # a template without list styles
+                    mark = f"{i + 1}. " if ordered else "\u2022 "
+                    doc.add_paragraph(
+                        f"{mark}{item}", style="List Paragraph" if has("List Paragraph") else None
+                    )
 
         elif block_type == "image":
             img_path = images(block.get("image_path", ""))
@@ -1283,8 +1470,137 @@ def _create_word(
         elif block_type == "page_break":
             doc.add_page_break()  # type: ignore[no-untyped-call]
 
-    doc.save(str(path))
+    doc.save(out)
     return ""
+
+
+# ---------------------------------------------------------------------------
+# Word fields: content controls and bookmarks a template marks (SC11)
+# ---------------------------------------------------------------------------
+
+_W_NS: Final = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+
+
+def _w(tag: str) -> str:
+    return f"{{{_W_NS}}}{tag}"
+
+
+def _word_roots(doc: Any) -> list[Any]:
+    """The body, then every header and footer part's root element."""
+    roots = [doc.element.body]
+    for rel in doc.part.rels.values():
+        if rel.is_external:
+            continue
+        if rel.reltype.endswith(("/header", "/footer")):
+            roots.append(rel.target_part.element)
+    return roots
+
+
+def _word_field_names(element: Any) -> list[str]:
+    """A content control's names: its tag and its title (alias)."""
+    names = []
+    properties = element.find(_w("sdtPr"))
+    if properties is not None:
+        for tag in ("tag", "alias"):
+            found = properties.find(_w(tag))
+            if found is not None and found.get(_w("val")):
+                names.append(str(found.get(_w("val"))))
+    return names
+
+
+def word_fields(doc: Any) -> list[str]:
+    """The places a Word document (a template) marks to fill: its content controls' tags
+    and titles and its bookmarks (not Word's hidden ones, which start with ``_``)."""
+    found: list[str] = []
+    for root in _word_roots(doc):
+        for sdt in root.iter(_w("sdt")):
+            found.extend(_word_field_names(sdt))
+        for mark in root.iter(_w("bookmarkStart")):
+            name = str(mark.get(_w("name")) or "")
+            if name and not name.startswith("_"):
+                found.append(name)
+    return sorted(set(found), key=str.casefold)
+
+
+def fill_word_fields(doc: Any, fields: dict[str, Any]) -> None:
+    """Put each field's text into the content controls and bookmarks of that name
+    (case ignored). Raises :class:`DocumentRefused` for a name the document lacks."""
+    known = {name.casefold() for name in word_fields(doc)}
+    wanted = {str(k).casefold(): str(v) for k, v in fields.items()}
+    for name in fields:
+        if str(name).casefold() not in known:
+            listed = ", ".join(word_fields(doc)) or "none"
+            raise DocumentRefused(
+                f"fields: the template has no field '{name}'; its fields are: {listed}."
+            )
+    for root in _word_roots(doc):
+        for sdt in list(root.iter(_w("sdt"))):
+            names = [n.casefold() for n in _word_field_names(sdt)]
+            value = next((wanted[n] for n in names if n in wanted), None)
+            if value is not None:
+                _fill_content_control(sdt, value)
+        for mark in list(root.iter(_w("bookmarkStart"))):
+            value = wanted.get(str(mark.get(_w("name")) or "").casefold())
+            if value is not None:
+                _fill_bookmark(mark, value)
+
+
+def _word_run(text: str, properties: Any = None) -> Any:
+    from copy import deepcopy
+
+    from docx.oxml import OxmlElement
+
+    run = OxmlElement("w:r")
+    if properties is not None:
+        kept = deepcopy(properties)
+        for style in kept.findall(_w("rStyle")):
+            if str(style.get(_w("val")) or "").lower() == "placeholdertext":
+                kept.remove(style)
+        run.append(kept)
+    text_element = OxmlElement("w:t")
+    text_element.text = text
+    text_element.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+    run.append(text_element)
+    return run
+
+
+def _fill_content_control(sdt: Any, value: str) -> None:
+    properties = sdt.find(_w("sdtPr"))
+    if properties is not None:
+        for shown in properties.findall(_w("showingPlcHdr")):
+            properties.remove(shown)
+    content = sdt.find(_w("sdtContent"))
+    if content is None:
+        return
+    runs = list(content.iter(_w("r")))
+    first = runs[0] if runs else None
+    run = _word_run(value, first.find(_w("rPr")) if first is not None else None)
+    if first is not None:
+        first.addprevious(run)
+        for old in runs:
+            old.getparent().remove(old)
+        return
+    paragraph = content.find(_w("p"))
+    (paragraph if paragraph is not None else content).append(run)
+
+
+def _fill_bookmark(mark: Any, value: str) -> None:
+    """Replace the runs between a bookmark's start and end (in one paragraph) with the
+    value; a bookmark over several paragraphs gets the value at its start."""
+    parent = mark.getparent()
+    ident = mark.get(_w("id"))
+    between: list[Any] = []
+    for sibling in mark.itersiblings():
+        if sibling.tag == _w("bookmarkEnd") and sibling.get(_w("id")) == ident:
+            break
+        between.append(sibling)
+    else:
+        between = []
+    runs = [e for e in between if e.tag == _w("r")]
+    first = runs[0] if runs else None
+    mark.addnext(_word_run(value, first.find(_w("rPr")) if first is not None else None))
+    for old in runs:
+        parent.remove(old)
 
 
 # ---------------------------------------------------------------------------
@@ -1293,7 +1609,7 @@ def _create_word(
 
 
 def _create_excel(
-    path: Path, tool_input: dict[str, Any], images: ImageResolver, parts: Parts
+    out: BinaryIO, tool_input: dict[str, Any], images: ImageResolver, parts: Parts
 ) -> str:
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -1368,7 +1684,7 @@ def _create_excel(
         if freeze:
             ws.freeze_panes = freeze
 
-    wb.save(str(path))
+    wb.save(out)
     total_rows = sum(len(s.get("rows", [])) for s in tool_input.get("sheets", []))
     return f" ({len(tool_input.get('sheets', []))} sheets, {total_rows} data rows)"
 
@@ -1377,11 +1693,32 @@ def _create_excel(
 # PowerPoint (.pptx)
 # ---------------------------------------------------------------------------
 
-# The slide's working area (the default template is 10 by 7.5 inches).
+# The slide's working area: half an inch in from each side and 0.3 inches up from the
+# bottom (9 by 7.2 inches on the default 10 by 7.5 inch slide).
 _SLIDE_LEFT: Final = 0.5
 _SLIDE_WIDTH: Final = 9.0
 _SLIDE_BOTTOM: Final = 7.2
 _CAPTION_HEIGHT: Final = 0.5
+_EMU_PER_INCH: Final = 914400
+
+
+@dataclass(frozen=True)
+class _SlideArea:
+    """Where a slide's table, figure and caption go, in inches."""
+
+    left: float = _SLIDE_LEFT
+    width: float = _SLIDE_WIDTH
+    bottom: float = _SLIDE_BOTTOM
+
+    @classmethod
+    def of(cls, prs: Any) -> _SlideArea:
+        width = (prs.slide_width or 0) / _EMU_PER_INCH
+        height = (prs.slide_height or 0) / _EMU_PER_INCH
+        if width <= 2 * _SLIDE_LEFT or height <= 1:
+            return cls()
+        return cls(_SLIDE_LEFT, width - 2 * _SLIDE_LEFT, height - 0.3)
+
+
 _TABLE_FONT_PT: Final = 12
 _CAPTION_GREY: Final = "595959"
 
@@ -1441,20 +1778,20 @@ def _ppt_borders(target: Any, edges: dict[str, bool]) -> None:
         properties.insert(position, _ppt_line(tag, drawn))
 
 
-def _ppt_table(slide: Any, spec: TableSpec, top: float) -> float:
+def _ppt_table(slide: Any, spec: TableSpec, top: float, area: _SlideArea) -> float:
     """Place the table at ``top`` (inches); returns where it is expected to end."""
     from pptx.enum.text import PP_ALIGN
     from pptx.util import Inches, Pt
 
     align = {"left": PP_ALIGN.LEFT, "center": PP_ALIGN.CENTER, "right": PP_ALIGN.RIGHT}
-    widths = _fill_widths(spec.widths, _SLIDE_WIDTH)
+    widths = _fill_widths(spec.widths, area.width)
     if all(w is None for w in spec.widths):
-        widths = [_SLIDE_WIDTH / spec.cols] * spec.cols
+        widths = [area.width / spec.cols] * spec.cols
     height = 0.4 * spec.rows
     shape = slide.shapes.add_table(
         spec.rows,
         spec.cols,
-        Inches(_SLIDE_LEFT),
+        Inches(area.left),
         Inches(top),
         Inches(sum(widths)),
         Inches(height),
@@ -1488,14 +1825,14 @@ def _ppt_table(slide: Any, spec: TableSpec, top: float) -> float:
     return top + height
 
 
-def _ppt_caption(slide: Any, text: str, top: float, alignment: str) -> None:
+def _ppt_caption(slide: Any, text: str, top: float, alignment: str, area: _SlideArea) -> None:
     from pptx.enum.text import PP_ALIGN
     from pptx.util import Inches, Pt
 
     box = slide.shapes.add_textbox(
-        Inches(_SLIDE_LEFT),
+        Inches(area.left),
         Inches(top),
-        Inches(_SLIDE_WIDTH),
+        Inches(area.width),
         Inches(_CAPTION_HEIGHT - 0.1),
     )
     box.text_frame.word_wrap = True
@@ -1512,11 +1849,10 @@ def _ppt_caption(slide: Any, text: str, top: float, alignment: str) -> None:
         run.font.color.rgb = _ppt_rgb(_CAPTION_GREY)
 
 
-def _ppt_figure(prs: Any, slide_def: dict[str, Any], figure: Figure) -> Any:
-    """A slide with its title and the figure, sized to fit under it, and its caption."""
+def _ppt_figure(slide: Any, slide_def: dict[str, Any], figure: Figure, area: _SlideArea) -> None:
+    """The slide's title and the figure, sized to fit under it, and its caption."""
     from pptx.util import Inches
 
-    slide = prs.slides.add_slide(prs.slide_layouts[5])  # Title Only
     top = 1.5
     title = slide.shapes.title
     if slide_def.get("title") and title is not None:
@@ -1524,35 +1860,170 @@ def _ppt_figure(prs: Any, slide_def: dict[str, Any], figure: Figure) -> Any:
     elif title is not None:
         title._element.getparent().remove(title._element)
         top = 0.5
-    room = _SLIDE_BOTTOM - top - (_CAPTION_HEIGHT if figure.caption else 0.0)
-    width = min(figure.width, _SLIDE_WIDTH)
+    room = area.bottom - top - (_CAPTION_HEIGHT if figure.caption else 0.0)
+    width = min(figure.width, area.width)
     height = width * figure.ratio
     if height > room:
         height = room
         width = height / figure.ratio
     left = (
-        _SLIDE_LEFT
+        area.left
         + {
             "left": 0.0,
-            "center": (_SLIDE_WIDTH - width) / 2,
-            "right": _SLIDE_WIDTH - width,
+            "center": (area.width - width) / 2,
+            "right": area.width - width,
         }[figure.alignment]
     )
     slide.shapes.add_picture(
         io.BytesIO(figure.png), Inches(left), Inches(top), Inches(width), Inches(height)
     )
     if figure.caption:
-        _ppt_caption(slide, figure.caption, top + height + 0.05, figure.alignment)
-    return slide
+        _ppt_caption(slide, figure.caption, top + height + 0.05, figure.alignment, area)
+
+
+# The layout each slide kind takes when no layout_name is given: by its name in the
+# default template, else by its place there.
+_PPT_LAYOUTS: Final[dict[str, tuple[str, int]]] = {
+    "title": ("Title Slide", 0),
+    "content": ("Title and Content", 1),
+    "two_column": ("Two Content", 3),
+    "table": ("Title Only", 5),
+    "image": ("Title Only", 5),
+    "chart": ("Title Only", 5),
+    "diagram": ("Title Only", 5),
+    "blank": ("Blank", 6),
+}
+_PPT_LAYOUTS_SHOWN: Final = 30
+
+
+def _ppt_all_layouts(prs: Any) -> list[Any]:
+    return [layout for master in prs.slide_masters for layout in master.slide_layouts]
+
+
+def _ppt_layout(prs: Any, kind: str, named: Any) -> Any:
+    """The layout a slide asks for by name (``layout_name``), or its kind's layout."""
+    layouts = _ppt_all_layouts(prs)
+    if named is not None:
+        if not isinstance(named, str) or not named.strip():
+            raise DocumentRefused("layout_name must be the name of one of the layouts.")
+        wanted = named.strip()
+        for match in (
+            lambda layout: layout.name == wanted,
+            lambda layout: str(layout.name).casefold() == wanted.casefold(),
+        ):
+            found = next((layout for layout in layouts if match(layout)), None)
+            if found is not None:
+                return found
+        names = [str(layout.name) for layout in layouts]
+        shown = ", ".join(names[:_PPT_LAYOUTS_SHOWN])
+        raise DocumentRefused(f"layout_name '{named}' is not one of the layouts: {shown}.")
+    name, place = _PPT_LAYOUTS.get(kind, _PPT_LAYOUTS["content"])
+    found = next((layout for layout in layouts if layout.name == name), None)
+    if found is not None:
+        return found
+    first = list(prs.slide_layouts)
+    return first[place] if place < len(first) else first[-1]
+
+
+def _ppt_layout_names(slide: Any, layout: Any) -> None:
+    """Give the slide's placeholders their layout's names, as PowerPoint does, so a
+    template's named placeholders (such as 'Client') can be filled by name."""
+    for placeholder in slide.placeholders:
+        base = layout.placeholders.get(idx=placeholder.placeholder_format.idx)
+        if base is not None and base.name:
+            placeholder.name = base.name
+
+
+def _ppt_drop_slides(prs: Any) -> None:
+    """Leave out a template's own slides; its masters and layouts stay."""
+    slide_ids = prs.slides._sldIdLst
+    for slide_id in list(slide_ids):
+        rel_id = slide_id.rId
+        slide_ids.remove(slide_id)
+        prs.part.drop_rel(rel_id)
+
+
+def _ppt_kind(placeholder: Any) -> Any:
+    try:
+        return placeholder.placeholder_format.type
+    except ValueError:
+        return None
+
+
+def _ppt_bodies(slide: Any) -> list[Any]:
+    """The slide's body (text or content) placeholders, in order."""
+    from pptx.enum.shapes import PP_PLACEHOLDER
+
+    kinds = (PP_PLACEHOLDER.BODY, PP_PLACEHOLDER.OBJECT)
+    return sorted(
+        (p for p in slide.placeholders if _ppt_kind(p) in kinds),
+        key=lambda p: p.placeholder_format.idx,
+    )
+
+
+def _ppt_subtitle(slide: Any) -> Any:
+    from pptx.enum.shapes import PP_PLACEHOLDER
+
+    found = next((p for p in slide.placeholders if _ppt_kind(p) == PP_PLACEHOLDER.SUBTITLE), None)
+    if found is not None:
+        return found
+    bodies = _ppt_bodies(slide)
+    return bodies[0] if bodies else None
+
+
+def _ppt_lines(placeholder: Any, lines: Sequence[Any]) -> None:
+    frame = placeholder.text_frame
+    frame.clear()
+    for i, line in enumerate(lines):
+        paragraph = frame.paragraphs[0] if i == 0 else frame.add_paragraph()
+        paragraph.text = str(line)
+
+
+def _ppt_placeholders(slide: Any, values: Any) -> None:
+    """Fill the slide's placeholders by name (case ignored): text, or a list of lines."""
+    if not isinstance(values, dict):
+        raise DocumentRefused("placeholders must be an object of placeholder names and text.")
+    placeholders = list(slide.placeholders)
+    for name, value in values.items():
+        found = next(
+            (p for p in placeholders if str(p.name).casefold() == str(name).casefold()), None
+        )
+        if found is None or not found.has_text_frame:
+            names = ", ".join(str(p.name) for p in placeholders if p.has_text_frame) or "none"
+            raise DocumentRefused(
+                f"the layout has no text placeholder '{name}'; its placeholders are: {names}."
+            )
+        _ppt_lines(found, value if isinstance(value, list) else [value])
+
+
+def _ppt_title_box(slide: Any, text: str, use_placeholder: bool) -> None:
+    """A table or image slide's title: the layout's title placeholder from a template,
+    else a text box (as before templates)."""
+    from pptx.util import Inches, Pt
+
+    if use_placeholder and slide.shapes.title is not None:
+        slide.shapes.title.text = text
+        return
+    box = slide.shapes.add_textbox(Inches(0.5), Inches(0.3), Inches(9), Inches(0.8))
+    frame = box.text_frame
+    frame.text = text
+    frame.paragraphs[0].font.size = Pt(24)
+    frame.paragraphs[0].font.bold = True
 
 
 def _create_powerpoint(
-    path: Path, tool_input: dict[str, Any], images: ImageResolver, parts: Parts
+    out: BinaryIO, tool_input: dict[str, Any], images: ImageResolver, parts: Parts
 ) -> str:
     from pptx import Presentation
-    from pptx.util import Inches, Pt
+    from pptx.util import Inches
 
-    prs = Presentation()
+    # A template's masters, layouts, theme and slide size come with it; its own slides
+    # are left out.
+    template = parts.template
+    prs = Presentation(io.BytesIO(template.data)) if template is not None else Presentation()
+    if template is not None:
+        _ppt_drop_slides(prs)
+    area = _SlideArea.of(prs)
 
     # Metadata
     if tool_input.get("title"):
@@ -1562,101 +2033,80 @@ def _create_powerpoint(
 
     for index, slide_def in enumerate(tool_input.get("slides", [])):
         layout_name = slide_def.get("layout", "content")
-
-        if layout_name == "title":
-            slide_layout = prs.slide_layouts[0]  # Title Slide
-            slide = prs.slides.add_slide(slide_layout)
-            if slide.shapes.title:
-                slide.shapes.title.text = slide_def.get("title", "")
-            if len(slide.placeholders) > 1:
-                slide.placeholders[1].text = slide_def.get("subtitle", "")
-
-        elif layout_name == "content":
-            slide_layout = prs.slide_layouts[1]  # Title and Content
-            slide = prs.slides.add_slide(slide_layout)
-            if slide.shapes.title:
-                slide.shapes.title.text = slide_def.get("title", "")
-            if len(slide.placeholders) > 1:
-                tf = slide.placeholders[1].text_frame
-                tf.clear()
-                for i, bullet in enumerate(slide_def.get("bullets", [])):
-                    if i == 0:
-                        tf.paragraphs[0].text = bullet
-                    else:
-                        p = tf.add_paragraph()
-                        p.text = bullet
-
-        elif layout_name == "two_column":
-            slide_layout = prs.slide_layouts[3]  # Two Content
-            slide = prs.slides.add_slide(slide_layout)
-            if slide.shapes.title:
-                slide.shapes.title.text = slide_def.get("title", "")
-            # Left column
-            if len(slide.placeholders) > 1:
-                tf = slide.placeholders[1].text_frame
-                tf.clear()
-                for i, item in enumerate(slide_def.get("left_bullets", [])):
-                    if i == 0:
-                        tf.paragraphs[0].text = item
-                    else:
-                        tf.add_paragraph().text = item
-            # Right column
-            if len(slide.placeholders) > 2:
-                tf = slide.placeholders[2].text_frame
-                tf.clear()
-                for i, item in enumerate(slide_def.get("right_bullets", [])):
-                    if i == 0:
-                        tf.paragraphs[0].text = item
-                    else:
-                        tf.add_paragraph().text = item
-
-        elif layout_name == "table":
-            slide_layout = prs.slide_layouts[5]  # Title Only
-            slide = prs.slides.add_slide(slide_layout)
-            # Add title as text box
-            if slide_def.get("title"):
-                txbox = slide.shapes.add_textbox(Inches(0.5), Inches(0.3), Inches(9), Inches(0.8))
-                tf = txbox.text_frame
-                tf.text = slide_def["title"]
-                tf.paragraphs[0].font.size = Pt(24)
-                tf.paragraphs[0].font.bold = True
-
-            spec = parts.tables.get(index)
-            if spec is not None:
-                end = _ppt_table(slide, spec, 1.5)
-                if spec.caption:
-                    _ppt_caption(
-                        slide,
-                        spec.caption,
-                        min(end + 0.1, _SLIDE_BOTTOM - 0.4),
-                        "center",
-                    )
-
-        elif layout_name == "image":
-            slide_layout = prs.slide_layouts[5]  # Title Only
-            slide = prs.slides.add_slide(slide_layout)
-            if slide_def.get("title"):
-                txbox = slide.shapes.add_textbox(Inches(0.5), Inches(0.3), Inches(9), Inches(0.8))
-                txbox.text_frame.text = slide_def["title"]
-                txbox.text_frame.paragraphs[0].font.size = Pt(24)
-                txbox.text_frame.paragraphs[0].font.bold = True
-            img_path = images(slide_def.get("image_path", ""))
-            if img_path:
-                slide.shapes.add_picture(img_path, Inches(1), Inches(1.5), Inches(8))
-
-        elif layout_name in _ARTEFACT_KINDS:
-            slide = _ppt_figure(prs, slide_def, parts.figures[index])
-
-        elif layout_name == "blank":
-            slide_layout = prs.slide_layouts[6]  # Blank
-            slide = prs.slides.add_slide(slide_layout)
+        try:
+            layout = _ppt_layout(prs, layout_name, slide_def.get("layout_name"))
+            slide = prs.slides.add_slide(layout)
+            _ppt_layout_names(slide, layout)
+            _ppt_slide(slide, slide_def, layout_name, index, parts, images, area)
+            if slide_def.get("placeholders") is not None:
+                _ppt_placeholders(slide, slide_def["placeholders"])
+        except DocumentRefused as exc:
+            raise DocumentRefused(f"slide {index + 1} ({layout_name}): {exc}") from exc
 
         # Speaker notes
         if slide_def.get("notes"):
             slide.notes_slide.notes_text_frame.text = slide_def["notes"]
 
-    prs.save(str(path))
+    prs.save(out)
     return f" ({len(tool_input.get('slides', []))} slides)"
+
+
+def _ppt_slide(
+    slide: Any,
+    slide_def: dict[str, Any],
+    layout_name: str,
+    index: int,
+    parts: Parts,
+    images: ImageResolver,
+    area: _SlideArea,
+) -> None:
+    """Fill one slide of its kind."""
+    from pptx.util import Inches
+
+    templated = parts.template is not None
+    if layout_name == "title":
+        if slide.shapes.title:
+            slide.shapes.title.text = slide_def.get("title", "")
+        subtitle = _ppt_subtitle(slide)
+        if subtitle is not None and slide_def.get("subtitle") is not None:
+            subtitle.text = slide_def.get("subtitle", "")
+
+    elif layout_name in ("content", "two_column"):
+        if slide.shapes.title:
+            slide.shapes.title.text = slide_def.get("title", "")
+        bodies = _ppt_bodies(slide)
+        columns = (
+            [slide_def.get("bullets", [])]
+            if layout_name == "content"
+            else [slide_def.get("left_bullets", []), slide_def.get("right_bullets", [])]
+        )
+        for body, lines in zip(bodies, columns, strict=False):
+            _ppt_lines(body, lines)
+
+    elif layout_name == "table":
+        if slide_def.get("title"):
+            _ppt_title_box(slide, str(slide_def["title"]), templated)
+        spec = parts.tables.get(index)
+        if spec is not None:
+            end = _ppt_table(slide, spec, 1.5, area)
+            if spec.caption:
+                _ppt_caption(
+                    slide,
+                    spec.caption,
+                    min(end + 0.1, area.bottom - 0.4),
+                    "center",
+                    area,
+                )
+
+    elif layout_name == "image":
+        if slide_def.get("title"):
+            _ppt_title_box(slide, str(slide_def["title"]), templated)
+        img_path = images(slide_def.get("image_path", ""))
+        if img_path:
+            slide.shapes.add_picture(img_path, Inches(1), Inches(1.5), Inches(8))
+
+    elif layout_name in _ARTEFACT_KINDS:
+        _ppt_figure(slide, slide_def, parts.figures[index], area)
 
 
 # ---------------------------------------------------------------------------
@@ -1750,7 +2200,9 @@ def _pdf_figure(figure: Figure) -> list[Any]:
     return flowables
 
 
-def _create_pdf(path: Path, tool_input: dict[str, Any], images: ImageResolver, parts: Parts) -> str:
+def _create_pdf(
+    out: BinaryIO, tool_input: dict[str, Any], images: ImageResolver, parts: Parts
+) -> str:
     from reportlab.lib.pagesizes import A4, letter
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import inch
@@ -1767,7 +2219,7 @@ def _create_pdf(path: Path, tool_input: dict[str, Any], images: ImageResolver, p
     doc_author = tool_input.get("author", "")
 
     doc = SimpleDocTemplate(
-        str(path),
+        out,
         pagesize=page_size,
         title=doc_title,
         author=doc_author,

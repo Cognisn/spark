@@ -12,6 +12,9 @@ Creates a Microsoft PowerPoint (.pptx) presentation. Use for generating slide de
 | slides | array | Yes | Array of slide definitions |
 | title | string | Yes | A short, specific title such as "Quarterly sales review" (no file extension, at most 120 characters). It names the document in the conversation, is stored with the file and is set as its title metadata |
 | author | string | No | Presentation author metadata |
+| template | object | No | Start from a PowerPoint template a skill carries: `{"skill": "<skill name>", "file": "<path in the skill>"}`, as the skill's instructions give it. See "Templates" below |
+
+Every slide may also take `layout_name` (the name of a layout in the template, or in the default deck, such as `"Section Header"`) and `placeholders` (text for the layout's placeholders by name, such as `{"Client": "Wattle Creek Council"}`; a list gives one line each).
 
 ### Slide Layouts
 
@@ -106,6 +109,30 @@ Empty slide. Use for custom content or as a separator.
 
 
 The answer names the title, where the document was written and its file id (`file 12`), which `show_document` and `read_my_file` take. In personal mode the document is written to the allowed folder and a copy is kept in your files for its id. A missing or blank title is refused before anything is written.
+
+## Templates
+
+A report skill can carry its organisation's template (`.pptx` or `.potx`). When a skill you loaded names one, pass it as `template` exactly as the skill gives it:
+
+- The deck starts from the template: its slide masters, layouts, theme and slide size. The template's own sample slides are left out.
+- `layout` still says what a slide holds; `layout_name` picks the template's layout for it by name (case ignored). Without `layout_name`, a slide takes the layout of the usual name (`Title Slide`, `Title and Content`, `Two Content`, `Title Only`, `Blank`) when the template has one.
+- `title`, `subtitle` and `bullets` fill the layout's title, subtitle and body placeholders; `placeholders` fills any other placeholder by its name, as the skill gives the names.
+- A layout or placeholder the template lacks, or a template that cannot be used, refuses the deck with the reason and the names it has.
+
+```json
+{
+  "tool": "create_powerpoint",
+  "input": {
+    "path": "decks/wattle-creek-summary.pptx",
+    "title": "Wattle Creek Council summary deck",
+    "template": {"skill": "bellbird-client-report", "file": "templates/deck.potx"},
+    "slides": [
+      {"layout": "title", "layout_name": "Bellbird Cover", "title": "Water quality review", "placeholders": {"Client": "Wattle Creek Council"}},
+      {"layout": "content", "layout_name": "Bellbird Content", "title": "Findings", "bullets": ["Turbidity fell at four sites", "Nitrates held steady"]}
+    ]
+  }
+}
+```
 
 ## Examples
 

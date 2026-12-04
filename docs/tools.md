@@ -145,6 +145,71 @@ Create Word, Excel, PowerPoint, and PDF documents with advanced formatting. Requ
 
 **Tables in documents.** A table has a header row (shaded and bold, and repeated at the top of each page in Word and PDF), and optionally column widths, alignment per column, number formats (integer, decimal, percent and currency, with places), banded rows, borders (all, horizontal, outer or none), a header colour, cell shading, bold or italic cells, merged cells (`colspan` and `rowspan`, placed as in HTML) and a caption. Rows of plain strings work as before. `get_tool_documentation` gives the model each tool's full guide.
 
+**Refusals are errors.** When a document tool refuses a document (a template, block, table, chart or diagram it cannot use, or an error while making it), nothing is written and the answer reaches the model as a tool error, with the reason, so the model fixes the call rather than reporting success.
+
+#### Report templates
+
+A skill can carry your organisation's Word or PowerPoint template, so that the reports and decks the assistant makes for that skill look like yours: your styles, fonts, colours, page setup, headers and footers, and for PowerPoint your slide masters and layouts.
+
+1. Make a skill that says what the report is and how to write it (its `SKILL.md`), and add the template to it as a file, for example `templates/report.dotx` (open the skill under My Skills and add the file, or import the whole skill folder as a ZIP).
+2. Turn the skill on. When you ask for that kind of report, the assistant loads the skill and calls `create_word` (or `create_powerpoint`) with `template: {"skill": "<skill name>", "file": "<path in the skill>"}`.
+3. The document starts from the template. The assistant's headings, paragraphs, lists, tables, charts and diagrams follow it, and it fills the places the template marks for names, dates and references.
+
+A template is used only from a skill you can see (your own, or one shared with you) and have turned on, for yourself and for the conversation. Naming another user's skill that is not shared with you is answered exactly as a skill that does not exist.
+
+| | Word | PowerPoint |
+|---|---|---|
+| File types | `.docx`, `.dotx` | `.pptx`, `.potx` |
+| Carried over | styles (paragraph, character, table and list), theme, page size and margins, headers and footers, and any cover page in the body | slide masters, layouts, theme and slide size; the template's own slides are left out |
+| Places to fill | content controls (by tag or title) and bookmarks, in the body, headers and footers | placeholders on a layout, by name |
+
+**Limits.** At most 10 templates in a skill; each at most 10 MB (the limit for any skill file), unpacking to at most 50 MB in at most 1,000 parts.
+
+**Safety.** A template is checked every time it is used:
+
+- **Macros are never kept.** A template with a VBA project or a macro-enabled content type is refused, and a skill that holds a macro-enabled Office file (`.docm`, `.dotm`, `.pptm`, `.potm`, `.ppsm`, `.xlsm`, `.xltm`) cannot be imported. Save the template as `.dotx` or `.potx` without macros.
+- **Embedded objects are refused**: OLE objects (such as an embedded spreadsheet or a chart's embedded workbook), ActiveX controls and embedded documents.
+- **Links to outside files are refused**, such as a picture linked rather than inserted. Hyperlinks are kept. Word's link to the template a file was made from (its attached template) is removed.
+- Template XML is read without DTDs, entities or network access.
+
+**Word.** A block may name a style the template defines (`"style": "Body Text"`), and a table a table style; a style the template lacks is refused, with the styles it has. Headings use the template's `Heading 1` to `Heading 4` and lists its `List Bullet` and `List Number`; a template without them still takes headings (bold text) and lists (marked items). `fields` fills the places the template marks, by a content control's tag or title or a bookmark's name, case ignored: `{"client": "Wattle Creek Council", "report_date": "4 December 2026"}`. A name the template lacks is refused, with the names it has. In Word, add content controls from the Developer tab (Properties gives the tag and title), or bookmarks from Insert, Bookmark. The document's content follows whatever the template's body already holds, such as a cover page.
+
+**PowerPoint.** A slide chooses a layout by name with `layout_name`, such as `"Section Header"`; `layout` still says what the slide holds. Without `layout_name` each kind takes the layout of the usual name (`Title Slide`, `Title and Content`, `Two Content`, `Title Only`, `Blank`) when the template has it. `title`, `subtitle` and `bullets` go into the layout's title, subtitle and body placeholders, and `placeholders` fills others by name (`{"Client": "Wattle Creek Council"}`, or a list for one line each). Placeholder names are set in PowerPoint's Selection Pane in Slide Master view. Tables, charts and diagrams are placed to fit the template's slide size.
+
+**An example report skill.** This skill belongs to an invented organisation, Bellbird Analytics Pty Ltd. Copy it, change the names, and put your own templates beside it:
+
+```
+bellbird-client-report/
+  SKILL.md
+  templates/report.dotx
+  templates/deck.potx
+```
+
+```markdown
+---
+name: bellbird-client-report
+description: Write a Bellbird Analytics client report in Word, or its summary deck in PowerPoint, from the firm's templates. Use when the user asks for a client report, findings report or client summary deck.
+---
+
+# Bellbird client report
+
+1. Ask for the client's name, the report date and the reference number if the user has not given them.
+2. Make the report with `create_word` and
+   `template: {"skill": "bellbird-client-report", "file": "templates/report.dotx"}`.
+   - Fill `fields`: `client` (the client's name), `report_date` (such as 4 December 2026)
+     and `reference` (such as BA-0042).
+   - Sections, in order: Summary, Findings, Recommendations, Next steps. Each section
+     starts with a level 1 `heading` block.
+   - Body text uses the style `Bellbird Body`; tables use the table style `Bellbird Grid`.
+3. For a summary deck, use `create_powerpoint` with
+   `template: {"skill": "bellbird-client-report", "file": "templates/deck.potx"}`.
+   - The first slide is a `title` slide with `layout_name` `Bellbird Cover`, the report's
+     title and `placeholders: {"Client": "<client name>"}`.
+   - Each finding gets a `content` slide with `layout_name` `Bellbird Content`: a short
+     title and at most five bullets.
+4. Title the document "<client name> findings report" (or "<client name> summary deck").
+```
+
 **Configuration:**
 
 ```yaml
@@ -364,7 +429,7 @@ server a user's skills are kept in the database (`user_skills`, `user_skill_file
 `skill_shares`), so every replica and the worker see the same skills; each process keeps
 a copy of the skills it uses in a cache folder (`skill-cache` beside the skills folder),
 where conduit lists and loads them. A skill may carry binary files, such as a document
-template: up to 10 MB a file and 20 MB a skill, and a skill ZIP of up to 20 MB can be
+template (see [Report templates](#report-templates)): up to 10 MB a file and 20 MB a skill, and a skill ZIP of up to 20 MB can be
 imported. The model reads only text resources (up to 256 KB each).
 
 **After upgrading a server.** Skills an administrator added to the instance skills folder

@@ -6,9 +6,9 @@ The document tools make files the user can open and download, and each one is an
 
 | Tool | Makes | Top-level parameters |
 |---|---|---|
-| `create_word` | a Word document (.docx) | `path`, `title`, `content`, `author` |
+| `create_word` | a Word document (.docx) | `path`, `title`, `content`, `author`, `template`, `fields` |
 | `create_excel` | an Excel workbook (.xlsx) | `path`, `title`, `sheets`, `author` |
-| `create_powerpoint` | a PowerPoint presentation (.pptx) | `path`, `title`, `slides`, `author` |
+| `create_powerpoint` | a PowerPoint presentation (.pptx) | `path`, `title`, `slides`, `author`, `template` |
 | `create_pdf` | a PDF document (.pdf) | `path`, `title`, `content`, `author`, `page_size` |
 
 Each tool's own documentation (`get_tool_documentation`) holds the full formatting guide for `content`, `sheets` and `slides`. This page covers only what is shared.
@@ -52,3 +52,12 @@ A `table` block (a `table` slide in `create_powerpoint`) takes `rows`, a list of
 ```
 
 When the user wants the figures to work with in a spreadsheet, put the rows in `create_excel` instead.
+
+## Templates from a skill
+
+A skill may carry a Word or PowerPoint template so its reports look like the user's organisation's. Use one only when a skill you loaded says to, and name it exactly as the skill does: `template: {"skill": "<skill name>", "file": "<path in the skill>"}` on `create_word` or `create_powerpoint`.
+
+- The document takes the template's styles, theme, page setup, headers and footers (and in PowerPoint its masters and layouts). Leave colours and font sizes to the template.
+- In Word, a block's `style` names one of the template's styles, and `fields` fills the places the template marks (content controls and bookmarks), such as the client's name and the date.
+- In PowerPoint, a slide's `layout_name` picks one of the template's layouts and `placeholders` fills its placeholders by name.
+- When a template is refused (not found, a style, field, layout or placeholder it lacks, or macros, embedded objects or links to outside files), no document is made and the answer says why: fix the call, or tell the user what to change in the template.

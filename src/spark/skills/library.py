@@ -119,6 +119,10 @@ def check_skill_files(
         refusal = bad_path(path)
         if refusal is not None:
             raise SkillValidationError(refusal)
+    # Word and PowerPoint templates (SC11, SC12): no macro-enabled files, a limited count.
+    from spark.skills.templates import check_skill_templates
+
+    check_skill_templates(files)
     data = files.get("SKILL.md")
     if data is None:
         raise SkillValidationError("SKILL.md is missing")
