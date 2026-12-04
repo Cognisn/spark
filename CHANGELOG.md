@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc134] - 2026-12-05
+
 ### Fixed
 
 - **A used-up plan shows its banner when a page opens (Q147).** On a managed instance, `GET /api/usage/me` (which the chat page reads on load and on a model change, and the debate and panel pages on load) now answers the deployment's plan (kind `plan`, as a turn reports it) when the plan's standing is worse than the user's own credits on the managed connection, so the exhausted plan's banner and top-up hint (ask your administrator for a User, the Request a top-up link for an administrator) show before anything is sent. Asked without a connection, the plan counts when the user may use the managed connection. A debate or panel question in QA is checked the same way, so a used-up plan refuses it with 429, unstored. Any other connection, a user who may not use the managed connection, self-hosted instances and personal mode answer as before. `budgets.page_standing` builds it. The live check `SOV-5.02` now runs as an ordinary test.
