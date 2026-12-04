@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The chat page carries an AI disclaimer under the prompt box ("Spark utilises AI and can make mistakes. Check all findings and claims."): small, muted, centred and always shown.
+- The prompt box grows with its text (typing, a new line, a paste or a value set by script) up to 40% of the window or 12 lines, whichever is smaller, then scrolls inside. It shrinks as text is removed and returns to its start height after a send.
+
 ## [0.3.0rc123] - 2026-12-04
 
 ### Fixed
