@@ -336,6 +336,17 @@ Where the two limits are set depends on the mode:
 
 The quota counts every file in a user's area, including a project's resources (charged to the project's owner) and chat attachments.
 
+### Rendering
+
+```yaml
+rendering:
+  # browser: /path/to/chrome   # Chrome, Chromium or Edge; otherwise an installed one is found
+  sandbox: true                # the browser's own sandbox; the container image sets false
+  time_limit: 30               # seconds for one chart or diagram image
+```
+
+Spark draws charts and diagrams as images for the documents it writes with a headless browser. Personal mode needs Chrome, Chromium or Edge installed (or `rendering.browser` pointing at one); the container image carries Chromium. See [Rendering charts and diagrams](deployment/rendering.md) for how the browser is confined.
+
 ### Skills
 
 ```yaml
