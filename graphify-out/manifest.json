@@ -2315,8 +2315,8 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796386459.553813,
-    "ast_hash": "69c216a1248c8eabcb18929838cf503d",
+    "mtime": 1796393147.4085243,
+    "ast_hash": "80671aa478e433588bd3b9950770f968",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": "4de009412d83575c16d793c2c8b20b19"
   },
   "src/spark/_version.txt": {
-    "mtime": 1796386459.5536706,
-    "ast_hash": "3de2ca0ce60f4024123a26f30123fdb7",
+    "mtime": 1796393147.4083786,
+    "ast_hash": "712e8639d31cb60e3a3d44f0f6c3e19d",
     "semantic_hash": ""
   },
   "src/spark/resources/skills/skill-creator/SKILL.md": {
@@ -3622,8 +3622,8 @@
     "semantic_hash": ""
   },
   "tests/test_image_build_context.py": {
-    "mtime": 1796191701.5663142,
-    "ast_hash": "f245d2a10b55c21432df1dad82558ad5",
+    "mtime": 1796393140.652696,
+    "ast_hash": "b83f02ece29047a07c8f5e25017124ee",
     "semantic_hash": ""
   },
   "tests/test_sign_in_standard.py": {
@@ -4471,13 +4471,13 @@
     "semantic_hash": ""
   },
   "tests/live/coverage.py": {
-    "mtime": 1796352250.5599542,
-    "ast_hash": "aa9f5fd36914585bcd935417d61d6e36",
+    "mtime": 1796393140.6508195,
+    "ast_hash": "03b3d3898de8a1971bb9f6fa1d5e2562",
     "semantic_hash": ""
   },
   "tests/live/live_helpers.py": {
-    "mtime": 1796191701.5604107,
-    "ast_hash": "9393178bdae885221651398b7c40ecd1",
+    "mtime": 1796393140.6514597,
+    "ast_hash": "188b8fcba7e39e81a7edad053c7803fd",
     "semantic_hash": ""
   },
   "tests/live/personal_app.py": {
@@ -4501,8 +4501,8 @@
     "semantic_hash": ""
   },
   "tests/live/test_personal_live.py": {
-    "mtime": 1796352250.5600672,
-    "ast_hash": "4f92449fc6b104b9dd835b9d2f86cece",
+    "mtime": 1796393140.6518068,
+    "ast_hash": "4ec2aa653e2a4151ab4db3499c15275a",
     "semantic_hash": ""
   },
   "tests/live/test_projects_live.py": {
@@ -4516,8 +4516,8 @@
     "semantic_hash": ""
   },
   "tests/live/test_skills_live.py": {
-    "mtime": 1796191701.5604107,
-    "ast_hash": "9b48e62078ac19303a2b19723043a121",
+    "mtime": 1796393140.6525435,
+    "ast_hash": "5a2d536f20c7dc38a3a0d6df97b2ee46",
     "semantic_hash": ""
   },
   "tests/test_chat_page_browser.py": {
@@ -4526,8 +4526,8 @@
     "semantic_hash": ""
   },
   "docs/live-integration-coverage.md": {
-    "mtime": 1796352271.4377606,
-    "ast_hash": "348b404b37ac4cd3422f05e5b4f72b27",
+    "mtime": 1796393140.6508195,
+    "ast_hash": "4af0187476ba476a300d8a2a5e2d8f38",
     "semantic_hash": ""
   },
   "tests/test_mcp_refresh_browser.py": {
@@ -5898,6 +5898,21 @@
   "src/spark/resources/tool_docs/recent_user_prompts.md": {
     "mtime": 1796386453.3785903,
     "ast_hash": "9c5db64053b8b6217cbe8ddee5eeb5bc",
+    "semantic_hash": ""
+  },
+  "tests/live/sharing_office.py": {
+    "mtime": 1796393140.6514597,
+    "ast_hash": "2e81a23ca5ebab576a6743ffa44ee5b0",
+    "semantic_hash": ""
+  },
+  "tests/live/test_sharing_office_live.py": {
+    "mtime": 1796393140.652,
+    "ast_hash": "024409c68638bf5349e2d5042e91e549",
+    "semantic_hash": ""
+  },
+  "tests/live/test_sharing_office_personal_live.py": {
+    "mtime": 1796393140.6523955,
+    "ast_hash": "a04539e0da0995353c601e58a91dbcc8",
     "semantic_hash": ""
   }
 }
