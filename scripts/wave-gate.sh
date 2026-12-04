@@ -86,40 +86,9 @@ pytest_step() {
 }
 
 mypy_strict() {
-    python -m mypy --strict --platform linux \
-        src/spark/db src/spark/database src/spark/migrations src/spark/mode.py \
-        scripts/licence_audit.py src/spark/worker.py src/spark/launch.py \
-        src/spark/daemon/guard.py deploy/image_tags.py \
-        src/spark/index src/spark/knowledge/store.py \
-        src/spark/instance_settings src/spark/files \
-        src/spark/web/security.py src/spark/web/auth.py src/spark/web/session.py \
-        src/spark/web/endpoints/auth.py src/spark/web/endpoints/files.py \
-        src/spark/web/endpoints/settings.py \
-        src/spark/tools/registry.py src/spark/tools/command_policy.py \
-        src/spark/tools/documents.py src/spark/tools/archives.py \
-        src/spark/tools/zip_create.py \
-        src/spark/tools/document_creation.py \
-        src/spark/safety/untrusted.py src/spark/connections \
-        src/spark/tools/filesystem.py src/spark/core/processes.py \
-        src/spark/web/db.py scripts/check_no_nvidia.py \
-        src/spark/identity src/spark/web/endpoints/identity.py \
-        src/spark/web/scope.py src/spark/scheduler/owners.py \
-        src/spark/web/interactions.py src/spark/web/models.py \
-        src/spark/core/context_compaction.py \
-        src/spark/web/qr.py src/spark/web/endpoints/lifecycle.py \
-        src/spark/web/endpoints/account.py src/spark/web/menu.py \
-        src/spark/web/endpoints/administration.py src/spark/web/endpoints/audit.py \
-        src/spark/usage src/spark/web/endpoints/usage.py \
-        src/spark/bundles src/spark/web/endpoints/bundles.py \
-        src/spark/tools/my_files.py src/spark/web/attachments.py \
-        src/spark/knowledge/jobs.py src/spark/knowledge/build_jobs.py \
-        src/spark/web/endpoints/knowledge.py \
-        src/spark/mcp_integration src/spark/web/endpoints/mcp_servers.py \
-        src/spark/settings_values.py src/spark/bootstrap \
-        src/spark/charts src/spark/projects src/spark/preview \
-        src/spark/tools/charts.py src/spark/tools/diagrams.py \
-        src/spark/web/endpoints/charts.py src/spark/web/endpoints/projects.py \
-        src/spark/plans src/spark/web/endpoints/plans.py
+    local paths
+    mapfile -t paths < <(grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' scripts/mypy_strict.txt)
+    python -m mypy --strict --platform linux "${paths[@]}"
 }
 
 postgres_suites() {

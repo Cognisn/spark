@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **One list of the modules mypy checks strictly (D326).** The blocking `mypy --strict` step in `ci.yml` and the wave gate now both read `scripts/mypy_strict.txt`, so the two lists can no longer drift. The list is the union of the two (the plans modules were gate only) and adds the tables modules (`spark.tables`, `spark.tools.tables`, `spark.web.endpoints.tables`), which already pass. A test checks every listed path exists and that both the gate and CI read the file.
+
 ## [0.3.0rc120] - 2026-12-04
 
 ### Fixed
