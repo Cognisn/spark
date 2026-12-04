@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The budget banner words a plan as a plan and shows resets in your time zone (D391).** On the chat, debate and panel pages the banner read a plan standing as credits ("410 of 500 credits") with a UTC date. A plan now reads as the plan in its currency ("AUD 410.00 of AUD 500.00", from the server's decimal text, never a float) and a credit standing keeps its credit wording. Every reset, for credits and plans alike, is shown in the viewer's own browser time zone and locale with the date, the time and the zone's short name, so nothing says UTC unless the browser is in UTC. A refusal's own message, which names the reset in UTC or Sydney time, is no longer shown where the standing carries the reset. The reset instants are unchanged.
+
+### Tests
+
+- **Budget banner in a browser.** Headless Chromium, with its time zone and locale fixed through DevTools (Australia/Perth, Europe/London and UTC), checks the plan and credit wording at warning and exceeded, the money formatting, the local reset text and the banner's classes.
+
 ## [0.3.0rc119] - 2026-12-04
 
 ### Fixed

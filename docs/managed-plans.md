@@ -24,7 +24,9 @@ never has one.
 
 The plan month is the **calendar month in Sydney**: it turns at 00:00 Sydney time on the
 1st, whatever time zone you are in. Credit allowances keep the UTC month (see
-[Metering](metering.md)), so the two can turn at different moments.
+[Metering](metering.md)), so the two can turn at different moments. The banner the chat, debate and panel pages
+show near the plan reads as the plan, in its currency, and gives the reset in your
+browser's own time zone; the instant itself is unchanged (midnight Sydney time).
 
 ## What stays yours
 
