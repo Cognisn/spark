@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Spark - Canned prompts{% endblock %}
+
+{% block content %}
+<div class="container-fluid" style="max-width: 900px;">
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h4 style="font-family: var(--app-font-heading); font-weight: 700; margin-bottom: 0;">Canned prompts</h4>
+        <div>
+            <button class="btn btn-app-ghost btn-sm" id="cp-new-folder" onclick="newFolder('mine', null)">
+                <i class="bi bi-folder-plus me-1" aria-hidden="true"></i> New folder
+            </button>
+            <button class="btn btn-app-primary btn-sm" id="cp-new-prompt" onclick="newPrompt('mine', null)">
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> New prompt
+            </button>
+        </div>
+    </div>
+
+    <p style="color: var(--app-text-muted); font-size: 0.875rem;">
+        Canned prompts are saved prompts you can drop into the prompt box. Keep your own in
+        My Canned Prompts, grouped in folders, and share them like skills: read-only or as a
+        modifier, with everyone or with named people. System prompts are provided for everyone
+        and managed by administrators.
+    </p>
+    <p id="cp-limits" style="color: var(--app-text-muted); font-size: 0.8125rem;"></p>
+
+    <section class="mb-4" aria-labelledby="cp-system-heading">
+        <div class="d-flex align-items-center justify-content-between">
+            <h5 id="cp-system-heading">System</h5>
+            <div class="d-none" id="cp-system-actions">
+                <button class="btn btn-app-ghost btn-sm" onclick="newFolder('system', null)" aria-label="New System folder"><i class="bi bi-folder-plus" aria-hidden="true"></i></button>
+                <button class="btn btn-app-ghost btn-sm" onclick="newPrompt('system', null)" aria-label="New System prompt"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+            </div>
+        </div>
+        <div id="cp-system"><div class="text-center py-4" style="color: var(--app-text-muted);"><div class="app-spinner mx-auto mb-3"></div>Loading canned prompts...</div></div>
+    </section>
+
+    <section class="mb-4" aria-labelledby="cp-mine-heading">
+        <h5 id="cp-mine-heading">My Canned Prompts</h5>
+        <div id="cp-mine"></div>
+    </section>
+
+    <section class="mb-4 d-none" id="cp-shared-section" aria-labelledby="cp-shared-heading">
+        <h5 id="cp-shared-heading">Shared</h5>
+        <div id="cp-shared"></div>
+    </section>
+
+    <!-- Create or edit a prompt -->
+    <div class="modal fade" id="cpPromptModal" tabindex="-1" aria-labelledby="cp-prompt-title">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="cp-prompt-title">New prompt</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="cp-prompt-name">Title</label>
+                    <input id="cp-prompt-name" class="form-control form-control-sm mb-3" autocomplete="off">
+                    <label class="form-label" for="cp-prompt-text">Instructions</label>
+                    <textarea id="cp-prompt-text" class="form-control form-control-sm" rows="10"></textarea>
+                    <div class="form-text" id="cp-prompt-count"></div>
+                    <div id="cp-prompt-folder-row" class="mt-3">
+                        <label class="form-label" for="cp-prompt-folder">Folder</label>
+                        <select id="cp-prompt-folder" class="form-select form-select-sm"></select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-app-ghost btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-app-primary btn-sm" onclick="savePrompt()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create or rename a folder -->
+    <div class="modal fade" id="cpFolderModal" tabindex="-1" aria-labelledby="cp-folder-title">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="cp-folder-title">New folder</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="cp-folder-name">Name</label>
+                    <input id="cp-folder-name" class="form-control form-control-sm" autocomplete="off">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-app-ghost btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-app-primary btn-sm" onclick="saveFolder()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Move a prompt or folder -->
+    <div class="modal fade" id="cpMoveModal" tabindex="-1" aria-labelledby="cp-move-title">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="cp-move-title">Move</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="cp-move-target">Move to</label>
+                    <select id="cp-move-target" class="form-select form-select-sm"></select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-app-ghost btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-app-primary btn-sm" onclick="saveMove()">Move</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete a folder that holds prompts or folders -->
+    <div class="modal fade" id="cpFolderDeleteModal" tabindex="-1" aria-labelledby="cp-folder-delete-title">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="cp-folder-delete-title">Delete <span id="cp-folder-delete-name"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="cp-folder-delete-holds"></p>
+                    <p class="mb-0">Move what it holds up a level, or delete it all?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-app-ghost btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-app-ghost btn-sm" id="cp-folder-delete-move" onclick="confirmFolderDelete('move')">Move them up and delete the folder</button>
+                    <button type="button" class="btn btn-app-danger btn-sm" id="cp-folder-delete-all" onclick="confirmFolderDelete('delete')">Delete everything</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Share (owner, server) -->
+    <div class="modal fade" id="cpShareModal" tabindex="-1" aria-labelledby="cp-share-title">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="cp-share-title">Share <span id="cp-share-name"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <label class="flex-grow-1 mb-0" for="cp-share-everyone">Everyone on this instance</label>
+                        <select id="cp-share-everyone" class="form-select form-select-sm" style="width: auto;" onchange="setEveryone(this.value)">
+                            <option value="">Not shared</option>
+                            <option value="reader">Read-only</option>
+                            <option value="modifier">Modifier</option>
+                        </select>
+                    </div>
+                    <ul id="cp-share-people" class="list-unstyled mb-3"></ul>
+                    <label class="form-label" for="cp-share-search">Add a person</label>
+                    <div class="d-flex gap-2">
+                        <input id="cp-share-search" class="form-control form-control-sm" placeholder="Name or email" autocomplete="off" oninput="searchPeople(this.value, 'share')">
+                        <select id="cp-share-role" class="form-select form-select-sm" style="width: auto;" aria-label="Role">
+                            <option value="reader">Read-only</option>
+                            <option value="modifier">Modifier</option>
+                        </select>
+                    </div>
+                    <ul id="cp-share-results" class="list-group mt-1"></ul>
+                    <p class="form-text mt-3 mb-0">
+                        Read-only people can see and use the prompt. Modifiers can also change its title and instructions.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transfer (owner, server) -->
+    <div class="modal fade" id="cpTransferModal" tabindex="-1" aria-labelledby="cp-transfer-title">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="cp-transfer-title">Transfer <span id="cp-transfer-name"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>The new owner gets the prompt in their My Canned Prompts. You keep access as a modifier.</p>
+                    <input id="cp-transfer-search" class="form-control form-control-sm" placeholder="Name or email" autocomplete="off" oninput="searchPeople(this.value, 'transfer')" aria-label="New owner">
+                    <ul id="cp-transfer-results" class="list-group mt-1"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/canned_prompts.js"></script>
+{% endblock %}

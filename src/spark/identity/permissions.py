@@ -28,6 +28,7 @@ from spark.tools.registry import LOCAL_ONLY_CATEGORIES, TOOL_CATEGORIES, permiss
 
 __all__ = [
     "ADMINISTRATOR",
+    "CANNED_PROMPTS_SYSTEM",
     "AUDITOR",
     "PERMISSIONS",
     "POWER_USER",
@@ -49,6 +50,9 @@ API_KEYS = "spark.api_keys"
 USAGE_ADMIN = "spark.usage.admin"
 BUNDLES_IMPORT = "spark.bundles.import"
 ADMIN_CONNECTIONS = "spark.admin.connections"
+# begin feat/0.3.0-canned-prompts: the System canned prompts and folders (SC13).
+CANNED_PROMPTS_SYSTEM = "spark.canned_prompts.system"
+# end feat/0.3.0-canned-prompts
 
 _TOOL_PERMISSIONS: dict[str, str] = {
     permission_name(category): f"Use the {category.replace('_', ' ')} tools"
@@ -71,6 +75,7 @@ PERMISSIONS: Mapping[str, str] = {
     ADMIN_CONNECTIONS: (
         "Manage model connections: their models, metering, assignments and allowances"
     ),
+    CANNED_PROMPTS_SYSTEM: "Manage the System canned prompts and their folders",
 }
 
 

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Canned prompts: saved prompts (a title and the instructions dropped into the prompt box) on a new **Canned prompts** page in the navigation, in three sections: **System** (provided for everyone and managed by administrators, with three shipped examples), **My Canned Prompts** and, on a server, **Shared** (grouped by owner, with your role). Prompts are organised in folders that nest up to three levels; a folder that holds prompts asks whether to move them up a level or delete them. Limits: titles 200 characters, instructions 20,000 characters.
+- Sharing canned prompts on a server as skills are shared: everyone or named active users, Read-only or Modifier, with transfer to another active user (the former owner keeps modifier access). Creating, editing, deleting, sharing, share changes, unsharing and transfers are audited (`spark.canned_prompt.created`, `edited`, `deleted`, `shared`, `share_changed`, `unshared`, `transferred`). A new permission, `spark.canned_prompts.system`, held by administrators, manages System prompts and folders.
+- Routes under `/api/canned-prompts` (list, create, read, edit, move, delete, shares, share, unshare, transfer, and folder create, rename, move and delete) and revision `canned_prompts` (`canned_prompt_folders`, `canned_prompts`, `canned_prompt_shares`).
+
 ## [0.3.0rc127] - 2026-12-04
 
 ### Added

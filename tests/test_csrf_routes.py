@@ -36,6 +36,7 @@ ROUTERS_WITH_STATE_CHANGES = {
     "auth",
     "bundles",
     "buttons",
+    "canned_prompts",
     "charts",
     "chat",
     "connections",

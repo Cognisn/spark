@@ -78,6 +78,13 @@ if TYPE_CHECKING:
 __all__ = [
     "ACTIONS",
     "ACTION_REFUSED",
+    "CANNED_PROMPT_CREATED",
+    "CANNED_PROMPT_DELETED",
+    "CANNED_PROMPT_EDITED",
+    "CANNED_PROMPT_SHARED",
+    "CANNED_PROMPT_SHARE_CHANGED",
+    "CANNED_PROMPT_TRANSFERRED",
+    "CANNED_PROMPT_UNSHARED",
     "CONVERSATION_MEMBER_REMOVED",
     "CONVERSATION_ROLE_CHANGED",
     "CONVERSATION_SEND_REFUSED",
@@ -220,6 +227,16 @@ SKILL_UNSHARED: Final = "spark.skill.unshared"
 SKILL_TRANSFERRED: Final = "spark.skill.transferred"
 SKILL_DELETED: Final = "spark.skill.deleted"
 # end feat/0.3.0-skill-sharing
+# begin feat/0.3.0-canned-prompts: a canned prompt created, edited, deleted, shared, a
+# share's role changed, a share removed, or the prompt transferred (SC13).
+CANNED_PROMPT_CREATED: Final = "spark.canned_prompt.created"
+CANNED_PROMPT_EDITED: Final = "spark.canned_prompt.edited"
+CANNED_PROMPT_DELETED: Final = "spark.canned_prompt.deleted"
+CANNED_PROMPT_SHARED: Final = "spark.canned_prompt.shared"
+CANNED_PROMPT_SHARE_CHANGED: Final = "spark.canned_prompt.share_changed"
+CANNED_PROMPT_UNSHARED: Final = "spark.canned_prompt.unshared"
+CANNED_PROMPT_TRANSFERRED: Final = "spark.canned_prompt.transferred"
+# end feat/0.3.0-canned-prompts
 
 
 @dataclass(frozen=True, slots=True)
@@ -389,6 +406,23 @@ ACTIONS: Final[Mapping[str, ActionDef]] = {
     SKILL_TRANSFERRED: ActionDef(Severity.NOTICE, "{actor} transferred skill {resource_id}"),
     SKILL_DELETED: ActionDef(Severity.NOTICE, "{actor} deleted skill {resource_id}"),
     # end feat/0.3.0-skill-sharing
+    # begin feat/0.3.0-canned-prompts
+    CANNED_PROMPT_CREATED: ActionDef(Severity.INFO, "{actor} created canned prompt {resource_id}"),
+    CANNED_PROMPT_EDITED: ActionDef(Severity.INFO, "{actor} edited canned prompt {resource_id}"),
+    CANNED_PROMPT_DELETED: ActionDef(
+        Severity.NOTICE, "{actor} deleted canned prompt {resource_id}"
+    ),
+    CANNED_PROMPT_SHARED: ActionDef(Severity.NOTICE, "{actor} shared canned prompt {resource_id}"),
+    CANNED_PROMPT_SHARE_CHANGED: ActionDef(
+        Severity.NOTICE, "{actor} changed a share of canned prompt {resource_id}"
+    ),
+    CANNED_PROMPT_UNSHARED: ActionDef(
+        Severity.NOTICE, "{actor} removed a share of canned prompt {resource_id}"
+    ),
+    CANNED_PROMPT_TRANSFERRED: ActionDef(
+        Severity.NOTICE, "{actor} transferred canned prompt {resource_id}"
+    ),
+    # end feat/0.3.0-canned-prompts
 }
 
 

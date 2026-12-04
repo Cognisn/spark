@@ -350,6 +350,10 @@ def create_app(ctx: AppContext, *, first_run: bool = False) -> FastAPI:
     from spark.web.endpoints import register_routes
 
     register_routes(app)
+    # The canned prompts page and its API (SC13, SC14).
+    from spark.web.endpoints.canned_prompts import router as canned_prompts_router
+
+    app.include_router(canned_prompts_router)
     # Liveness and readiness probes: no session, outside warden's checks.
     app.include_router(health_router)
 

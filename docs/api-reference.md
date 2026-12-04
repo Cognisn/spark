@@ -476,6 +476,100 @@ Enable or disable an action.
 
 Get the run history for an action.
 
+## Canned Prompts
+
+Every route needs a signed-in user (401 signed out on a server) and every write the CSRF
+token. Another user's prompt or folder that is not shared with you answers 404; one you see
+without the right answers 403. System prompts and folders are changed only with the
+`spark.canned_prompts.system` permission. See [Canned Prompts](canned-prompts.md).
+
+### GET /canned-prompts
+
+The management page.
+
+### GET /api/canned-prompts
+
+Everything the user sees, in three sections:
+
+```json
+{
+  "server": true, "sharing": true, "can_manage_system": false,
+  "limits": {"title": 200, "instructions": 20000, "folder_name": 100, "folder_depth": 3},
+  "system": {"folders": [Folder], "prompts": [Prompt]},
+  "mine": {"folders": [Folder], "prompts": [Prompt]},
+  "shared": {"owners": [{"owner_guid": "...", "owner": "Rita", "prompts": [Prompt]}]}
+}
+```
+
+- `Folder`: `id`, `name`, `parent_id`, `folders` (its subfolders) and `prompts`.
+- `Prompt`: `id`, `title`, `instructions`, `folder_id`, `section` (`system`, `mine` or
+  `shared`), `role` (`owner`, `modifier` or `reader`), `can_edit` (may change the title and
+  instructions) and `can_manage` (may also move and delete it). Own prompts on a server
+  carry `shared` (`{"everyone": role or null, "people": count}`); shared prompts carry
+  `owner_guid` and `owner`.
+- A section's `prompts` are those at its top level. Folders and prompts are sorted by name
+  and title. `shared` is null in personal mode.
+
+### POST /api/canned-prompts
+
+Create a prompt: `title`, `instructions`, optional `folder_id`, and `system: true` for a
+System prompt. **Response:** `{"status": "ok", "id": 12}`.
+
+### GET /api/canned-prompts/{id}
+
+One prompt: `id`, `title`, `instructions`, `folder_id` (null for a prompt shared with you),
+`system` and `role`.
+
+### PATCH /api/canned-prompts/{id}
+
+Change `title` and/or `instructions` (owner or modifier).
+
+### POST /api/canned-prompts/{id}/move
+
+Move a prompt to `folder_id` (null for the top level) in its own section (owner).
+
+### DELETE /api/canned-prompts/{id}
+
+Delete a prompt and its shares (owner).
+
+### GET /api/canned-prompts/{id}/shares
+
+Who a prompt is shared with (owner, server only): `{"everyone": role or null, "people":
+[{"user_guid", "name", "role"}]}`.
+
+### POST /api/canned-prompts/{id}/share
+
+Share with `everyone: true`, an active user by warden `user_id`, or change the role of an
+existing share by `user_guid`; `role` is `reader` or `modifier`. **Response:** `{"status":
+"ok", "outcome": "added" | "changed" | "unchanged"}`.
+
+### POST /api/canned-prompts/{id}/unshare
+
+Remove the everyone share (`everyone: true`) or one person's (`user_guid`).
+
+### POST /api/canned-prompts/{id}/transfer
+
+Give the prompt to the active user `user_id`; you keep a modifier share.
+
+### POST /api/canned-prompts/folders
+
+Create a folder: `name`, optional `parent_id`, and `system: true` for a System folder.
+
+### PATCH /api/canned-prompts/folders/{id}
+
+Rename a folder: `name`.
+
+### POST /api/canned-prompts/folders/{id}/move
+
+Move a folder and its contents to `parent_id` (null for the top level).
+
+### DELETE /api/canned-prompts/folders/{id}?contents=move|delete
+
+Delete a folder. One that holds prompts or folders answers **409** with
+`{"error", "prompts", "folders", "choices": ["move", "delete"]}` until `contents` says to
+move them to the folder's parent or delete them all. **Response:** `{"status": "ok",
+"deleted_prompts": [ids]}`.
+
 ## Help
 
 ### GET /help
