@@ -37,6 +37,13 @@ SUITES: dict[str, str] = {
         "proved in process on PostgreSQL with a set clock "
         "(`tests/test_managed_plans_month_turn.py`)."
     ),
+    "sharing-office": (
+        "test/0.3.0-sharing-office-verification: skills sharing, canned prompts and the "
+        "model's canned prompt suggestions, Office documents with charts, tables and "
+        "templates, the chat page changes and the plan top-up hint, in server mode with "
+        "three users and in personal mode (scopes 1 and 2); every bundled skill listed and "
+        "loaded in each mode (Q143, PCV-3.03 and PCV-4.01)."
+    ),
 }
 
 RC1 = "tests/live/test_rc1.py::"
@@ -49,6 +56,8 @@ SCREENS = "tests/live/test_screens_live.py::"
 TABLES = "tests/live/test_tables_buttons_live.py::"
 TABLES_PERSONAL = "tests/live/test_tables_buttons_personal_live.py::"
 PLANS = "tests/live/test_managed_plans_live.py::"
+SHARING = "tests/live/test_sharing_office_live.py::"
+SHARING_PERSONAL = "tests/live/test_sharing_office_personal_live.py::"
 
 
 @dataclass(frozen=True)
@@ -435,18 +444,18 @@ CASES: tuple[Case, ...] = (
         "PCV-3.03",
         "projects-charts",
         "scope 3",
-        "PC21",
+        "PC21, Q143",
         PERSONAL + "test_personal_mode_offers_the_built_in_skills",
-        "Personal mode lists charts, mermaid-diagrams and projects read-only, offers each to the model and loads charts (tables-and-buttons is TBV-4.01).",
+        "Personal mode lists exactly the bundled skills (read from the bundled folder, Q143) read-only in System, offers each to the model and loads each.",
         "personal",
     ),
     Case(
         "PCV-4.01",
         "projects-charts",
         "scope 4",
-        "PC21",
+        "PC21, Q143",
         SKILLS + "test_the_built_in_skills_are_offered_and_load",
-        "Charts, mermaid-diagrams, projects and tables-and-buttons are listed read-only, offered to every user and the charts skill loads.",
+        "Exactly the bundled skills (read from the bundled folder, Q143) are listed read-only in System, offered to every user and each loads.",
     ),
     Case(
         "PCV-4.02",
@@ -743,6 +752,180 @@ CASES: tuple[Case, ...] = (
         PLANS + "test_an_instance_without_the_managed_flag_is_unchanged",
         "The stack's own instance, without the managed flag, is unchanged: no lock, no plan, no ledger row.",
         "server",
+    ),
+    Case(
+        "SOV-1.01",
+        "sharing-office",
+        "scope 1",
+        "SC6 to SC8",
+        SHARING + "test_a_shared_skill_is_used_by_each_role_and_hidden_from_everyone_else",
+        "A skill shared read-only and as modifier is used by each; the modifier edits, the reader gets 403, a stranger gets 404 everywhere.",
+        "server",
+    ),
+    Case(
+        "SOV-1.02",
+        "sharing-office",
+        "scope 1",
+        "SC7, SC8",
+        SHARING
+        + "test_an_unshared_skill_is_gone_and_a_transfer_keeps_the_former_owner_as_modifier",
+        "Unshared, a skill is gone (404, not loaded); transferred, the former owner keeps modifier; the page has three sections.",
+        "server",
+    ),
+    Case(
+        "SOV-1.03",
+        "sharing-office",
+        "scope 1",
+        "D398",
+        SHARING
+        + "test_the_instance_skills_of_an_earlier_release_are_moved_and_shared_with_everyone",
+        "The instance folder's skills move to the earliest administrator, shared read-only with everyone, the folder set aside.",
+        "server",
+    ),
+    Case(
+        "SOV-2.01",
+        "sharing-office",
+        "scope 1",
+        "SC13, SC14",
+        SHARING + "test_canned_prompts_in_folders_are_shared_transferred_and_hidden_like_skills",
+        "Canned prompts in nested folders are shared by role, refused to a stranger (404), unshared and transferred.",
+        "server",
+    ),
+    Case(
+        "SOV-2.02",
+        "sharing-office",
+        "scope 1",
+        "SC4, SC5, SC15",
+        SHARING + "test_the_chat_drop_down_fills_the_box_without_sending_and_return_sends",
+        "In Chromium the drop-down fills the box without sending and Return sends; the disclaimer is there and the box grows.",
+        "server",
+    ),
+    Case(
+        "SOV-3.01",
+        "sharing-office",
+        "scope 1",
+        "SC16, D419",
+        SHARING + "test_a_proposal_asks_for_approval_on_first_use_and_saves_nothing",
+        "propose_canned_prompt asks for approval on its first use and saves nothing.",
+        "server",
+    ),
+    Case(
+        "SOV-3.02",
+        "sharing-office",
+        "scope 1",
+        "SC16, D419",
+        SHARING + "test_the_card_shows_while_streaming_and_after_a_reload_and_saves_only_on_save",
+        "In Chromium the card shows while the reply streams and after a reload, and saves only on Save.",
+        "server",
+    ),
+    Case(
+        "SOV-3.03",
+        "sharing-office",
+        "scope 1",
+        "SC17",
+        SHARING + "test_recent_user_prompts_returns_only_the_callers_own_messages",
+        "recent_user_prompts gives only the caller's own messages.",
+        "server",
+    ),
+    Case(
+        "SOV-3.04",
+        "sharing-office",
+        "scope 1",
+        "SC17",
+        SHARING + "test_suggestions_are_withheld_when_the_users_setting_is_off",
+        "With suggestions off, unprompted proposals and recent_user_prompts are refused; a requested proposal still shows; one unprompted proposal per conversation.",
+        "server",
+    ),
+    Case(
+        "SOV-4.01",
+        "sharing-office",
+        "scope 1",
+        "SC10, SC12, Q146",
+        SHARING + "test_word_and_powerpoint_documents_carry_a_rendered_chart_a_diagram_and_a_table",
+        "Word and PowerPoint documents carry a rendered chart, a diagram and a formatted table, opened and checked.",
+        "server",
+    ),
+    Case(
+        "SOV-4.02",
+        "sharing-office",
+        "scope 1",
+        "SC11, SC12",
+        SHARING + "test_a_report_skills_template_shapes_the_word_and_powerpoint_documents",
+        "A report skill's synthetic templates shape a Word document and a deck; a user without the skill is refused.",
+        "server",
+    ),
+    Case(
+        "SOV-4.03",
+        "sharing-office",
+        "scope 1",
+        "Q145, D413",
+        SHARING + "test_a_refused_document_is_reported_to_the_model_as_an_error",
+        "A refused document reaches the model as an error naming the block, is recorded as an error, and writes no file.",
+        "server",
+    ),
+    Case(
+        "SOV-4.04",
+        "sharing-office",
+        "scope 1",
+        "SC10, D402",
+        SHARING + "test_charts_and_diagrams_render_offline_inside_the_image",
+        "The stack's image renders a chart and a diagram with no network, as its unprivileged user.",
+        "server",
+    ),
+    Case(
+        "SOV-5.01",
+        "sharing-office",
+        "scope 1",
+        "D395, D421",
+        SHARING + "test_a_used_up_plan_shows_the_top_up_hint_to_each_reader",
+        "On a managed instance with the plan used up, a refused send shows a User the hint and an administrator the top-up link.",
+        "server",
+    ),
+    Case(
+        "SOV-5.02",
+        "sharing-office",
+        "scope 1",
+        "D395, Q147",
+        SHARING + "test_a_used_up_plan_shows_its_banner_when_the_chat_page_opens",
+        "The used-up plan's banner on opening the chat page (strict xfail while the page's refresh reports credits only, Q147).",
+        "server",
+    ),
+    Case(
+        "SOV-6.01",
+        "sharing-office",
+        "scope 2",
+        "SC6, SC9",
+        SHARING_PERSONAL + "test_personal_skills_have_system_and_my_skills_only_and_no_sharing",
+        "Personal mode: System and My Skills only, every skill sharing route 404, an imported skill loads.",
+        "personal",
+    ),
+    Case(
+        "SOV-6.02",
+        "sharing-office",
+        "scope 2",
+        "SC13, SC14",
+        SHARING_PERSONAL + "test_personal_canned_prompts_have_folders_and_no_sharing",
+        "Personal mode: canned prompts in folders, no Shared section, every sharing route 404.",
+        "personal",
+    ),
+    Case(
+        "SOV-6.03",
+        "sharing-office",
+        "scope 2",
+        "SC16, SC17",
+        SHARING_PERSONAL
+        + "test_personal_suggestions_propose_without_saving_and_follow_the_preference",
+        "Personal mode: a proposal saves nothing, recent_user_prompts gives the user's words, the preference in config.yaml withholds both.",
+        "personal",
+    ),
+    Case(
+        "SOV-6.04",
+        "sharing-office",
+        "scope 2",
+        "SC10, SC12",
+        SHARING_PERSONAL + "test_personal_word_document_carries_a_rendered_chart_and_diagram",
+        "Personal mode with a browser installed: a Word document with a rendered chart, a diagram and a table, in the allowed folder.",
+        "personal",
     ),
 )
 

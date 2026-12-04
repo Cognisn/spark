@@ -11,6 +11,7 @@ import importlib.util
 import posixpath
 import re
 import shlex
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,12 +22,26 @@ RUNTIME_NOTICES = "/usr/share/doc/spark/THIRD-PARTY-NOTICES.md"
 
 
 def _load_audit():
+    """The licence audit script as a module, loaded as tests/test_licence_audit.py loads it.
+
+    Its dataclasses look their module up in ``sys.modules`` while the class is built, so
+    the module is registered there before it runs. A copy another test file registered
+    first is reused, so this check never depends on which file runs first.
+    """
+    loaded = sys.modules.get("licence_audit")
+    if loaded is not None:
+        return loaded
     spec = importlib.util.spec_from_file_location(
         "licence_audit", ROOT / "scripts/licence_audit.py"
     )
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    sys.modules["licence_audit"] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        del sys.modules["licence_audit"]
+        raise
     return module
 
 

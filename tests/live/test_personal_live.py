@@ -25,12 +25,14 @@ from tests.live.client import Browser, named
 from tests.live.conftest import Person, Stack, invite_and_accept, wait_for
 from tests.live.live_helpers import (
     add_resource,
+    bundled_skills,
     call64,
     chats_since,
     create_project,
     offers_skill,
     ok,
     preview_card,
+    skill_heading,
     upload,
 )
 from tests.live.personal_app import PersonalApp, export_bundle
@@ -38,7 +40,7 @@ from tests.live.personal_app import PersonalApp, export_bundle
 pytestmark = [pytest.mark.integration, pytest.mark.timeout(1800)]
 
 MODEL = "ollama/llama3-stub"
-BUILT_IN = ("charts", "mermaid-diagrams", "projects")
+BUILT_IN = bundled_skills()
 
 
 @dataclass
@@ -190,23 +192,33 @@ def test_personal_charts_and_the_panel(stack: Stack, personal: Personal) -> None
 
 
 def test_personal_mode_offers_the_built_in_skills(stack: Stack, personal: Personal) -> None:
-    """PC21: the built-in skills charts, mermaid-diagrams and projects are listed read-only
-    and offered to the model, and use_skill loads charts (tables-and-buttons, the fourth the
-    live suite names, is asserted in test_tables_buttons_personal_live.py)."""
+    """PC21, Q143: personal mode lists exactly the bundled skills in System, read-only, offers
+    each to the model, and use_skill loads each one's instructions."""
+    assert {"skill-creator", "tables-and-buttons", "canned-prompts"} <= set(BUILT_IN), BUILT_IN
     browser = personal.browser
-    listed = {s["name"]: s for s in ok(browser.get("/skills/api/list"))["skills"]}
+    found = ok(browser.get("/skills/api/list"))
+    listed = {s["name"]: s for s in found["skills"]}
+    assert sorted(s["name"] for s in found["skills"] if s["source"] == "bundled") == list(
+        BUILT_IN
+    ), sorted(listed)
+    assert found["sharing"] is False
     for name in BUILT_IN:
-        assert listed.get(name), sorted(listed)
+        assert listed[name]["section"] == "system" and listed[name]["can_edit"] is False
         assert listed[name]["valid"] and listed[name]["enabled"], listed[name]
-    since = time.time()
-    first, result = _chat(
-        stack, browser, personal.conversation, call64("use_skill", {"skill_name": "charts"})
-    )
-    for name in BUILT_IN:
-        assert offers_skill(first["system"], name), first["system"][-4000:]
-    assert result and "is loaded" in result, (result or "")[:2000]
-    follow = [r for r in chats_since(stack, since) if r["last_role"] == "tool"]
-    assert follow and "# Charts" in follow[-1]["system"], "the skill did not reach the prompt"
+    for index, name in enumerate(BUILT_IN):
+        since = time.time()
+        first, result = _chat(
+            stack, browser, personal.conversation, call64("use_skill", {"skill_name": name})
+        )
+        if index == 0:
+            for offered in BUILT_IN:
+                assert offers_skill(first["system"], offered), first["system"][-4000:]
+        assert result and "is loaded" in result, (name, (result or "")[:2000])
+        follow = [r for r in chats_since(stack, since) if r["last_role"] == "tool"]
+        assert follow and skill_heading(name) in follow[-1]["system"], (
+            name,
+            "the skill did not reach the prompt",
+        )
 
 
 def test_a_personal_bundle_v2_carries_its_projects_into_a_server_account(

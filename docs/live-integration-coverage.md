@@ -12,6 +12,7 @@ This page is generated from the registry in `tests/live/coverage.py` with `pytho
 - `projects-charts`: test/0.3.0-projects-charts-verification: projects, charts, the panel and the built-in skills (scopes 1 to 5).
 - `tables-buttons`: test/0.3.0-tables-buttons-verification: tables and buttons end to end with a synthetic KVASIR-shaped MCP server, every role and both modes (scopes 1 to 6).
 - `managed-plans`: test/0.3.0-managed-plans-verification: a managed instance in the stack with a local AWS stub (no AWS), plans, alerts, requests and the deployment lock (scope 1). The month turning at midnight Sydney time and a switched-off alert staying silent are proved in process on PostgreSQL with a set clock (`tests/test_managed_plans_month_turn.py`).
+- `sharing-office`: test/0.3.0-sharing-office-verification: skills sharing, canned prompts and the model's canned prompt suggestions, Office documents with charts, tables and templates, the chat page changes and the plan top-up hint, in server mode with three users and in personal mode (scopes 1 and 2); every bundled skill listed and loaded in each mode (Q143, PCV-3.03 and PCV-4.01).
 
 ## rc1
 
@@ -77,8 +78,8 @@ This page is generated from the registry in `tests/live/coverage.py` with `pytho
 | PCV-2.06 | scope 2 | PC20 | server | In Chromium, cards draw in the message and pane in both themes; PNG, SVG and CSV save as files. | `test_charts_live.py::test_charts_draw_in_the_message_and_the_pane_and_save_as_files` |
 | PCV-3.01 | scope 3 | PC15 | personal | Personal projects have levels, resources and moves, and no sharing routes. | `test_personal_live.py::test_personal_projects_have_levels_resources_and_moves_without_sharing` |
 | PCV-3.02 | scope 3 | PC2 to PC5, PC19 | personal | Personal charts are listed in the panel with attachments and resources. | `test_personal_live.py::test_personal_charts_and_the_panel` |
-| PCV-3.03 | scope 3 | PC21 | personal | Personal mode lists charts, mermaid-diagrams and projects read-only, offers each to the model and loads charts (tables-and-buttons is TBV-4.01). | `test_personal_live.py::test_personal_mode_offers_the_built_in_skills` |
-| PCV-4.01 | scope 4 | PC21 | server | Charts, mermaid-diagrams, projects and tables-and-buttons are listed read-only, offered to every user and the charts skill loads. | `test_skills_live.py::test_the_built_in_skills_are_offered_and_load` |
+| PCV-3.03 | scope 3 | PC21, Q143 | personal | Personal mode lists exactly the bundled skills (read from the bundled folder, Q143) read-only in System, offers each to the model and loads each. | `test_personal_live.py::test_personal_mode_offers_the_built_in_skills` |
+| PCV-4.01 | scope 4 | PC21, Q143 | server | Exactly the bundled skills (read from the bundled folder, Q143) are listed read-only in System, offered to every user and each loads. | `test_skills_live.py::test_the_built_in_skills_are_offered_and_load` |
 | PCV-4.02 | scope 4 | PC21 | server | An administrator switches a built-in skill off for everyone and on again. | `test_skills_live.py::test_an_administrator_switches_a_built_in_skill_off_and_on_for_everyone` |
 | PCV-5.00 | scope 5 | PC16, PC20 | server | The served chat page starts without a script error and draws the chart card. | `test_screens_live.py::test_the_served_chat_page_starts_without_a_script_error` |
 | PCV-5.01 | scope 5 | PC4, PC16 | server | The projects, chat and skills screens draw in both themes at desktop and phone width. | `test_screens_live.py::test_the_screens_in_both_themes_at_desktop_and_phone_width` |
@@ -122,3 +123,27 @@ This page is generated from the registry in `tests/live/coverage.py` with `pytho
 | MPV-1.11 | scope 1 | MP7 | server | A malformed document is refused and audited; the last good copy stays in force and calls are still priced. | `test_managed_plans_live.py::test_a_malformed_document_keeps_the_last_good_copy` |
 | MPV-1.12 | scope 1 | MP15 | server | Bedrock's access refusal shows the suspended message, audited; access restored, calls work again. | `test_managed_plans_live.py::test_bedrocks_refusal_shows_the_suspended_message` |
 | MPV-1.13 | scope 1 | MP3 | server | The stack's own instance, without the managed flag, is unchanged: no lock, no plan, no ledger row. | `test_managed_plans_live.py::test_an_instance_without_the_managed_flag_is_unchanged` |
+
+## sharing-office
+
+| Case | Scope | Rulings | Mode | Proves | Test |
+|---|---|---|---|---|---|
+| SOV-1.01 | scope 1 | SC6 to SC8 | server | A skill shared read-only and as modifier is used by each; the modifier edits, the reader gets 403, a stranger gets 404 everywhere. | `test_sharing_office_live.py::test_a_shared_skill_is_used_by_each_role_and_hidden_from_everyone_else` |
+| SOV-1.02 | scope 1 | SC7, SC8 | server | Unshared, a skill is gone (404, not loaded); transferred, the former owner keeps modifier; the page has three sections. | `test_sharing_office_live.py::test_an_unshared_skill_is_gone_and_a_transfer_keeps_the_former_owner_as_modifier` |
+| SOV-1.03 | scope 1 | D398 | server | The instance folder's skills move to the earliest administrator, shared read-only with everyone, the folder set aside. | `test_sharing_office_live.py::test_the_instance_skills_of_an_earlier_release_are_moved_and_shared_with_everyone` |
+| SOV-2.01 | scope 1 | SC13, SC14 | server | Canned prompts in nested folders are shared by role, refused to a stranger (404), unshared and transferred. | `test_sharing_office_live.py::test_canned_prompts_in_folders_are_shared_transferred_and_hidden_like_skills` |
+| SOV-2.02 | scope 1 | SC4, SC5, SC15 | server | In Chromium the drop-down fills the box without sending and Return sends; the disclaimer is there and the box grows. | `test_sharing_office_live.py::test_the_chat_drop_down_fills_the_box_without_sending_and_return_sends` |
+| SOV-3.01 | scope 1 | SC16, D419 | server | propose_canned_prompt asks for approval on its first use and saves nothing. | `test_sharing_office_live.py::test_a_proposal_asks_for_approval_on_first_use_and_saves_nothing` |
+| SOV-3.02 | scope 1 | SC16, D419 | server | In Chromium the card shows while the reply streams and after a reload, and saves only on Save. | `test_sharing_office_live.py::test_the_card_shows_while_streaming_and_after_a_reload_and_saves_only_on_save` |
+| SOV-3.03 | scope 1 | SC17 | server | recent_user_prompts gives only the caller's own messages. | `test_sharing_office_live.py::test_recent_user_prompts_returns_only_the_callers_own_messages` |
+| SOV-3.04 | scope 1 | SC17 | server | With suggestions off, unprompted proposals and recent_user_prompts are refused; a requested proposal still shows; one unprompted proposal per conversation. | `test_sharing_office_live.py::test_suggestions_are_withheld_when_the_users_setting_is_off` |
+| SOV-4.01 | scope 1 | SC10, SC12, Q146 | server | Word and PowerPoint documents carry a rendered chart, a diagram and a formatted table, opened and checked. | `test_sharing_office_live.py::test_word_and_powerpoint_documents_carry_a_rendered_chart_a_diagram_and_a_table` |
+| SOV-4.02 | scope 1 | SC11, SC12 | server | A report skill's synthetic templates shape a Word document and a deck; a user without the skill is refused. | `test_sharing_office_live.py::test_a_report_skills_template_shapes_the_word_and_powerpoint_documents` |
+| SOV-4.03 | scope 1 | Q145, D413 | server | A refused document reaches the model as an error naming the block, is recorded as an error, and writes no file. | `test_sharing_office_live.py::test_a_refused_document_is_reported_to_the_model_as_an_error` |
+| SOV-4.04 | scope 1 | SC10, D402 | server | The stack's image renders a chart and a diagram with no network, as its unprivileged user. | `test_sharing_office_live.py::test_charts_and_diagrams_render_offline_inside_the_image` |
+| SOV-5.01 | scope 1 | D395, D421 | server | On a managed instance with the plan used up, a refused send shows a User the hint and an administrator the top-up link. | `test_sharing_office_live.py::test_a_used_up_plan_shows_the_top_up_hint_to_each_reader` |
+| SOV-5.02 | scope 1 | D395, Q147 | server | The used-up plan's banner on opening the chat page (strict xfail while the page's refresh reports credits only, Q147). | `test_sharing_office_live.py::test_a_used_up_plan_shows_its_banner_when_the_chat_page_opens` |
+| SOV-6.01 | scope 2 | SC6, SC9 | personal | Personal mode: System and My Skills only, every skill sharing route 404, an imported skill loads. | `test_sharing_office_personal_live.py::test_personal_skills_have_system_and_my_skills_only_and_no_sharing` |
+| SOV-6.02 | scope 2 | SC13, SC14 | personal | Personal mode: canned prompts in folders, no Shared section, every sharing route 404. | `test_sharing_office_personal_live.py::test_personal_canned_prompts_have_folders_and_no_sharing` |
+| SOV-6.03 | scope 2 | SC16, SC17 | personal | Personal mode: a proposal saves nothing, recent_user_prompts gives the user's words, the preference in config.yaml withholds both. | `test_sharing_office_personal_live.py::test_personal_suggestions_propose_without_saving_and_follow_the_preference` |
+| SOV-6.04 | scope 2 | SC10, SC12 | personal | Personal mode with a browser installed: a Word document with a rendered chart, a diagram and a table, in the allowed folder. | `test_sharing_office_personal_live.py::test_personal_word_document_carries_a_rendered_chart_and_diagram` |

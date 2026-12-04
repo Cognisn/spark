@@ -15,12 +15,16 @@ import io
 import json
 import re
 import time
+from pathlib import Path
 from typing import Any
 
 import httpx
 
 from tests.live.client import Browser, Event, named
 from tests.live.conftest import Person, Stack
+
+#: The skills SPARK ships (System Provided Skills), one folder with a SKILL.md each.
+BUNDLED_SKILLS_DIR = Path(__file__).resolve().parents[2] / "src" / "spark" / "resources" / "skills"
 
 PROJECT_CARD = re.compile(r"\[spark-project-card\] (\{[^\n]*\})")
 PREVIEW_CARD = re.compile(r"\[spark-preview\] (\{[^\n]*\})")
@@ -85,6 +89,24 @@ def offers_skill(system: str, name: str) -> bool:
     """Whether a system prompt's Available Skills block offers the skill ``name``
     (``- name: ...`` or, from conduit, ``- name (version V): ...``)."""
     return re.search(rf"^- {re.escape(name)}(?: \(version [^)]*\))?: ", system, re.M) is not None
+
+
+def bundled_skills() -> tuple[str, ...]:
+    """Every bundled skill's name, read from the bundled folder, so a skill added there is
+    asserted by the live skills checks without anyone remembering to name it (Q143)."""
+    return tuple(
+        sorted(p.parent.name for p in BUNDLED_SKILLS_DIR.glob("*/SKILL.md") if p.is_file())
+    )
+
+
+def skill_heading(name: str) -> str:
+    """The first heading of a bundled skill's instructions (``# Charts``), which the
+    system prompt holds once the skill is loaded."""
+    text = (BUNDLED_SKILLS_DIR / name / "SKILL.md").read_text("utf-8")
+    body = text.split("---", 2)[2] if text.startswith("---") else text
+    found = re.search(r"^# .+$", body, re.MULTILINE)
+    assert found, f"{name}/SKILL.md has no heading"
+    return found.group(0).strip()
 
 
 def ok(resp: httpx.Response, *codes: int) -> Any:

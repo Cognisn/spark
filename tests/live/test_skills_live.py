@@ -1,8 +1,9 @@
 """The built-in skills and the administrator's switch on the live stack (wave 32, kick-off
 scope 4; PC21).
 
-The four built-in skills (charts, mermaid-diagrams, projects, tables-and-buttons) are offered to every
-user's model and load with ``use_skill``. An administrator switches one off for the
+Every built-in skill (every folder under ``src/spark/resources/skills``, read at run
+time so a new one cannot go unproven, Q143) is listed read-only, offered to every
+user's model and loads with ``use_skill``. An administrator switches one off for the
 instance on web; it is then listed as off and offered to nobody, on either replica,
 and ``use_skill`` cannot load it; switched on again it is offered once more. A user
 who is not an administrator cannot switch it. What the model was offered is read from
@@ -19,18 +20,20 @@ import pytest
 
 from tests.live.conftest import Person, Stack, invite_and_accept, wait_for
 from tests.live.live_helpers import (
+    bundled_skills,
     chats_since,
     instance,
     new_conversation,
     offers_skill,
     ok,
+    skill_heading,
     tool_records,
     turn,
 )
 
 pytestmark = [pytest.mark.integration, pytest.mark.timeout(900)]
 
-BUILT_IN = ("charts", "mermaid-diagrams", "projects", "tables-and-buttons")
+BUILT_IN = bundled_skills()
 SETTING = "skills.disabled_builtin"
 
 
@@ -60,23 +63,35 @@ def _offered(stack: Stack, person: Person, conv: int) -> str:
 def test_the_built_in_skills_are_offered_and_load(
     stack: Stack, user: Person, model_id: str
 ) -> None:
-    """PC21: every user sees the four built-in skills, read-only, and their model is
-    offered each; use_skill loads the charts skill's instructions."""
-    listed = {s["name"]: s for s in _listed(user)["skills"]}
+    """PC21, Q143: every user sees exactly the bundled skills in System, read-only, and
+    their model is offered each; use_skill loads each one's instructions."""
+    assert {"skill-creator", "tables-and-buttons", "canned-prompts"} <= set(BUILT_IN), BUILT_IN
+    found = _listed(user)
+    listed = {s["name"]: s for s in found["skills"]}
+    assert sorted(s["name"] for s in found["skills"] if s["source"] == "bundled") == list(
+        BUILT_IN
+    ), sorted(listed)
     for name in BUILT_IN:
-        skill = listed.get(name)
-        assert skill and skill["source"] == "bundled", sorted(listed)
+        skill = listed[name]
+        assert skill["section"] == "system" and skill["can_edit"] is False, skill
         assert skill["valid"] and skill["enabled"] and skill["instance_enabled"], skill
-    assert _listed(user)["can_switch_builtin"] is False
+    assert found["can_switch_builtin"] is False
     conv = new_conversation(user, model_id, "Skills")
     system = _offered(stack, user, conv)
     for name in BUILT_IN:
-        assert offers_skill(system, name), system[-4000:]
-    _e, _first, follow = tool_records(
-        stack, user, conv, "Load the chart skill.", "use_skill", {"skill_name": "charts"}
-    )
-    assert "Skill charts" in follow["last"] and "is loaded" in follow["last"], follow["last"]
-    assert "# Charts" in follow["system"], follow["system"][-3000:]
+        assert offers_skill(system, name), (name, system[-4000:])
+    for name in BUILT_IN:
+        conv = new_conversation(user, model_id, f"Skill {name}")
+        _e, first, follow = tool_records(
+            stack, user, conv, f"Load the {name} skill.", "use_skill", {"skill_name": name}
+        )
+        heading = skill_heading(name)
+        assert f"Skill {name}" in follow["last"] and "is loaded" in follow["last"], (
+            name,
+            follow["last"],
+        )
+        assert heading not in first["system"], (name, "loaded before use_skill")
+        assert heading in follow["system"], (name, follow["system"][-3000:])
 
 
 def test_an_administrator_switches_a_built_in_skill_off_and_on_for_everyone(
