@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `create_powerpoint` table and image slides put their title in the layout's title placeholder, with and without a template, as chart and diagram slides do, instead of drawing it in a separate text box beside an empty "Click to add title" placeholder; the outline, slide sorter, accessibility checker and screen readers now see the title. The table or picture starts below the title, and a slide given no title drops the empty placeholder. A layout with no title placeholder keeps the text box (Q146).
 
+## [0.3.0rc133] - 2026-12-05
+
+### Fixed
+
+- `opentelemetry-api` is constrained below 1.46 in the runtime dependencies: with fastapi 0.165.1, opentelemetry-api 1.46.0 (published 4 December 2026) rejects fastapi's native telemetry call, so every web request in a freshly installed environment or image answered HTTP 500. A regression test sends a plain request through the real app (`tests/test_otel_telemetry_request.py`). Lift the constraint once fastapi or opentelemetry fixes the call (Q148).
+
 ## [0.3.0rc132] - 2026-12-05
 
 ### Added
