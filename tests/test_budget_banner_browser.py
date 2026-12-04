@@ -58,6 +58,23 @@ CASES: dict[str, dict[str, Any]] = {
     "plan_grouped": PLAN
     | {"used": "1234.5", "limit": "10000", "percent": 12.3, "state": "warning"},
     "plan_rounded": PLAN | {"used": "0.145", "limit": "1.005", "percent": 14.4, "state": "warning"},
+    # The connection the viewer may manage: the harness answers its plan probe with 200.
+    "plan_exceeded_admin": PLAN
+    | {
+        "connection_id": "bedrock-admin",
+        "used": "500.00",
+        "limit": "500.00",
+        "percent": 100.0,
+        "state": "exceeded",
+    },
+    "plan_warning_admin": PLAN
+    | {
+        "connection_id": "bedrock-admin",
+        "used": "410.00",
+        "limit": "500.00",
+        "percent": 82.0,
+        "state": "warning",
+    },
     "plan_refusal": PLAN
     | {
         "used": "500.00",
@@ -90,9 +107,12 @@ const cases = __CASES__;
 window.addEventListener('load', async () => {
   const out = { zone: Intl.DateTimeFormat().resolvedOptions().timeZone, banners: {} };
   for (const [name, status] of Object.entries(cases)) {
-    SparkBudget.show(status);
+    await SparkBudget.show(status);
     const el = document.getElementById('budget-banner');
-    out.banners[name] = { text: el.textContent, cls: el.className, role: el.getAttribute('role') };
+    out.banners[name] = {
+      text: el.textContent, cls: el.className, role: el.getAttribute('role'),
+      links: [...el.querySelectorAll('a')].map(a => ({ text: a.textContent, href: a.getAttribute('href') })),
+    };
   }
   document.getElementById('results').textContent = JSON.stringify(out);
   await fetch('/report', { method: 'POST', body: JSON.stringify(out) });
@@ -148,6 +168,10 @@ class Harness:
                     self._send(200, page, "text/html; charset=utf-8")
                 elif path == "/static/js/budget.js":
                     self._send(200, (STATIC / "js" / "budget.js").read_bytes(), "text/javascript")
+                elif path == "/api/connections/bedrock-admin/plan":
+                    self._send(200, b"{}", "application/json")  # the viewer may manage it
+                elif path.startswith("/api/connections/") and path.endswith("/plan"):
+                    self._send(403, b"{}", "application/json")  # a user without the permission
                 else:
                     self._send(404, b"", "text/plain")  # /api/usage/me: no standing to refresh
 
@@ -214,6 +238,7 @@ CREDIT_WHEN = {
     "UTC": r"1 January 2027 at 12:00 am \(UTC\)",
 }
 ZONES = list(PLAN_WHEN)
+ASK_ADMIN = r"Ask your administrator to arrange a top-up\."
 
 
 class TestPlanStanding:
@@ -236,7 +261,7 @@ class TestPlanStanding:
         assert _matches(
             r"You have used your monthly plan on Example Bedrock "
             r"\(AUD 500\.00 of AUD 500\.00\)\. New requests on Example Bedrock are refused "
-            r"until it resets on " + PLAN_WHEN[zone] + r"\.",
+            r"until it resets on " + PLAN_WHEN[zone] + r"\. " + ASK_ADMIN,
             text,
         ), text
 
@@ -264,6 +289,54 @@ class TestPlanStanding:
         text = _text(runs, "Australia/Perth", "plan_refusal")
         assert "UTC" not in text and "Sydney" not in text, text
         assert re.search(PLAN_WHEN["Australia/Perth"], text, flags=re.IGNORECASE), text
+
+
+class TestTopUpHint:
+    """An exhausted plan says how to get going again: the server's refusal wording, no time."""
+
+    def test_an_exceeded_plan_asks_an_ordinary_user_to_ask_an_administrator(
+        self, runs: dict[str, dict[str, Any]]
+    ) -> None:
+        banner = runs["Europe/London"]["banners"]["plan_exceeded"]
+        text = _text(runs, "Europe/London", "plan_exceeded")
+        assert text.endswith(" Ask your administrator to arrange a top-up."), text
+        assert banner["links"] == []
+
+    def test_the_hint_has_no_time_in_it(self, runs: dict[str, dict[str, Any]]) -> None:
+        text = _text(runs, "Europe/London", "plan_exceeded")
+        hint = text.split("(GMT).", 1)[1]
+        assert not re.search(r"\d", hint) and "UTC" not in hint, hint
+
+    def test_someone_who_may_request_a_top_up_gets_a_link_to_the_plan(
+        self, runs: dict[str, dict[str, Any]]
+    ) -> None:
+        for zone in ZONES:
+            banner = runs[zone]["banners"]["plan_exceeded_admin"]
+            assert banner["links"] == [
+                {"text": "Request a top-up", "href": "/admin/connections#plan=bedrock-admin"}
+            ], banner
+            text = _text(runs, zone, "plan_exceeded_admin")
+            assert "Ask your administrator" not in text, text
+            assert text.endswith("Request a top-up"), text
+
+    @pytest.mark.parametrize("name", ["plan_warning", "plan_warning_admin", "plan_grouped"])
+    def test_a_warning_shows_no_hint(self, runs: dict[str, dict[str, Any]], name: str) -> None:
+        for zone in ZONES:
+            text = _text(runs, zone, name)
+            assert "top-up" not in text.lower(), text
+            assert runs[zone]["banners"][name]["links"] == []
+
+    @pytest.mark.parametrize("name", ["credit_warning", "credit_exceeded", "credit_refusal"])
+    def test_credits_never_show_it(self, runs: dict[str, dict[str, Any]], name: str) -> None:
+        for zone in ZONES:
+            assert "top-up" not in _text(runs, zone, name).lower()
+            assert runs[zone]["banners"][name]["links"] == []
+
+    def test_the_refusal_message_never_brings_a_second_hint(
+        self, runs: dict[str, dict[str, Any]]
+    ) -> None:
+        text = _text(runs, "Europe/London", "plan_refusal")
+        assert text.lower().count("top-up") == 1, text
 
 
 class TestCreditStanding:

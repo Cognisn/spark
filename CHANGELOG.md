@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The budget banner brings back the top-up hint on an exhausted plan.** Since the banner stopped showing the server's refusal message, a used-up plan no longer said how to get going again. The banner now adds it itself: someone who may request a top-up (`spark.admin.connections`, found by asking the plan's own endpoint) gets a "Request a top-up" link to the connection's plan on the Connections page; anyone else is told to ask an administrator. A plan warning and any credit standing never show it.
+
 ## [0.3.0rc122] - 2026-12-04
 
 ### Documentation
