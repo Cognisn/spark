@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc131] - 2026-12-04
+
 ### Added
 
 - Canned prompts proposed by the model (SC16, SC17): a built-in `canned-prompts` skill and three tools in the new `canned_prompts` category (permission `spark.tools.canned_prompts`, held by every role but the auditor). `propose_canned_prompt` checks a draft against the canned prompt limits and the user's own folders and shows it in the chat as a card with the title, folder and instructions, all editable, and Save and Dismiss; it never writes. Save creates the prompt as the user through the ordinary create route (a proposed new folder first), audited as any other; Dismiss records nothing, and the model is not told which was chosen. A request must be in the user's own message; an unprompted suggestion is allowed once per conversation.
