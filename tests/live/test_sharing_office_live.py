@@ -1051,15 +1051,12 @@ def test_a_used_up_plan_shows_the_top_up_hint_to_each_reader(stack: Stack, plans
     assert "Ask your administrator" not in seen["admin"]["text"], seen
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Q147: the chat page's own refresh (/api/usage/me) reports credits, not the plan",
-)
 def test_a_used_up_plan_shows_its_banner_when_the_chat_page_opens(
     stack: Stack, plans: Plans
 ) -> None:
     """Q147: with the plan used up, opening the chat page on the managed connection shows
-    the exhausted plan's banner and its hint before anything is sent."""
+    the exhausted plan's banner and its hint before anything is sent (the page's own
+    refresh, /api/usage/me, reports the plan since the Q147 fix)."""
     from tests.live.cdp import DESKTOP, chromium_session, sign_in
 
     model = f"{mp.CONNECTION}/{mp.MODEL_B}"

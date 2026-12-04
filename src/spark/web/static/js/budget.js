@@ -18,7 +18,9 @@
  * The standing comes from /api/usage/me on load, and from each finished turn. A page
  * about one connection (a chat, on its conversation's model) asks about that connection
  * with SparkBudget.setConnection(id); other pages (debates, panels) show the user's most
- * used metered connection.
+ * used metered connection. On a managed instance /api/usage/me answers the plan when it
+ * is worse than the credits (Q147), so a used-up plan's banner and top-up hint show when
+ * the page opens or its model changes, before anything is sent.
  * An exhausted plan adds how to get going again: someone who may request a top-up
  * (spark.admin.connections) gets a link to the managed connection's plan on the
  * Connections page; anyone else is told to ask an administrator. The page is not told

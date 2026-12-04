@@ -166,15 +166,13 @@ async def debate_prompt(request: Request) -> JSONResponse:
 
     orch = _orchestrator(request)
     from spark.usage import budgets
-    from spark.web.endpoints.usage import refused_response, request_roles
+    from spark.web.endpoints.usage import page_standing, refused_response, request_roles
 
     roles = request_roles(request)
     if cfg["state"] == "qa":
-        # A question in QA is a new request: refused at 100% of the allowance on the
-        # judge's connection, unstored.
-        standing = await budgets.status_for(
-            db, user_guid, roles, model=cfg["agents"]["judge"]["model_id"]
-        )
+        # A question in QA is a new request: refused at 100% of the allowance, or of
+        # the managed plan, on the judge's connection, unstored.
+        standing = await page_standing(request, user_guid, model=cfg["agents"]["judge"]["model_id"])
         if standing.state == "exceeded":
             return refused_response(budgets.BudgetExceeded(standing))
     turn_id = await asyncio.to_thread(orch.submit_user_prompt, cid, user_guid, message)

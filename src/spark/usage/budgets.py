@@ -25,7 +25,9 @@ turns started beside it) takes the user past the allowance.
 ``connection_id``, or ``model`` (a ``connection/model`` reference or a bare model
 id) resolved through the process's connection runtime. Without either,
 :func:`status_for` answers the user's most used metered connection (the standing a
-page shows after a turn) and :func:`check` refuses nothing.
+page shows after a turn) and :func:`check` refuses nothing. :func:`page_standing` is
+what a page reads when it opens: the credit standing, or the managed plan's when that
+is worse (Q147).
 
 On a Cognisn-hosted instance the deployment's managed connection also has a plan
 (MP9, :mod:`spark.usage.plan`): before the credit check, :func:`check` refuses a new
@@ -58,6 +60,7 @@ __all__ = [
     "BudgetStatus",
     "check",
     "connection_of",
+    "page_standing",
     "resolve_allowance",
     "standings",
     "status_for",
@@ -322,6 +325,70 @@ async def status_for(
     if not found:
         return BudgetStatus(period)
     return max(found, key=lambda s: (_RANK[s.state], s.percent or 0.0))
+
+
+async def _may_use(
+    db: Executor, user_guid: str, roles: Iterable[str] | None, connection_id: str, admin: bool
+) -> bool:
+    """Whether the user may use the connection, as the connections' assignment check
+    decides: assigned to them or one of their roles, or assigned to no one and they
+    administer connections."""
+    from spark.database.connections import connections_for
+
+    if connection_id in await connections_for(db, user_guid, frozenset(roles or ())):
+        return True
+    return admin and not await usage.connection_has_assignments(db, connection_id)
+
+
+async def _managed_id(db: Executor) -> str | None:
+    from spark.database.connections import list_connections
+
+    for row in await list_connections(db):
+        if row.managed:
+            return row.id
+    return None
+
+
+async def page_standing(
+    db: Executor,
+    user_guid: str,
+    roles: Iterable[str] | None,
+    *,
+    administrator: bool = False,
+    now: datetime | None = None,
+    connection_id: str | None = None,
+    model: str | None = None,
+) -> BudgetStatus | PlanStanding:
+    """What a page shows when it opens, or its model changes, before anything is sent (Q147).
+
+    The user's credit standing (:func:`status_for`), unless the deployment's managed
+    plan is worse: on the managed connection (``connection_id``, else the one ``model``
+    resolves to; without either, the managed connection itself) the plan's standing is
+    answered when it ranks at least as high, so a used-up plan shows its banner and
+    top-up hint. The plan counts only when the user may use the managed connection
+    (``administrator``: they administer connections, which reaches a connection assigned
+    to no one). The plan is the deployment's, so it carries no user's figures; the credit
+    standing stays scoped to ``user_guid``. Personal mode and self-hosted instances answer
+    the credit standing unchanged.
+    """
+    credits = await status_for(
+        db, user_guid, roles, now=now, connection_id=connection_id, model=model
+    )
+    if not _server():
+        return credits
+    from spark.usage import plan
+
+    if connection_id is None and model:
+        connection_id = connection_of(model)
+    managed = connection_id if connection_id is not None else await _managed_id(db)
+    if managed is None or await plan.managed_connection(db, managed) is None:
+        return credits
+    if not await _may_use(db, user_guid, roles, managed, administrator):
+        return credits
+    found = await plan.standing(db, managed, now=now)
+    if found is None:
+        return credits
+    return found if _RANK[found.state] >= _RANK[credits.state] else credits
 
 
 def _check_plan(db: SyncDatabase, user_guid: str, connection_id: str, now: datetime | None) -> None:
