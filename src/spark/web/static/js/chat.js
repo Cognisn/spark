@@ -1026,6 +1026,44 @@ function scrollToBottom() {
     });
 }
 
+// The prompt box grows with its text, up to 40% of the window or 12 lines, whichever is
+// smaller, then scrolls inside; it shrinks as text is removed and returns to its start height
+// when emptied (a send). Typing, Shift+Return and a paste fire 'input'; a value set by script
+// does not, so the value setter is wrapped on this element.
+function composerFit(input) {
+    input.style.height = 'auto';
+    const style = getComputedStyle(input);
+    const extra = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
+        + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+    let leading = parseFloat(style.lineHeight);
+    if (!leading) leading = parseFloat(style.fontSize) * 1.5;
+    const cap = Math.min(0.4 * window.innerHeight, 12 * leading + extra);
+    const wanted = input.scrollHeight + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+    const start = parseFloat(style.minHeight) || 0;
+    if (!input.value) {
+        input.style.height = '';
+        input.style.overflowY = 'hidden';
+        return;
+    }
+    const height = Math.max(start, Math.min(wanted, cap));
+    input.style.height = height + 'px';
+    input.style.overflowY = wanted > cap + 1 ? 'auto' : 'hidden';
+}
+
+(function setUpComposer() {
+    const input = document.getElementById('chat-input');
+    // A page only: a script run on its own (a test harness) has no textarea to fit
+    if (!input || typeof HTMLTextAreaElement === 'undefined') return;
+    const own = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    Object.defineProperty(input, 'value', {
+        configurable: true,
+        get() { return own.get.call(this); },
+        set(v) { own.set.call(this, v); composerFit(this); },
+    });
+    input.addEventListener('input', () => composerFit(input));
+    window.addEventListener('resize', () => composerFit(input));
+})();
+
 function handleKeydown(event) {
     if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault();
