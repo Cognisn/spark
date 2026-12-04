@@ -562,8 +562,8 @@
     "semantic_hash": "16027128012163ac8b09a25e7dd24193"
   },
   "src/spark/instance_settings/registry.py": {
-    "mtime": 1796277516.5992908,
-    "ast_hash": "f2ca62b1eda760a8de71a15614de66dd",
+    "mtime": 1796386453.3785903,
+    "ast_hash": "0d01be6656d988d007992a955407237c",
     "semantic_hash": ""
   },
   "src/spark/instance_settings/repository.py": {
@@ -863,8 +863,8 @@
     "semantic_hash": ""
   },
   "src/spark/tools/registry.py": {
-    "mtime": 1796373656.6406238,
-    "ast_hash": "e268b85f2757983fd6434d103e7cc542",
+    "mtime": 1796386453.3785903,
+    "ast_hash": "ba9d3b80e58fb2a13ca7cfefbe6298eb",
     "semantic_hash": ""
   },
   "src/spark/tools/system_command.py": {
@@ -1123,8 +1123,8 @@
     "semantic_hash": ""
   },
   "src/spark/web/static/js/chat.js": {
-    "mtime": 1796353213.67066,
-    "ast_hash": "22bff39eb1e164ca1772b013b60092e0",
+    "mtime": 1796386453.3793738,
+    "ast_hash": "fe8b516a1b0d4b8013f42fb1c31dcb34",
     "semantic_hash": ""
   },
   "src/spark/web/static/js/copy.js": {
@@ -2315,8 +2315,8 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796373674.937473,
-    "ast_hash": "4e2415bfc5264f69b6e82370f947be02",
+    "mtime": 1796386459.553813,
+    "ast_hash": "69c216a1248c8eabcb18929838cf503d",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -2355,8 +2355,8 @@
     "semantic_hash": "a2872c1510dd8624e7f3b72957c6a08d"
   },
   "docs/api-reference.md": {
-    "mtime": 1796367702.4067383,
-    "ast_hash": "734d63e60ec4f7ad49a8ad2db265b9c5",
+    "mtime": 1796386453.3771951,
+    "ast_hash": "8294d07dbfee729c796edebfe012f7be",
     "semantic_hash": ""
   },
   "docs/architecture.md": {
@@ -2415,8 +2415,8 @@
     "semantic_hash": ""
   },
   "docs/deployment/identity.md": {
-    "mtime": 1796360038.5362463,
-    "ast_hash": "47baa968a13af97c52e985dd200ec5d1",
+    "mtime": 1796386453.3781044,
+    "ast_hash": "57c2771250588a656e20a22aa4ad2931",
     "semantic_hash": ""
   },
   "docs/deployment/index.md": {
@@ -2475,8 +2475,8 @@
     "semantic_hash": ""
   },
   "docs/tools.md": {
-    "mtime": 1796373656.6378915,
-    "ast_hash": "ad96e1b9da6cb871e1763e30cc7caff3",
+    "mtime": 1796386453.3782036,
+    "ast_hash": "3647e06b72a9ad04ed205246dd0ba980",
     "semantic_hash": ""
   },
   "docs/voice.md": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": "4de009412d83575c16d793c2c8b20b19"
   },
   "src/spark/_version.txt": {
-    "mtime": 1796373674.9373202,
-    "ast_hash": "840cf40ff1c3af6ab5befba7d6f02b33",
+    "mtime": 1796386459.5536706,
+    "ast_hash": "3de2ca0ce60f4024123a26f30123fdb7",
     "semantic_hash": ""
   },
   "src/spark/resources/skills/skill-creator/SKILL.md": {
@@ -2505,8 +2505,8 @@
     "semantic_hash": ""
   },
   "src/spark/resources/tool_docs/_index.md": {
-    "mtime": 1796191701.5286908,
-    "ast_hash": "adf268b6893bb36ad201e0eeaea0799c",
+    "mtime": 1796386453.3785903,
+    "ast_hash": "776b0bec0e8894d795391a7249808ebe",
     "semantic_hash": ""
   },
   "src/spark/resources/tool_docs/_template.md": {
@@ -2790,8 +2790,8 @@
     "semantic_hash": ""
   },
   "src/spark/web/templates/chat.html": {
-    "mtime": 1796372451.8662746,
-    "ast_hash": "1266b31eabe1a993b47c4584cca8ec11",
+    "mtime": 1796386453.379721,
+    "ast_hash": "25bce21d2804ebf05895ec19868034e1",
     "semantic_hash": ""
   },
   "src/spark/web/templates/conversations.html": {
@@ -4521,8 +4521,8 @@
     "semantic_hash": ""
   },
   "tests/test_chat_page_browser.py": {
-    "mtime": 1796207885.4398599,
-    "ast_hash": "177d60385dcacef83aca07516e221996",
+    "mtime": 1796386453.380012,
+    "ast_hash": "0c8686b87615d441a6c12368cc12bb5f",
     "semantic_hash": ""
   },
   "docs/live-integration-coverage.md": {
@@ -4551,8 +4551,8 @@
     "semantic_hash": ""
   },
   "src/spark/web/static/js/working_status.js": {
-    "mtime": 1796191701.5363135,
-    "ast_hash": "e995b6979b7881aab03f3f542f3c144d",
+    "mtime": 1796386453.3793738,
+    "ast_hash": "870517e1b4c04332c51cf638824f72bb",
     "semantic_hash": ""
   },
   "tests/test_chat_text_size_browser.py": {
@@ -4731,8 +4731,8 @@
     "semantic_hash": ""
   },
   "src/spark/buttons/classes.py": {
-    "mtime": 1796191701.5225112,
-    "ast_hash": "1ad096601685e5c948652265ef1a5a65",
+    "mtime": 1796386453.3782036,
+    "ast_hash": "f65364677f818f422427dbddc0e26715",
     "semantic_hash": ""
   },
   "src/spark/buttons/clicks.py": {
@@ -5641,8 +5641,8 @@
     "semantic_hash": ""
   },
   "scripts/mypy_strict.txt": {
-    "mtime": 1796367702.4080975,
-    "ast_hash": "f981c48c893886f467e4136f739f0ce0",
+    "mtime": 1796386453.3782036,
+    "ast_hash": "3f3ce706d27e55269c5f830de2e77170",
     "semantic_hash": ""
   },
   "src/spark/database/skill_shares.py": {
@@ -5746,8 +5746,8 @@
     "semantic_hash": ""
   },
   "src/spark/database/canned_prompts.py": {
-    "mtime": 1796367702.4081883,
-    "ast_hash": "c145412bfe083a77bbd790e32efa2c2c",
+    "mtime": 1796386453.3782036,
+    "ast_hash": "3dd29e2fd962a0f2d33f58d82654909c",
     "semantic_hash": ""
   },
   "src/spark/migrations/versions/canned_prompts.py": {
@@ -5756,13 +5756,13 @@
     "semantic_hash": ""
   },
   "src/spark/web/endpoints/canned_prompts.py": {
-    "mtime": 1796367702.408759,
-    "ast_hash": "973d39f819119eb7f55252c79b291ea4",
+    "mtime": 1796386453.3785903,
+    "ast_hash": "dece587aa62b07d7d99ce7038d0d7c81",
     "semantic_hash": ""
   },
   "src/spark/web/static/js/canned_prompts.js": {
-    "mtime": 1796367702.4091208,
-    "ast_hash": "e66aad7f368c12a59415cd052e6bf369",
+    "mtime": 1796386453.37887,
+    "ast_hash": "4309712dc42b0b2ef6042dcdcbdf1e2c",
     "semantic_hash": ""
   },
   "tests/test_canned_prompts_db.py": {
@@ -5806,13 +5806,13 @@
     "semantic_hash": ""
   },
   "docs/canned-prompts.md": {
-    "mtime": 1796367702.4079523,
-    "ast_hash": "5953e1dda1f1b7af083ac9c11d36a682",
+    "mtime": 1796386453.3771951,
+    "ast_hash": "87951d7ff06c5801696c99bb014e002d",
     "semantic_hash": ""
   },
   "src/spark/web/templates/canned_prompts.html": {
-    "mtime": 1796367702.4092824,
-    "ast_hash": "1cda63d75a7ce173c3cc1ab3b5720270",
+    "mtime": 1796386453.3793738,
+    "ast_hash": "bc1a7065046059f21941c19fac6b6df1",
     "semantic_hash": ""
   },
   "src/spark/skills/templates.py": {
@@ -5843,6 +5843,61 @@
   "tests/test_document_templates.py": {
     "mtime": 1796373656.6409707,
     "ast_hash": "a75b935f7a0ceb5a77b05f727b45f94b",
+    "semantic_hash": ""
+  },
+  "src/spark/canned_prompts/suggestions.py": {
+    "mtime": 1796386453.3782036,
+    "ast_hash": "497711642ff851d349853186451b4494",
+    "semantic_hash": ""
+  },
+  "src/spark/tools/canned_prompts.py": {
+    "mtime": 1796386453.3785903,
+    "ast_hash": "147b7e4b96831c2787a2c2e80bfda15b",
+    "semantic_hash": ""
+  },
+  "src/spark/web/static/js/canned_prompt_card.js": {
+    "mtime": 1796386453.37887,
+    "ast_hash": "5be4fe9ace60dcc851faeaa40e06d5e4",
+    "semantic_hash": ""
+  },
+  "tests/test_canned_prompt_card_browser.py": {
+    "mtime": 1796386453.379721,
+    "ast_hash": "b5e981b88b9e5a311920e217b308dfb4",
+    "semantic_hash": ""
+  },
+  "tests/test_canned_prompt_skill.py": {
+    "mtime": 1796386453.3798313,
+    "ast_hash": "2a8a3efcaeb1cc2137e491402d080a0f",
+    "semantic_hash": ""
+  },
+  "tests/test_canned_prompt_suggestions_web.py": {
+    "mtime": 1796386453.379872,
+    "ast_hash": "730e1f92c6c00cbf900ae5cb36d04e1c",
+    "semantic_hash": ""
+  },
+  "tests/test_canned_prompt_tools.py": {
+    "mtime": 1796386453.379872,
+    "ast_hash": "031f14dbf4b7f230d81b5c30fe65cf52",
+    "semantic_hash": ""
+  },
+  "src/spark/resources/skills/canned-prompts/SKILL.md": {
+    "mtime": 1796386453.3785903,
+    "ast_hash": "e093b7206c26cb4da4c56f5b6e62c4e4",
+    "semantic_hash": ""
+  },
+  "src/spark/resources/tool_docs/list_canned_prompts.md": {
+    "mtime": 1796386453.3785903,
+    "ast_hash": "8669d9af826b81ef5c1f44b185e7f784",
+    "semantic_hash": ""
+  },
+  "src/spark/resources/tool_docs/propose_canned_prompt.md": {
+    "mtime": 1796386453.3785903,
+    "ast_hash": "a04c8867905c45bc3efbad9d99fe9cb3",
+    "semantic_hash": ""
+  },
+  "src/spark/resources/tool_docs/recent_user_prompts.md": {
+    "mtime": 1796386453.3785903,
+    "ast_hash": "9c5db64053b8b6217cbe8ddee5eeb5bc",
     "semantic_hash": ""
   }
 }
