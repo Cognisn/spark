@@ -31,7 +31,7 @@ With a read-only root, Spark writes only here:
 | `/var/lib/spark` | volume (`spark-data`) | `HOME` and the XDG directories: `config/spark/config.yaml`, logs (`state/spark/logs`), konfig's encrypted secrets file and its lock, and in personal mode the SQLite database, its local secrets key and bundle exports | all |
 | `/var/lib/spark-files` | volume (`spark-files`) | Users' file areas (`files.root`): uploads, documents Spark creates, extracted archives, imported bundles' files and skills, each written through a staging folder on the same volume | web, worker (migrate mounts it but writes nothing) |
 | `/var/cache/spark/huggingface` | volume (`spark-models`) | The sentence-transformers embedding model (`HF_HOME`), downloaded on first use, and tiktoken's encoding cache (`TIKTOKEN_CACHE_DIR=/var/cache/spark/huggingface/tiktoken`) | web, worker |
-| `/tmp` | tmpfs | Uploads larger than 1 MB while the request is read (Starlette spools them), a bundle being imported (up to 1 GiB), a personal bundle being exported, and torch's `torchinductor_spark` folder, created on import | all |
+| `/tmp` | tmpfs | Uploads larger than 1 MB while the request is read (Starlette spools them), a bundle being imported (up to 1 GiB), a personal bundle being exported, and torch's `torchinductor_spark` folder, created on import, and the throwaway profile of the browser that renders charts and diagrams for documents ([Rendering](rendering.md)) | all |
 
 Sizes of `/tmp`: `web` 2 GiB (a 1 GiB bundle import with room for other uploads at the same
 time), `worker` 256 MiB, `migrate` 64 MiB. A tmpfs takes memory only for what is in it, but

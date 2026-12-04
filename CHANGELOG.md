@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Charts and Mermaid diagrams can be rendered to PNG on the server (`spark.rendering`), for the documents Spark writes: drawn as the chat page's Save as PNG draws them, with the bundled ECharts and Mermaid and Spark's theme, at a width and scale suited to documents. Each image has its own headless browser, confined: its own unprivileged user (never root), no network (every request answered only from the bundled assets or refused, no name resolution, an unreachable proxy behind it, a page policy that allows no connection), no extensions, a fresh profile, none of Spark's environment, a time limit and a size limit; failures come back as clear errors. Settings `rendering.browser`, `rendering.sandbox` and `rendering.time_limit`.
+- The container image carries Chromium's headless shell from its Debian release (about 560 MB more), with its sandbox off because the container's controls stand in for it; `deploy/check-image.sh` checks the browser is present and renders a chart and a diagram offline as the unprivileged user. Personal mode uses an installed Chrome, Chromium or Edge, and says so clearly when there is none (docs/deployment/rendering.md).
+
 ## [0.3.0rc124] - 2026-12-04
 
 ### Added

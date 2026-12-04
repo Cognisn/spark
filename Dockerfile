@@ -79,10 +79,14 @@ LABEL org.opencontainers.image.title="Spark" \
       org.opencontainers.image.source="https://github.com/Cognisn/spark" \
       org.opencontainers.image.version="${VERSION}"
 
-# libmagic for python-magic (file type detection). Then remove the base image's
-# own pip, so the final stage carries no installer or build tool.
+# libmagic for python-magic (file type detection). Chromium's headless shell, from
+# the base image's own Debian release like libmagic, renders charts and diagrams to
+# images for documents (spark.rendering, docs/deployment/rendering.md); it is the
+# smallest Chromium package and has no window system to drive. DejaVu Sans is the
+# fallback font for text the bundled Inter does not cover. Then remove the base
+# image's own pip, so the final stage carries no installer or build tool.
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends libmagic1 \
+    && apt-get install --yes --no-install-recommends libmagic1 chromium-headless-shell fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/* \
     && rm -rf /usr/local/lib/python3.12/site-packages/pip \
               /usr/local/lib/python3.12/site-packages/pip-* \
@@ -112,6 +116,12 @@ COPY --from=rds-ca --chmod=0644 /rds-global-bundle.pem /etc/ssl/certs/rds-global
 # cache, and tiktoken's encoding cache beside it, have their own. Nothing else is
 # written but /tmp, so the root filesystem can be mounted read-only
 # (docs/deployment/container-hardening.md).
+#
+# The renderer's browser runs without its own sandbox here: under the container's
+# controls (no capabilities, no new privileges, Docker's seccomp profile) it cannot
+# create the namespaces the sandbox needs. The container confines it instead, as the
+# unprivileged user, and the renderer gives it no network and only SPARK's own page
+# (docs/deployment/rendering.md).
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -124,7 +134,9 @@ ENV PATH=/opt/venv/bin:$PATH \
     SPARK__INTERFACE__HOST=0.0.0.0 \
     SPARK__INTERFACE__PORT=8000 \
     SPARK__INTERFACE__OPEN_BROWSER=false \
-    SPARK__INTERFACE__BROWSER_HEARTBEAT__ENABLED=false
+    SPARK__INTERFACE__BROWSER_HEARTBEAT__ENABLED=false \
+    SPARK__RENDERING__BROWSER=/usr/bin/chromium-headless-shell \
+    SPARK__RENDERING__SANDBOX=false
 
 USER 10001:10001
 WORKDIR /var/lib/spark

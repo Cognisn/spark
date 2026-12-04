@@ -2,7 +2,9 @@
 # Check a built Spark image: it runs as a non-root user, carries no compiler or
 # installer, has a healthcheck on /health, carries the RDS certificate authority
 # bundle at its fixed path, holds no tests, its worker role refuses personal mode,
-# and no NVIDIA package is installed. Exits non-zero on the first failure.
+# no NVIDIA package is installed, and its headless Chromium is present, runs as the
+# unprivileged user and renders a chart and a diagram with no network. Exits
+# non-zero on the first failure.
 #
 #   deploy/check-image.sh spark:dev
 set -euo pipefail
@@ -87,5 +89,61 @@ print(" ".join(sorted(n for n in names if n.startswith("nvidia-"))))
 ')"
 [ -z "$nvidia" ] || fail "NVIDIA packages are installed: ${nvidia}"
 pass "no NVIDIA packages (CPU-only torch)"
+
+# 7. The renderer's browser (spark.rendering): Chromium's headless shell is installed
+# where the image's setting points, and it runs.
+browser="$(docker run --rm --entrypoint sh "$image" -c 'printf %s "$SPARK__RENDERING__BROWSER"')"
+[ -n "$browser" ] || fail "SPARK__RENDERING__BROWSER is not set"
+version="$(docker run --rm --entrypoint "$browser" "$image" --version 2>/dev/null || true)"
+[ -n "$version" ] || fail "the browser ${browser} is missing or does not run"
+pass "browser ${browser}: ${version}"
+
+# 8. It renders a chart and a diagram to PNG with no network at all, under the deploy
+# files' container controls, as the unprivileged user (never root).
+if ! docker run --rm -i --network none --read-only --cap-drop ALL \
+    --security-opt no-new-privileges:true --init \
+    --tmpfs /tmp:rw,noexec,nosuid,nodev,size=256m \
+    --entrypoint python "$image" - <<'PY'
+import asyncio
+import os
+
+from spark.charts.artefact import Chart, Diagram
+from spark.charts.validate import prepare, validate
+from spark.rendering import RenderOptions, render_png, settings_from
+from spark.rendering.render import run_confined
+
+
+class Env:
+    def get(self, key, default=None):
+        return os.environ.get("SPARK__" + key.upper().replace(".", "__"), default)
+
+
+settings = settings_from(Env())
+spec = validate(
+    {
+        "type": "bar",
+        "data": {"columns": ["Quarter", "Units"], "rows": [["Q1", 3], ["Q2", 5], ["Q3", 4]]},
+        "encoding": {"x": "Quarter", "y": "Units"},
+    }
+)
+chart = render_png(Chart("Sample", "", prepare(spec, spec.data)), RenderOptions(), settings)
+assert (chart.width, chart.height) == (2400, 1440), (chart.width, chart.height)
+diagram = render_png(Diagram("Sample", "", "flowchart TD\n  A --> B"), settings=settings)
+assert diagram.width > 0 and diagram.height > 0
+
+
+async def browser_uid(session):
+    with open(f"/proc/{session.pid}/status", encoding="ascii") as status:
+        return [line.split()[1] for line in status if line.startswith("Uid:")][0]
+
+
+uid = asyncio.run(run_confined(settings, browser_uid))
+assert uid != "0", "the browser runs as root"
+print(f"chart {chart.width}x{chart.height}, diagram {diagram.width}x{diagram.height}, browser uid {uid}")
+PY
+then
+    fail "the browser could not render a chart and a diagram offline as the unprivileged user"
+fi
+pass "renders a chart and a diagram offline, as the unprivileged user"
 
 echo "check-image: all checks passed for ${image}"
