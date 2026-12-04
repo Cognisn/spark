@@ -6,7 +6,7 @@ by script, a long text, deleting and sending. After each step it records the box
 whether it scrolls inside, and where the controls and the disclaimer sit.
 
 * The disclaimer reads "Spark utilises AI and can make mistakes. Check all findings and
-  claims.", sits directly below the prompt box, on one line, small, muted and centred,
+  claims.", sits below the prompt box (under the canned prompts drop-down), on one line, small, muted and centred,
   readable in light and dark and on a phone, and covers no control.
 * The prompt box starts at its usual height, grows with its content (typing, a new line, a
   paste, a value set by script) up to 40% of the window or 12 lines, whichever is smaller,
@@ -131,6 +131,7 @@ PROBE = r"""
           dismissable: !!note.querySelector('button, [role=button], .btn-close'),
           lines: Math.round(note.getBoundingClientRect().height / oneLine),
           box: box(note), form: box(form), container: box(container),
+          picker: box(document.getElementById('canned-picker')),
           previous: note.previousElementSibling && note.previousElementSibling.id };
       }
       out.steps.start = measure();
@@ -205,9 +206,12 @@ def test_the_disclaimer_sits_directly_below_the_prompt_box(
     note = report.get("note")
     assert note is not None, "the chat page has no disclaimer"
     assert note["text"] == DISCLAIMER
-    assert note["previous"] == "chat-form"
-    assert note["box"]["top"] >= note["form"]["bottom"] - 0.5
-    assert note["box"]["top"] - note["form"]["bottom"] < 24
+    # The canned prompts drop-down (SC15) sits between the prompt box and the disclaimer
+    assert note["previous"] == "canned-picker"
+    assert note["picker"]["top"] >= note["form"]["bottom"] - 0.5
+    assert note["picker"]["top"] - note["form"]["bottom"] < 24
+    assert note["box"]["top"] >= note["picker"]["bottom"] - 0.5
+    assert note["box"]["top"] - note["picker"]["bottom"] < 24
     start = report["steps"]["start"]["boxes"]
     assert start["note"]["top"] >= start["input"]["bottom"] - 0.5
 
