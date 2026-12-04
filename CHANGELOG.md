@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc124] - 2026-12-04
+
 ### Added
 
 - The chat page carries an AI disclaimer under the prompt box ("Spark utilises AI and can make mistakes. Check all findings and claims."): small, muted, centred and always shown.
