@@ -36,6 +36,21 @@ function _projectCard(text) {
     script.addEventListener('load', draw);
 }
 
+// A canned prompt the model proposes (SC16, SC17): its result carries only the folder, the
+// title and instructions are the call's own input (kept here by tool use id), and
+// canned_prompt_card.js draws the card. Nothing is saved unless the user presses Save.
+const CANNED_PROMPT_TOOL = 'propose_canned_prompt';
+const _cannedPromptInputs = new Map();
+function _cannedPromptCard(toolUseId, text) {
+    const container = document.getElementById('chat-messages');
+    if (!container || !window.SparkCannedPromptCard || !_cannedPromptInputs.has(toolUseId)) return;
+    if (!SparkCannedPromptCard.parse(text)) return;
+    const slot = document.createElement('div');
+    slot.className = 'chat-message-wrapper assistant canned-card-wrapper';
+    container.appendChild(slot);
+    SparkCannedPromptCard.fill(slot, _cannedPromptInputs.get(toolUseId), text);
+}
+
 // Buttons the model placed with add_buttons (TB6): its result carries the set's id, and
 // buttons.js draws the set under the reply that follows in the same turn.
 const BUTTONS_TOOL = 'add_buttons';
@@ -263,6 +278,7 @@ function _appendMessage(msg) {
                     if (b && b.type === 'tool_use' && _isCardTool(b.name) && b.id) _previewToolUses.add(b.id);
                     if (b && b.type === 'tool_use' && PROJECT_TOOLS.has(b.name) && b.id) _previewToolUses.add(b.id);
                     if (b && b.type === 'tool_use' && b.name === BUTTONS_TOOL && b.id) _previewToolUses.add(b.id);
+                    if (b && b.type === 'tool_use' && b.name === CANNED_PROMPT_TOOL && b.id) _cannedPromptInputs.set(b.id, b.input || {});
                 });
 
                 // Check there's at least one meaningful block
@@ -316,6 +332,7 @@ function _toolResultText(block) {
 function appendPreviewCards(blocks) {
     blocks.forEach(b => { if (b && !b.is_error && _previewToolUses.has(b.tool_use_id)) _projectCard(_toolResultText(b)); });
     blocks.forEach(b => { if (b && !b.is_error && _previewToolUses.has(b.tool_use_id)) _buttonSet(_toolResultText(b)); });
+    blocks.forEach(b => { if (b && !b.is_error) _cannedPromptCard(b.tool_use_id, _toolResultText(b)); });
     if (!window.SparkPreview) return;
     blocks.forEach(block => {
         if (!block || block.is_error || !_previewToolUses.has(block.tool_use_id)) return;
@@ -923,6 +940,7 @@ function appendStreamingToolStart(toolName, params, toolUseId) {
     // Add to sidecar panel
     const panelItemId = _addToolPanelItem(toolName, params, 'running', null, null);
     _streamingToolIds[toolUseId] = panelItemId;
+    if (toolName === CANNED_PROMPT_TOOL) _cannedPromptInputs.set(toolUseId, params || {});
 }
 
 function updateStreamingToolComplete(toolUseId, toolName, result, status, inspection, mcp) {
@@ -950,6 +968,8 @@ function updateStreamingToolComplete(toolUseId, toolName, result, status, inspec
     if (PROJECT_TOOLS.has(toolName) && status !== 'error') { _projectCard(result); scrollToBottom(); }
     // Buttons the model placed: drawn now, moved under the reply when it is drawn.
     if (toolName === BUTTONS_TOOL && status !== 'error') { _buttonSet(result); scrollToBottom(); }
+    // A canned prompt proposed: its card, to edit and save or dismiss.
+    if (toolName === CANNED_PROMPT_TOOL && status !== 'error') { _cannedPromptCard(toolUseId, result); scrollToBottom(); }
     // A chart, diagram or archive made: its card in the conversation.
     if (ARTEFACT_TOOLS.has(toolName) && status !== 'error' && window.SparkPreview) {
         const card = SparkPreview.parse(result);

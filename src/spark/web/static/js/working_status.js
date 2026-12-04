@@ -58,6 +58,9 @@
         list_archive: 'Looking inside an archive',
         create_project: 'Creating a project',
         suggest_project: 'Suggesting a project',
+        propose_canned_prompt: 'Proposing a canned prompt',
+        list_canned_prompts: 'Looking at your canned prompts',
+        recent_user_prompts: 'Looking at your recent prompts',
         update_project: 'Updating a project',
         move_conversation_to_project: 'Moving this conversation to a project',
     };

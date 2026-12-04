@@ -1,0 +1,34 @@
+/* The card for a canned prompt the model proposes (SC16, SC17): title, folder and
+   instructions to edit, then Save or Dismiss. Colours are the theme's variables. */
+
+.canned-card-wrapper { margin: 0.25rem 0 0.75rem; max-width: 100%; }
+
+.canned-card {
+    box-sizing: border-box;
+    padding: 0.75rem;
+    border: 1px solid var(--app-card-border);
+    border-left: 3px solid var(--app-accent);
+    border-radius: 10px;
+    background: var(--app-card-bg);
+    color: var(--app-text-primary);
+    width: min(100%, 640px);
+}
+
+.canned-card[data-state="saved"],
+.canned-card[data-state="dismissed"] { border-left-color: var(--app-card-border); }
+
+.canned-card-header { display: flex; align-items: center; gap: 0.5rem; }
+.canned-card-icon { color: var(--app-accent); font-size: 1.1rem; }
+.canned-card-title { font-weight: 600; }
+.canned-card-state { font-size: 0.8rem; color: var(--app-text-muted); margin: 0.15rem 0 0.4rem; }
+.canned-card-saved-title { font-size: 0.875rem; overflow-wrap: anywhere; }
+
+.canned-card-form { display: flex; flex-direction: column; gap: 0.5rem; }
+.canned-card-field { display: flex; flex-direction: column; gap: 0.15rem; }
+.canned-card-field[hidden] { display: none; }
+.canned-card-label { font-size: 0.75rem; font-weight: 600; color: var(--app-text-muted); }
+.canned-card-form textarea { resize: vertical; max-height: 18rem; }
+
+.canned-card-message { font-size: 0.8rem; color: var(--bs-danger, #b02a37); }
+.canned-card-message:empty { display: none; }
+.canned-card-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }

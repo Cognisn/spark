@@ -55,6 +55,36 @@ Creating, editing, deleting, sharing, changing a share, removing a share and tra
 prompt are recorded in the audit trail (`spark.canned_prompt.created`, `edited`, `deleted`,
 `shared`, `share_changed`, `unshared`, `transferred`), without the title or instructions.
 
+## Proposed by the model
+
+The model can help you keep a request you make often (the built-in `canned-prompts`
+skill). It never saves a canned prompt itself:
+
+- **When you ask.** Say "save this as a canned prompt" (or a saved prompt, a reusable
+  prompt, a prompt template) and the model drafts one: a title, reusable instructions with
+  no one-off details or personal data from the conversation, and a folder.
+- **When it notices you repeating yourself.** If you have typed substantially the same
+  request several times recently, the model may suggest one, at most once in a
+  conversation. It looks only at your own messages from your own conversations over the
+  last 30 days (at most 90), in short excerpts: never its own replies or other people's
+  messages. It suggests nothing more after you dismiss a card.
+
+Either way the chat shows a card with the title, folder and instructions, all editable,
+and **Save** and **Dismiss**. Save adds the prompt to My Canned Prompts exactly as the
+New prompt button does (a folder the card proposes is created first), and is recorded in
+the audit trail as any other new prompt. Dismiss records nothing. The model is not told
+what you chose.
+
+**Suggest canned prompts** on the Canned prompts page turns the unprompted suggestions on
+or off for you (on by default). With it off the model does not look at your recent
+messages and does not suggest, but still proposes one when you ask. On a server the
+setting is your own preference; in personal mode it is kept in `config.yaml`
+(`canned_prompts.suggest`).
+
+The tools (`propose_canned_prompt`, `list_canned_prompts`, `recent_user_prompts`) are in
+the `canned_prompts` tool category (permission `spark.tools.canned_prompts`, held by every
+role but the auditor). See [Tools: Canned prompts](tools.md#canned-prompts).
+
 ## API
 
 The routes are listed in the [API Reference](api-reference.md#canned-prompts).

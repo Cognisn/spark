@@ -24,9 +24,38 @@ let cpFound = [];
 
 document.addEventListener("DOMContentLoaded", () => {
   loadPrompts();
+  loadSuggestPreference();
   const text = document.getElementById("cp-prompt-text");
   if (text) text.addEventListener("input", countInstructions);
 });
+
+// "Suggest canned prompts" (SC17): whether the assistant may offer to save a request the
+// user keeps repeating. The user's own preference; an explicit request works either way.
+async function loadSuggestPreference() {
+  const box = document.getElementById("cp-suggest");
+  if (!box) return;
+  const result = await cpSend("GET", "/api/canned-prompts/preferences");
+  if (!result.ok) return;
+  box.checked = result.data.suggest === true;
+  box.disabled = false;
+  box.addEventListener("change", async () => {
+    const wanted = box.checked;
+    box.disabled = true;
+    const saved = await cpChange("POST", "/api/canned-prompts/preferences", {
+      suggest: wanted,
+    });
+    if (saved) {
+      box.checked = saved.suggest === true;
+      AppToast.success(
+        "Saved",
+        wanted ? "Canned prompt suggestions are on." : "Canned prompt suggestions are off.",
+      );
+    } else {
+      box.checked = !wanted;
+    }
+    box.disabled = false;
+  });
+}
 
 // Text for HTML and for quoted attributes alike (titles and names are the user's own).
 function escapeHtml(text) {

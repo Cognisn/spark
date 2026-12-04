@@ -198,7 +198,13 @@ def quiet_live_view(handler: BaseHTTPRequestHandler, closing: threading.Event) -
 
 
 class ServedChat:
-    """The real application, signed in, behind a small server a browser can open."""
+    """The real application, signed in, behind a small server a browser can open.
+
+    A POST other than the probe's report answers 204 unread, unless ``forward_posts`` is
+    set: then it reaches the application, with its JSON body and the page's CSRF token.
+    """
+
+    forward_posts = False
 
     def __init__(self, client: TestClient, conversation: int, theme: str, mode: str) -> None:
         self.reported = threading.Event()
@@ -228,6 +234,17 @@ class ServedChat:
                 if self.path == "/__report":
                     served.report = json.loads(body)
                     served.reported.set()
+                elif ServedChat.forward_posts:
+                    headers = {
+                        name: value
+                        for name, value in self.headers.items()
+                        if name.lower() in ("content-type", "x-csrf-token", "accept")
+                    }
+                    with lock:
+                        answer = client.post(self.path, content=body, headers=headers)
+                    kind = answer.headers.get("content-type", "application/octet-stream")
+                    self._send(answer.status_code, answer.content, kind)
+                    return
                 self._send(204, b"", "text/plain")
 
             def do_GET(self) -> None:  # noqa: N802

@@ -102,6 +102,10 @@ TOOL_CATEGORIES: Mapping[str, tuple[str, ...]] = {
         "update_project",
         "move_conversation_to_project",
     ),
+    # begin feat/0.3.0-canned-prompt-suggestions: canned prompts the model proposes and the
+    # user saves from a card (SC16, SC17); nothing is written by these tools.
+    "canned_prompts": ("propose_canned_prompt", "list_canned_prompts", "recent_user_prompts"),
+    # end feat/0.3.0-canned-prompt-suggestions
 }
 
 # Categories that act on the machine Spark runs on (its shell, its disks, its
@@ -519,6 +523,12 @@ def get_builtin_tools(config: dict[str, Any]) -> list[dict[str, Any]]:
 
     tools.extend(project_tools())
 
+    # Canned prompts: proposed on a card the user saves, listed, and the user's own recent
+    # prompts for spotting a repeated request (SC16, SC17)
+    from spark.tools.canned_prompts import get_tools as canned_prompt_tools
+
+    tools.extend(canned_prompt_tools())
+
     permissions = tool_permissions(config)
     return [t for t in tools if is_tool_available(t["name"], permissions=permissions)]
 
@@ -614,6 +624,12 @@ def execute_builtin_tool(
             from spark.tools.projects import execute as projects_execute
 
             return projects_execute(tool_name, tool_input, config)
+
+        # Canned prompts: a proposal card, the user's list and their own recent prompts
+        if tool_name in TOOL_CATEGORIES["canned_prompts"]:
+            from spark.tools.canned_prompts import execute as canned_prompts_execute
+
+            return canned_prompts_execute(tool_name, tool_input, config)
 
         # Documents (create)
         doc_create_tools = {

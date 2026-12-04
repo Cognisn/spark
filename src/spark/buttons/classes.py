@@ -126,6 +126,10 @@ BUILTIN_CLASSES: Final[Mapping[str, ToolClass]] = {
     "suggest_project": _W,
     "update_project": _W,
     "move_conversation_to_project": _W,
+    # canned prompts: a proposal is a card the user saves; nothing is written here
+    "propose_canned_prompt": _R,
+    "list_canned_prompts": _R,
+    "recent_user_prompts": _R,
 }
 
 
