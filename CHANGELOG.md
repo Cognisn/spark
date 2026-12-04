@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Live checks of skills sharing, canned prompts and Office documents (`tests/live/test_sharing_office_live.py`, `tests/live/test_sharing_office_personal_live.py`, suite `sharing-office` in the live coverage map): on the live stack with an administrator and three users, a skill and a canned prompt shared read-only and as modifier, used, edited, refused, unshared and transferred, and 404 to a user it is not shared with; the instance folder's skills moved and shared with everyone; the chat page's canned prompt drop-down, disclaimer and growing prompt box in Chromium; the model's canned prompt proposals (approval on first use, the card while streaming and after a reload, saved only on Save), `recent_user_prompts` limited to the caller's own messages and the suggestions setting; Word and PowerPoint documents with rendered charts, diagrams, formatted tables and a skill's template, opened and checked; a refused document reported as an error; offline rendering in the image; and the plan top-up hint on a managed instance. Personal mode has its own checks. Every model turn is scripted for the stack's model stub.
+
+### Changed
+
+- The live built-in skills checks (`test_skills_live.py`, `test_personal_live.py`) read the bundled skills from `src/spark/resources/skills`, so every bundled skill, a new one included, is asserted listed read-only and loaded in each mode (Q143).
+
+### Fixed
+
+- `tests/test_image_build_context.py` passes when run on its own: its loader registers the licence audit module in `sys.modules` before running it, as `tests/test_licence_audit.py` does (Q144).
+
 ## [0.3.0rc131] - 2026-12-04
 
 ### Added
