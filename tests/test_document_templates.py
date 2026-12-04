@@ -455,6 +455,24 @@ class TestPowerPointTemplate:
         assert table.left == Inches(0.5)
         assert abs(table.width - (prs.slide_width - Inches(1))) < Inches(0.01)
 
+    @pytest.mark.parametrize("kind", ["table", "image"])
+    def test_table_and_image_slides_fill_the_title_placeholder(
+        self, bridge: Any, skill: int, kind: str
+    ) -> None:
+        picture = scope(bridge).resolve("pics/dot.png")
+        picture.parent.mkdir(parents=True, exist_ok=True)
+        picture.write_bytes(th.png())
+        body: dict[str, Any] = {"layout": kind, "title": "Sites"}
+        if kind == "table":
+            body["rows"] = [["Site", "Count"], ["A", 2]]
+        else:
+            body["image_path"] = "pics/dot.png"
+        slide = deck(bridge, {"slides": [body]}).slides[0]
+        assert slide.shapes.title is not None and slide.shapes.title.text == "Sites"
+        titles = [p for p in slide.placeholders if p.placeholder_format.type is not None]
+        assert [p.text_frame.text for p in titles] == ["Sites"]
+        assert [s for s in slide.shapes if not s.is_placeholder and s.has_text_frame] == []
+
     def test_without_a_template_the_default_layouts_are_unchanged(
         self, bridge: Any, skill: int
     ) -> None:

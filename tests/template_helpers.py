@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import io
 import re
+import struct
 import zipfile
+import zlib
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -274,4 +276,21 @@ def settings_namespaced(data: bytes) -> bytes:
                 else xml.replace(b"<w:settings ", f'<w:settings xmlns:r="{REL}" '.encode(), 1)
             )
         },
+    )
+
+
+def png() -> bytes:
+    """A small synthetic PNG."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    header = struct.pack(">IIBBBBB", 4, 4, 8, 2, 0, 0, 0)
+    rows = b"".join(b"\x00" + b"\x20\x80\x40" * 4 for _ in range(4))
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(rows))
+        + chunk(b"IEND", b"")
     )
