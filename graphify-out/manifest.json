@@ -1118,8 +1118,8 @@
     "semantic_hash": ""
   },
   "src/spark/web/static/js/budget.js": {
-    "mtime": 1796191701.534915,
-    "ast_hash": "796d258e6cee240e4fc095a1e7b5b253",
+    "mtime": 1796343507.0495358,
+    "ast_hash": "8b49b0b4cff3187470db26f09432204f",
     "semantic_hash": ""
   },
   "src/spark/web/static/js/chat.js": {
@@ -2315,8 +2315,8 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796337328.6394627,
-    "ast_hash": "0b98c8779107088d9f3af3580c9ea9c7",
+    "mtime": 1796343513.9043415,
+    "ast_hash": "14206126ad6ceb94515145159308e285",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -2360,8 +2360,8 @@
     "semantic_hash": ""
   },
   "docs/architecture.md": {
-    "mtime": 1796262414.0870206,
-    "ast_hash": "9b2d2b01bbdc4979ed1ae77ca0cbeae4",
+    "mtime": 1796343507.0485358,
+    "ast_hash": "ec2519af15483e1c3411bae3f0326cb0",
     "semantic_hash": ""
   },
   "docs/auto-update.md": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": "4de009412d83575c16d793c2c8b20b19"
   },
   "src/spark/_version.txt": {
-    "mtime": 1796337328.632539,
-    "ast_hash": "1f3bb32b9ad74135e526ae3cffd094e1",
+    "mtime": 1796343513.9041886,
+    "ast_hash": "5a3b1115434a16dd5574774f859f7aa6",
     "semantic_hash": ""
   },
   "src/spark/resources/skills/skill-creator/SKILL.md": {
@@ -3092,8 +3092,8 @@
     "semantic_hash": ""
   },
   "docs/metering.md": {
-    "mtime": 1796191701.3233094,
-    "ast_hash": "40aa35f00622121292c947ce47c24e99",
+    "mtime": 1796343507.0495358,
+    "ast_hash": "79324f2653d0139cd236eab9e53575d6",
     "semantic_hash": ""
   },
   "src/spark/bootstrap/__init__.py": {
@@ -5566,8 +5566,8 @@
     "semantic_hash": ""
   },
   "docs/managed-plans.md": {
-    "mtime": 1796291798.6417105,
-    "ast_hash": "b659e5e1b72957b4ccbca0add0d725e8",
+    "mtime": 1796343507.0485358,
+    "ast_hash": "9bcafadbcfa3ccabb5ed363507c04c34",
     "semantic_hash": ""
   },
   "src/spark/web/templates/_plan.html": {
@@ -5623,6 +5623,11 @@
   "tests/test_worker_plan_watch.py": {
     "mtime": 1796337178.1051075,
     "ast_hash": "44911b59f8c247a99ee3a9321cc4debd",
+    "semantic_hash": ""
+  },
+  "tests/test_budget_banner_browser.py": {
+    "mtime": 1796343507.0503175,
+    "ast_hash": "cee909d07adece72391f7d31051bf368",
     "semantic_hash": ""
   }
 }
