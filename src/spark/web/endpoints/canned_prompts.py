@@ -196,7 +196,7 @@ async def create_canned_prompt(request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "id": prompt_id})
 
 
-@router.get(API + "/{prompt_id:int}")
+@router.get(API + "/{prompt_id}")
 async def get_canned_prompt(request: Request, prompt_id: int) -> JSONResponse:
     me = current_user_guid(request)
     found = await repo.get_prompt(
@@ -219,7 +219,7 @@ async def get_canned_prompt(request: Request, prompt_id: int) -> JSONResponse:
     )
 
 
-@router.patch(API + "/{prompt_id:int}")
+@router.patch(API + "/{prompt_id}")
 async def edit_canned_prompt(request: Request, prompt_id: int) -> JSONResponse:
     me = current_user_guid(request)
     try:
@@ -238,7 +238,7 @@ async def edit_canned_prompt(request: Request, prompt_id: int) -> JSONResponse:
     return JSONResponse({"status": "ok"})
 
 
-@router.post(API + "/{prompt_id:int}/move")
+@router.post(API + "/{prompt_id}/move")
 async def move_canned_prompt(request: Request, prompt_id: int) -> JSONResponse:
     me = current_user_guid(request)
     try:
@@ -255,7 +255,7 @@ async def move_canned_prompt(request: Request, prompt_id: int) -> JSONResponse:
     return JSONResponse({"status": "ok"})
 
 
-@router.delete(API + "/{prompt_id:int}")
+@router.delete(API + "/{prompt_id}")
 async def delete_canned_prompt(request: Request, prompt_id: int) -> JSONResponse:
     me = current_user_guid(request)
     try:
@@ -297,7 +297,7 @@ async def _owned(request: Request, prompt_id: int) -> JSONResponse | None:
     return None
 
 
-@router.get(API + "/{prompt_id:int}/shares")
+@router.get(API + "/{prompt_id}/shares")
 async def list_shares(request: Request, prompt_id: int) -> JSONResponse:
     """Who a prompt is shared with (the owner only)."""
     from spark.web.endpoints.conversations import display_names
@@ -324,7 +324,7 @@ async def list_shares(request: Request, prompt_id: int) -> JSONResponse:
     )
 
 
-@router.post(API + "/{prompt_id:int}/share")
+@router.post(API + "/{prompt_id}/share")
 async def share_canned_prompt(request: Request, prompt_id: int) -> JSONResponse:
     """Share a prompt with everyone or one active user, read-only or as a modifier, or
     change the role of an existing share (the owner only)."""
@@ -373,7 +373,7 @@ async def share_canned_prompt(request: Request, prompt_id: int) -> JSONResponse:
     return JSONResponse({"status": "ok", "outcome": change.outcome})
 
 
-@router.post(API + "/{prompt_id:int}/unshare")
+@router.post(API + "/{prompt_id}/unshare")
 async def unshare_canned_prompt(request: Request, prompt_id: int) -> JSONResponse:
     """Remove a share (the owner only)."""
     refused = await _owned(request, prompt_id)
@@ -403,7 +403,7 @@ async def unshare_canned_prompt(request: Request, prompt_id: int) -> JSONRespons
     return JSONResponse({"status": "ok"})
 
 
-@router.post(API + "/{prompt_id:int}/transfer")
+@router.post(API + "/{prompt_id}/transfer")
 async def transfer_canned_prompt(request: Request, prompt_id: int) -> JSONResponse:
     """Give a prompt to another active user (the owner only); the former owner keeps a
     modifier share."""
@@ -452,7 +452,7 @@ async def create_folder(request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "id": folder_id})
 
 
-@router.patch(API + "/folders/{folder_id:int}")
+@router.patch(API + "/folders/{folder_id}")
 async def rename_folder(request: Request, folder_id: int) -> JSONResponse:
     me = current_user_guid(request)
     try:
@@ -469,7 +469,7 @@ async def rename_folder(request: Request, folder_id: int) -> JSONResponse:
     return JSONResponse({"status": "ok"})
 
 
-@router.post(API + "/folders/{folder_id:int}/move")
+@router.post(API + "/folders/{folder_id}/move")
 async def move_folder(request: Request, folder_id: int) -> JSONResponse:
     me = current_user_guid(request)
     try:
@@ -486,7 +486,7 @@ async def move_folder(request: Request, folder_id: int) -> JSONResponse:
     return JSONResponse({"status": "ok"})
 
 
-@router.delete(API + "/folders/{folder_id:int}")
+@router.delete(API + "/folders/{folder_id}")
 async def delete_folder(request: Request, folder_id: int) -> JSONResponse:
     """Delete a folder; one holding prompts or folders answers 409 with what it holds
     until ``contents`` is ``move`` (up to its parent) or ``delete``."""
