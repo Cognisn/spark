@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc122] - 2026-12-04
+
 ### Documentation
 
 - **The live integration coverage map says which built-in skills each test asserts.** PCV-3.03 said personal mode offers three built-in skills and PCV-4.01 said four; the entries now name the skills each test asserts (charts, mermaid-diagrams and projects in personal mode; those and tables-and-buttons for a server user), and the personal test's docstring matches. No assertion changed.
