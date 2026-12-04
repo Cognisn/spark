@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Report templates from skills: a skill can carry Word (`.docx`, `.dotx`) and PowerPoint (`.pptx`, `.potx`) templates, imported with the skill and kept with it (at most 10 a skill; each at most 10 MB, unpacking to at most 50 MB in at most 1,000 parts). `create_word` and `create_powerpoint` take `template: {skill, file}` and start the document from it: its styles, theme, page setup, headers and footers, and for PowerPoint its masters, layouts and slide size (its own slides are left out). Only a skill the sender can see and has turned on, globally and for the conversation, is used; another user's unshared skill is answered as a skill that does not exist.
+- Word blocks take `style` (a paragraph or table style of the template); `fields` fills the template's content controls (by tag or title) and bookmarks, in the body, headers and footers. A PowerPoint slide takes `layout_name` (a layout by name) and `placeholders` (its placeholders filled by name). A style, field, layout or placeholder the template lacks is refused with the names it has.
+- Template safety: a template with macros (a VBA project, a macro-enabled content type or Word's key and toolbar customisations), embedded objects (OLE, ActiveX, embedded packages and documents) or links to outside files is refused; hyperlinks are kept and Word's link to its attached template is removed. A skill holding a macro-enabled Office file cannot be imported.
+- The document tools' documentation, the `charts` skill's document reference and the `skill-creator` skill teach templates, and `docs/tools.md` has an example report skill for an invented organisation.
+
+### Changed
+
+- A document the document tools refuse (`create_word`, `create_powerpoint`, `create_pdf`, `create_excel`), or fail to make, now reaches the model as a tool error, with the same text (Q145). Documents are made in memory before anything is written, so a refusal or error leaves no file.
+- Slide tables, figures and captions fit the deck's slide size (a wide template gets wide tables); the default 10 by 7.5 inch deck is unchanged. A template without Word's heading, list or caption styles still takes headings, lists and captions.
+
 ## [0.3.0rc129] - 2026-12-04
 
 ### Added

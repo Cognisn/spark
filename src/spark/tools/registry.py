@@ -623,9 +623,12 @@ def execute_builtin_tool(
             "create_pdf",
         }
         if tool_name in doc_create_tools:
+            from spark.tools.document_creation import DocumentRefusal
             from spark.tools.document_creation import execute as doc_create_execute
 
-            return doc_create_execute(tool_name, tool_input, scope=_file_scope(config)), False
+            # A document refused (nothing written) reaches the model as an error (Q145).
+            made = doc_create_execute(tool_name, tool_input, scope=_file_scope(config))
+            return made, isinstance(made, DocumentRefusal)
 
         # Archives
         if tool_name in ("list_archive", "extract_archive"):

@@ -33,6 +33,19 @@ a time.
    instructions, and resources. The user will be asked to approve the write.
    To revise an existing user skill, call `update_skill` instead.
 
+## Report skills with a template
+
+When the user wants reports or decks in their organisation's look, the skill can
+carry a Word (`.docx`, `.dotx`) or PowerPoint (`.pptx`, `.potx`) template. You
+cannot write the template file yourself: ask the user to add it to the skill on
+the skills page (for example as `templates/report.dotx`), or to import the skill
+folder as a ZIP with the template in it. In the instructions, name the template
+exactly, as `template: {"skill": "<name>", "file": "templates/report.dotx"}` for
+`create_word` or `create_powerpoint`, and list the template's style names,
+fields (content control tags and bookmarks) or layout and placeholder names the
+model should use. Macro-enabled files (`.docm`, `.dotm`, `.pptm`, `.potm`) are
+refused.
+
 ## Quality bar
 
 - The description alone must be enough for a model to know WHEN to load the
