@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc130] - 2026-12-04
+
 ### Added
 
 - Report templates from skills: a skill can carry Word (`.docx`, `.dotx`) and PowerPoint (`.pptx`, `.potx`) templates, imported with the skill and kept with it (at most 10 a skill; each at most 10 MB, unpacking to at most 50 MB in at most 1,000 parts). `create_word` and `create_powerpoint` take `template: {skill, file}` and start the document from it: its styles, theme, page setup, headers and footers, and for PowerPoint its masters, layouts and slide size (its own slides are left out). Only a skill the sender can see and has turned on, globally and for the conversation, is used; another user's unshared skill is answered as a skill that does not exist.
