@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc126] - 2026-12-04
+
 ### Added
 
 - Skills in three parts on the skills page: **System Provided Skills** (the built-in skills, with their state, which only an administrator changes), **My Skills** (the skills you made or imported, yours alone until you share them) and, on a server, **Shared Skills** (shared with you, with the owner and your role).
