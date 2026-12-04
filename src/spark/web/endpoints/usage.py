@@ -3,9 +3,11 @@
 * ``/api/usage/me``: the signed-in user's own standing this month, in credits:
   on one connection (``?connection=<id>`` or ``?model=<connection/model>``), else
   their most used metered connection, with every metered connection of theirs
-  under ``connections`` (the model picker shows what is left on each). The chat,
-  debate and panel pages warn from 80% and say at 100% that new requests on that
-  connection are refused.
+  under ``connections`` (the model picker shows what is left on each). On a managed
+  instance the deployment's plan is answered instead when it is worse and the user
+  may use the managed connection (``budgets.page_standing``, Q147), so a used-up plan
+  shows its banner when a page opens. The chat, debate and panel pages warn from 80%
+  and say at 100% that new requests on that connection are refused.
 * ``/admin/usage``: usage by month, user, connection and model (the four token
   counts and credits), totals per connection, and each user's standing on each
   metered connection; ``/admin/usage/export.csv`` exports the same usage. Both need
@@ -26,7 +28,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
@@ -38,6 +40,9 @@ from spark.identity.access import SparkIdentity, current_identity, require_permi
 from spark.identity.permissions import USAGE_ADMIN
 from spark.usage import budgets
 from spark.web.db import database
+
+if TYPE_CHECKING:
+    from spark.usage.plan import PlanStanding
 
 __all__ = ["router"]
 
@@ -145,6 +150,29 @@ def request_roles(request: Request) -> frozenset[str] | None:
     return identity.roles if identity is not None else None
 
 
+def may_administer_connections(request: Request) -> bool:
+    """Whether the signed-in user administers connections, which reaches a connection
+    assigned to no one (the assignment check's rule)."""
+    from spark.identity.access import has_permission
+    from spark.identity.permissions import ADMIN_CONNECTIONS
+
+    return has_permission(request, ADMIN_CONNECTIONS)
+
+
+async def page_standing(
+    request: Request, user_guid: str, *, model: str | None = None
+) -> budgets.BudgetStatus | PlanStanding:
+    """The signed-in user's standing for a page on ``model``'s connection: the credits, or
+    the managed plan's when that is worse (Q147)."""
+    return await budgets.page_standing(
+        database(request),
+        user_guid,
+        request_roles(request),
+        administrator=may_administer_connections(request),
+        model=model,
+    )
+
+
 def refused_response(refused: budgets.BudgetExceeded) -> JSONResponse:
     """A request refused at 100% of the user's allowance: 429 with the message and standing."""
     return JSONResponse(
@@ -177,8 +205,13 @@ async def my_usage(request: Request) -> JSONResponse:
     user_guid = current_user_guid(request)
     connection = request.query_params.get("connection", "").strip() or None
     model = request.query_params.get("model", "").strip() or None
-    status = await budgets.status_for(
-        db, user_guid, identity.roles, connection_id=connection, model=model
+    status = await budgets.page_standing(
+        db,
+        user_guid,
+        identity.roles,
+        administrator=may_administer_connections(request),
+        connection_id=connection,
+        model=model,
     )
     listed = await budgets.standings(db, user_guid, identity.roles)
     body = {

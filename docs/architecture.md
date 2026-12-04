@@ -266,7 +266,9 @@ and the owner's roles read from warden at run time for the worker
 (`spark.scheduler.owners`).
 
 On the web, `/api/usage/me` gives the signed-in user's standing in credits, per
-connection, which the chat, debate and panel pages show as a banner from 80%
+connection (on a managed instance, the plan's standing instead when it is worse and the
+user may use the managed connection: `budgets.page_standing`), which the chat, debate
+and panel pages show as a banner from 80%
 (`static/js/budget.js`, which words a plan standing as the plan in its currency and shows
 every reset in the viewer's own time zone) and the model picker (`static/js/model_picker.js`) shows as
 credits left. A refused stream sends `budget_exceeded`; a refused QA question is

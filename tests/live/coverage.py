@@ -887,7 +887,7 @@ CASES: tuple[Case, ...] = (
         "scope 1",
         "D395, Q147",
         SHARING + "test_a_used_up_plan_shows_its_banner_when_the_chat_page_opens",
-        "The used-up plan's banner on opening the chat page (strict xfail while the page's refresh reports credits only, Q147).",
+        "The used-up plan's banner and a User's top-up hint on opening the chat page, from the page's own refresh (Q147).",
         "server",
     ),
     Case(

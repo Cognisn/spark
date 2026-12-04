@@ -116,14 +116,14 @@ async def panel_prompt(request: Request) -> JSONResponse:
     message = await resolve_trigger_for_conversation(database(request), user_guid, cid, message)
 
     from spark.usage import budgets
-    from spark.web.endpoints.usage import refused_response, request_roles
+    from spark.web.endpoints.usage import page_standing, refused_response, request_roles
 
     roles = request_roles(request)
     if cfg["state"] == "qa":
-        # A question in QA is a new request: refused at 100% of the allowance on the
-        # moderator's connection, unstored.
-        standing = await budgets.status_for(
-            database(request), user_guid, roles, model=cfg["agents"]["moderator"]["model_id"]
+        # A question in QA is a new request: refused at 100% of the allowance, or of
+        # the managed plan, on the moderator's connection, unstored.
+        standing = await page_standing(
+            request, user_guid, model=cfg["agents"]["moderator"]["model_id"]
         )
         if standing.state == "exceeded":
             return refused_response(budgets.BudgetExceeded(standing))

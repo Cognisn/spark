@@ -177,7 +177,10 @@ both recorded in the audit trail.
 
 A user sees their own standing at `/api/usage/me` (for one connection with
 `?connection=<id>`, or `?model=<connection>/<model>`), which is what the pages and the
-model picker read.
+model picker read. On a managed instance the deployment's plan is answered instead on the
+managed connection when it is worse than the user's credits, and only to someone who may
+use that connection, so a used-up plan's banner and top-up hint show as soon as a page
+opens; asked without a connection, the plan counts the same way.
 
 The ElevenLabs voice character cap is separate from credits and stays instance-wide.
 
