@@ -1700,6 +1700,7 @@ _SLIDE_WIDTH: Final = 9.0
 _SLIDE_BOTTOM: Final = 7.2
 _CAPTION_HEIGHT: Final = 0.5
 _EMU_PER_INCH: Final = 914400
+_CONTENT_TOP: Final = 1.5
 
 
 @dataclass(frozen=True)
@@ -1996,19 +1997,32 @@ def _ppt_placeholders(slide: Any, values: Any) -> None:
         _ppt_lines(found, value if isinstance(value, list) else [value])
 
 
-def _ppt_title_box(slide: Any, text: str, use_placeholder: bool) -> None:
-    """A table or image slide's title: the layout's title placeholder from a template,
-    else a text box (as before templates)."""
+def _ppt_title_box(slide: Any, text: str) -> float:
+    """A table or image slide's title, in the layout's title placeholder (as chart and
+    diagram slides do), so the outline, slide sorter and screen readers see it; a layout
+    with no title placeholder gets a text box. Returns the top (inches) the slide's
+    content may start at: below the title, and never above ``_CONTENT_TOP``."""
     from pptx.util import Inches, Pt
 
-    if use_placeholder and slide.shapes.title is not None:
-        slide.shapes.title.text = text
-        return
+    title = slide.shapes.title
+    if title is not None:
+        title.text = text
+        bottom = ((title.top or 0) + (title.height or 0)) / _EMU_PER_INCH
+        return max(_CONTENT_TOP, bottom + 0.1)
     box = slide.shapes.add_textbox(Inches(0.5), Inches(0.3), Inches(9), Inches(0.8))
     frame = box.text_frame
     frame.text = text
     frame.paragraphs[0].font.size = Pt(24)
     frame.paragraphs[0].font.bold = True
+    return _CONTENT_TOP
+
+
+def _ppt_drop_title(slide: Any) -> None:
+    """Take out the layout's title placeholder from a slide given no title, so edit view
+    shows no empty "Click to add title" box."""
+    title = slide.shapes.title
+    if title is not None:
+        title._element.getparent().remove(title._element)
 
 
 def _create_powerpoint(
@@ -2063,7 +2077,6 @@ def _ppt_slide(
     """Fill one slide of its kind."""
     from pptx.util import Inches
 
-    templated = parts.template is not None
     if layout_name == "title":
         if slide.shapes.title:
             slide.shapes.title.text = slide_def.get("title", "")
@@ -2084,11 +2097,14 @@ def _ppt_slide(
             _ppt_lines(body, lines)
 
     elif layout_name == "table":
+        top = _CONTENT_TOP
         if slide_def.get("title"):
-            _ppt_title_box(slide, str(slide_def["title"]), templated)
+            top = _ppt_title_box(slide, str(slide_def["title"]))
+        else:
+            _ppt_drop_title(slide)
         spec = parts.tables.get(index)
         if spec is not None:
-            end = _ppt_table(slide, spec, 1.5, area)
+            end = _ppt_table(slide, spec, top, area)
             if spec.caption:
                 _ppt_caption(
                     slide,
@@ -2099,11 +2115,14 @@ def _ppt_slide(
                 )
 
     elif layout_name == "image":
+        top = _CONTENT_TOP
         if slide_def.get("title"):
-            _ppt_title_box(slide, str(slide_def["title"]), templated)
+            top = _ppt_title_box(slide, str(slide_def["title"]))
+        else:
+            _ppt_drop_title(slide)
         img_path = images(slide_def.get("image_path", ""))
         if img_path:
-            slide.shapes.add_picture(img_path, Inches(1), Inches(1.5), Inches(8))
+            slide.shapes.add_picture(img_path, Inches(1), Inches(top), Inches(8))
 
     elif layout_name in _ARTEFACT_KINDS:
         _ppt_figure(slide, slide_def, parts.figures[index], area)

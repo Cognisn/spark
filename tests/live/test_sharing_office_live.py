@@ -736,10 +736,10 @@ def test_word_and_powerpoint_documents_carry_a_rendered_chart_a_diagram_and_a_ta
     assert so.tool_status(events, "create_powerpoint") == "success", result
     _id, data = so.document(team.alice.browser, result)
     shown = so.slides(data)
-    assert [s["title"] for s in shown[:3]] == ["Nursery", "Seedlings", "Seed to bed"], shown
-    # A table slide without a template draws its title in a text box, as before
-    # templates (the layout's own title placeholder stays empty: question raised).
-    assert "By site" in shown[3]["text"], shown[3]
+    assert [s["title"] for s in shown] == ["Nursery", "Seedlings", "Seed to bed", "By site"], shown
+    # The table slide's title is in the layout's title placeholder, not a text box, so
+    # no empty "Click to add title" box is left and the outline sees it.
+    assert shown[3]["text"].count("By site") == 1, shown[3]
     assert [s["pictures"] for s in shown] == [0, 1, 1, 0], shown
     assert len(shown[3]["tables"]) == 1, shown[3]
     deck_cells = [[c.text for c in row.cells] for row in shown[3]["tables"][0].rows]
