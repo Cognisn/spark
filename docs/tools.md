@@ -326,7 +326,48 @@ Documentation files are stored in `src/spark/resources/tool_docs/` as markdown f
 A skill is a folder holding a `SKILL.md` (front matter and instructions) and any
 resource files, bundled with Spark or added by a user on the skills page. Skills are
 listed and loaded through conduit's skill layer; a bundled skill wins its name, and each
-user is offered only the skills they have turned on, globally and for the conversation.
+user is offered only the skills they can see and have turned on, globally and for the
+conversation.
+
+The skills page has three sections:
+
+- **System Provided Skills**: the built-in skills (below). Every user sees them, each
+  with its state; only an administrator switches one off for the whole instance.
+- **My Skills**: the skills you made or imported. Only you see one until you share it.
+  You can edit its instructions and files, share it, transfer it and delete it.
+- **Shared Skills** (server mode): skills other users have shared with you, each with
+  its owner and your role. You can turn one on or off, download it, and edit it when
+  you are a modifier.
+
+**Sharing (server mode).** The owner shares a skill with everyone on the instance or with
+named active users (picked by name or email), each as **Read-only** (see, use and
+download) or **Modifier** (also change its instructions and files). Only the owner
+changes or removes a share, deletes the skill, or transfers it to another active user;
+after a transfer the former owner keeps modifier access until the new owner removes it.
+A skill that is not shared with you is invisible to you everywhere, the administrator
+included. Sharing, a change of role, removing a share, a transfer and a delete are
+audited (`spark.skill.shared`, `spark.skill.share_changed`, `spark.skill.unshared`,
+`spark.skill.transferred`, `spark.skill.deleted`).
+
+**Names.** A skill name is unique for its owner, and no user skill may take a built-in
+skill's name. When two skills you can see have the same name, one is offered: a built-in
+skill first, then your own, then the skill shared with you that was created first. The
+others stay listed under Shared Skills as "Not offered" and cannot be turned on. Your on
+and off choices follow the name.
+
+**Storage.** In personal mode My Skills is the skills folder in the data directory. On a
+server a user's skills are kept in the database (`user_skills`, `user_skill_files`,
+`skill_shares`), so every replica and the worker see the same skills; each process keeps
+a copy of the skills it uses in a cache folder (`skill-cache` beside the skills folder),
+where conduit lists and loads them. A skill may carry binary files, such as a document
+template: up to 10 MB a file and 20 MB a skill, and a skill ZIP of up to 20 MB can be
+imported. The model reads only text resources (up to 256 KB each).
+
+**After upgrading a server.** Skills an administrator added to the instance skills folder
+in earlier releases move, on the first visit to the skills page, to the My Skills of the
+earliest-created active administrator, shared read-only with everyone. The folders are
+set aside in a `.adopted-<time>` folder inside the skills folder, not deleted. Until the
+move has run they stay offered to every user as before.
 
 - **`use_skill`** loads a skill. In chat, the skill's instructions join the system
   prompt (before its cache breakpoint) and stay loaded for the rest of the conversation,
@@ -334,7 +375,7 @@ user is offered only the skills they have turned on, globally and for the conver
   panels, sub-agents and scheduled actions receive the instructions as the tool result.
 - **`read_skill_resource`** reads one of a loaded skill's files. In chat the skill must
   be loaded first.
-- **`create_skill`** and **`update_skill`** let the model write a skill into the skills folder after the user approves the call. Skills are shared by every user, so in server mode these two tools are offered to administrators only; in personal mode the one local user may use them.
+- **`create_skill`** and **`update_skill`** let the model write a skill to your My Skills after you approve the call. `update_skill` changes your own skill or one shared with you as a modifier, never a built-in skill, and keeps any binary file (a template) the update does not name. Every role may use them (permission `spark.tools.skill_authoring`); on a server they write to the database for the user whose turn it is.
 - **Validation** is conduit's, on the skills page, on import and when a skill is
   authored. The front matter may hold `name`, `description`, `version`, `license`,
   `compatibility`, `allowed-tools` (a list) and `metadata`. Any other key, a block value

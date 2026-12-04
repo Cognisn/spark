@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Skills in three parts on the skills page: **System Provided Skills** (the built-in skills, with their state, which only an administrator changes), **My Skills** (the skills you made or imported, yours alone until you share them) and, on a server, **Shared Skills** (shared with you, with the owner and your role).
+- Skill sharing on a server: the owner shares a skill with everyone or with named active users, as Read-only (see, use, download) or Modifier (also edit its instructions and files), changes or removes a share, and transfers the skill to another active user, keeping modifier access afterwards. Sharing, role changes, removals, transfers and deletes are audited (`spark.skill.shared`, `spark.skill.share_changed`, `spark.skill.unshared`, `spark.skill.transferred`, `spark.skill.deleted`).
+- Editing a skill on the skills page (owner or modifier): its `SKILL.md` and its resource files, binary files included (up to 10 MB a file and 20 MB a skill), ready for skills that carry document templates.
+- Revision `skill_sharing`: `user_skills`, `user_skill_files` and `skill_shares`. On a server a user's skills live in the database, so every replica and the worker see the same skills; each process materialises the ones it uses into a local cache, where conduit's validation and confined reads still apply.
+
+### Changed
+
+- Skill authoring (`create_skill`, `update_skill`) and skill import write to the acting user's My Skills, so every role but the auditor may author skills (`spark.tools.skill_authoring`); an administrator has no other user's skill unless it is shared. A turn offers the built-in skills, the user's own and those shared with them, and nothing else.
+- When two skills a user can see share a name, one is offered: a built-in skill, then the user's own, then the earliest skill shared with them; the others are listed as not offered. A user skill can never take a built-in skill's name.
+- On a server, the skills an administrator added to the instance skills folder in earlier releases move on the first visit to the skills page to the earliest active administrator's My Skills, shared read-only with everyone; the folders are kept aside, not deleted.
+- The skills page names the four built-in skills (charts, Mermaid diagrams, projects, and tables and buttons).
+
 ## [0.3.0rc125] - 2026-12-04
 
 ### Added

@@ -577,14 +577,12 @@ async def get_tools(request: Request, conversation_id: int) -> JSONResponse:
         from spark.skills.manager import get_skills_manager
 
         manager = getattr(request.app.state, "skills_manager", None) or get_skills_manager()
-        global_states = await skills_db.get_skill_states(database(request), user_guid)
         conv_states = await skills_db.get_conversation_skill_states(
             database(request), user_guid, conversation_id
         )
-        for skill in manager.list_skills():
-            enabled_flag = global_states.get(skill["name"], True) and conv_states.get(
-                skill["name"], True
-            )
+        # The skills this user can see: built-in, their own and those shared with them.
+        for skill in await skills_db.visible_skills(database(request), manager, user_guid):
+            enabled_flag = skill["enabled"] and conv_states.get(skill["name"], True)
             skills_out.append(
                 {
                     "name": skill["name"],

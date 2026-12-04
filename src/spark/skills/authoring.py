@@ -3,6 +3,12 @@
 Authoring stays SPARK's own, above conduit. What it writes is checked by conduit's
 ``SKILL.md`` parser before anything reaches the disk, so an authored skill is always one
 the model can load; resource paths follow conduit's path rule.
+
+Both write to the acting user's My Skills: the skills folder in personal mode, the
+database on a server (:mod:`spark.skills.library`; the turn passes the user's guid and
+the database bridge in its tool config). ``update_skill`` changes the user's own skill
+or one shared with them as a modifier, never a built-in skill, and keeps any binary
+file (a template, for example) the update does not name.
 """
 
 from __future__ import annotations
@@ -166,7 +172,75 @@ def write_skill(
     return str(target)
 
 
-def execute_write(tool_name: str, tool_input: dict) -> tuple[str, bool]:
+def _server() -> bool:
+    from spark import mode
+
+    try:
+        return mode.is_server()
+    except RuntimeError:
+        return False
+
+
+def _is_text(data: bytes) -> bool:
+    if b"\x00" in data:
+        return False
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
+def _files(name: str, description: str, instructions: str, resources: list[dict]) -> dict:
+    files = {"SKILL.md": skill_md(name, description, instructions).encode("utf-8")}
+    for res in resources:
+        files[str(res["path"]).replace("\\", "/")] = str(res["content"]).encode("utf-8")
+    return files
+
+
+def _write_to_database(
+    tool_name: str, name: str, files: dict[str, bytes], config: dict
+) -> tuple[str, bool]:
+    """create_skill or update_skill in the acting user's My Skills (server mode)."""
+    from spark.database import skill_shares
+    from spark.database import skills as skills_db
+    from spark.skills.library import create_skill, replace_skill
+    from spark.skills.manager import SkillValidationError
+
+    user_guid = str(config.get("_user_guid") or "")
+    bridge = config.get("_kg_db")
+    if not user_guid or bridge is None:
+        return "Skills can be written only in a signed-in user's chat", True
+    manager = get_skills_manager()
+    try:
+        if tool_name == "create_skill":
+            bridge.call(create_skill, manager, user_guid, name, files)
+            return f"Skill '{name}' created in your My Skills and is now available.", False
+        view = bridge.call(skills_db.user_view, manager, user_guid)
+        skill = view.get_skill(name)
+        if not skill or skill.get("id") is None:
+            return (
+                f"'{name}' is not one of your skills or a skill shared with you "
+                "(built-in skills cannot be updated)",
+                True,
+            )
+        if not skill_shares.allows(skill.get("role"), skill_shares.MODIFIER):
+            return f"'{name}' is shared with you read-only; ask its owner to change it", True
+        existing = bridge.call(skills_db.user_skill_files, user_guid, skill["id"])
+        for path, data in existing.items():
+            if path not in files and not _is_text(data):
+                files[path] = data  # a template or other binary file stays
+        bridge.call(replace_skill, manager, user_guid, skill["id"], files)
+        return f"Skill '{name}' updated.", False
+    except skill_shares.SkillNameTaken:
+        return f"A skill named '{name}' already exists; choose another name", True
+    except (SkillValidationError, skills_db.SkillTooLarge, ValueError) as refused:
+        return str(refused), True
+    except (skill_shares.SkillNotFound, skill_shares.SkillNotPermitted):
+        return f"'{name}' is not a skill you may change", True
+
+
+def execute_write(tool_name: str, tool_input: dict, config: dict | None = None) -> tuple[str, bool]:
     """Dispatch create_skill or update_skill. Returns (result_text, is_error)."""
     manager = get_skills_manager()
     name = str(tool_input.get("name", "")).strip()
@@ -179,6 +253,10 @@ def execute_write(tool_name: str, tool_input: dict) -> tuple[str, bool]:
     error = _validate(name, description, instructions, resources)
     if error:
         return error, True
+    if _server():
+        return _write_to_database(
+            tool_name, name, _files(name, description, instructions, resources), config or {}
+        )
 
     if tool_name == "create_skill":
         if manager.exists(name) or (manager.user_dir / name).exists():

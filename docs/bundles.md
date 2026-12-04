@@ -135,9 +135,9 @@ through the user's file area, which contains every key again.
   name merge, their weights added.
 - Files land in the user's area under `imports/<bundle id>/`, counted against the
   user's quota; an import over the quota is refused.
-- A server's skills are shared by every user, so imported skills are kept in the
-  user's file area under `imports/<bundle id>/.../skills/<name>/` and listed. An
-  administrator can install one for everyone.
+- Imported skills are kept in the user's file area under
+  `imports/<bundle id>/.../skills/<name>/` and listed. The user can import one into
+  their My Skills on the skills page (as a ZIP of the skill folder) and share it.
 - On PostgreSQL, imported memory and context vectors are added to their vector index.
 - Projects (version 2) arrive **owned by the user and shared with nobody**: each
   sub-project under its imported parent, each conversation in its imported project,

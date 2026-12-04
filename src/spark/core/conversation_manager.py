@@ -1540,9 +1540,11 @@ class ConversationManager:
         try:
             manager = get_skills_manager()
             enabled = self._db.call(skills_db.resolve_enabled, manager, user_guid, conversation_id)
+            # The user's own view: built-in skills, their own and those shared with them.
+            view = self._db.call(skills_db.user_view, manager, user_guid)
             skills = TurnSkills(
-                manager.source(enabled=[s["name"] for s in enabled]),
-                folders=manager.folders(),
+                view.source(enabled=[s["name"] for s in enabled]),
+                folders=view.folders(),
             )
             stored = self._db.call(
                 messages.get_messages,

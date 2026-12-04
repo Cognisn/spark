@@ -9,8 +9,10 @@ through warden (the fixtures of ``tests.test_user_scoping_web``).
 * Creating, editing, toggling, running now and AI-creating actions need
   ``spark.actions`` (a user is refused with 403, a power user is not); listing
   one's own actions stays open.
-* Importing, deleting and reloading skills (shared by every user) need
-  ``spark.settings.instance``; turning a skill on or off for oneself stays open.
+* Reloading the skills folder needs ``spark.settings.instance``. Importing a skill
+  writes to the importer's own My Skills (SC7), so a user with the skill authoring
+  permission imports; deleting is the owner's; turning a skill on or off for oneself
+  stays open.
 """
 
 from __future__ import annotations
@@ -218,22 +220,22 @@ def skills(client: TestClient, tmp_path: Path) -> Any:
 
 @pytest.mark.usefixtures("skills")
 class TestSkillsNeedTheInstanceSettingsPermission:
-    def test_a_user_may_toggle_but_not_import_delete_or_reload(
+    def test_a_user_imports_to_their_own_skills_but_may_not_reload(
         self, client: TestClient, skills: Any
     ) -> None:
         grace, _ = _signed_in(client, GRACE, POWER_USER)
-        refused = [
-            grace.post(
-                "/skills/api/import",
-                files={"file": ("s.zip", _skill_zip("probe-skill"), "application/zip")},
-            ),
-            grace.post("/skills/api/delete", json={"name": "probe-skill"}),
-            grace.post("/skills/api/reload"),
-        ]
-        assert [r.status_code for r in refused] == [403] * len(refused)
-        assert not (skills.user_dir / "probe-skill").exists()
+        assert grace.post("/skills/api/reload").status_code == 403
+        imported = grace.post(
+            "/skills/api/import",
+            files={"file": ("s.zip", _skill_zip("probe-skill"), "application/zip")},
+        )
+        assert imported.status_code == 200, imported.text
+        assert not (skills.user_dir / "probe-skill").exists()  # the database, not the folder
+        mine = {s["name"]: s for s in grace.get("/skills/api/list").json()["skills"]}
+        assert mine["probe-skill"]["section"] == "mine"
         toggled = grace.post("/skills/api/toggle", json={"name": "probe-skill", "enabled": False})
         assert toggled.status_code == 200
+        assert grace.post("/skills/api/delete", json={"name": "probe-skill"}).status_code == 200
 
     def test_an_administrator_passes_the_gate(self, client: TestClient) -> None:
         root, _ = _signed_in(client, ROOT, ADMINISTRATOR)

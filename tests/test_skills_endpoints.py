@@ -119,7 +119,90 @@ class TestImportDownloadDelete:
 
     def test_page_renders(self, client) -> None:
         _auth(client)
-        assert "skills" in client.get("/skills").text.lower()
+        html = client.get("/skills").text
+        assert "skills" in html.lower()
+        for heading in ("System Provided Skills", "My Skills", "Shared Skills"):
+            assert heading in html
+        assert "The four built-in skills (charts, Mermaid diagrams, projects," in html
+        assert "and tables and buttons)" in html
+
+
+class TestPersonalMySkills:
+    """Personal mode: the skills folder is My Skills; nothing is shared."""
+
+    def test_the_folder_is_my_skills(self, client) -> None:
+        _auth(client)
+        body = client.get("/skills/api/list").json()
+        assert body["sharing"] is False and body["can_author"] is True
+        entry = next(s for s in body["skills"] if s["name"] == "pdf-filler")
+        assert (entry["section"], entry["role"], entry["id"]) == ("mine", "owner", "pdf-filler")
+        assert entry["can_edit"] is True
+        assert not [s for s in body["skills"] if s["section"] == "shared"]
+
+    def test_sharing_and_transfer_answer_404(self, client) -> None:
+        _auth(client)
+        assert client.get("/skills/api/shares?id=pdf-filler").status_code == 404
+        for route in ("share", "unshare", "transfer"):
+            payload = {"id": "pdf-filler", "everyone": True, "role": "reader", "user_id": "x"}
+            assert client.post(f"/skills/api/{route}", json=payload).status_code == 404
+        # Even a numeric id naming a row of the server's table answers 404 here.
+        from spark.database import skills as skills_db
+
+        md = b"---\nname: row-skill\ndescription: d\n---\n\nBody.\n"
+        row = client.app.state.sync_db.call(
+            skills_db.create_user_skill, "test-user", "row-skill", "d", None, {"SKILL.md": md}
+        )
+        assert client.get(f"/skills/api/shares?id={row}").status_code == 404
+        for route in ("share", "unshare", "transfer"):
+            payload = {"id": row, "everyone": True, "role": "reader", "user_id": "x"}
+            assert client.post(f"/skills/api/{route}", json=payload).status_code == 404
+
+    def test_edit_instructions_and_resources(self, client, skills_env) -> None:
+        _auth(client)
+        md = "---\nname: pdf-filler\ndescription: Changed.\n---\n\nNew steps.\n"
+        assert (
+            client.post("/skills/api/update", json={"id": "pdf-filler", "skill_md": md}).status_code
+            == 200
+        )
+        assert client.get("/skills/api/view?name=pdf-filler").json()["description"] == "Changed."
+        renamed = md.replace("name: pdf-filler", "name: other-name")
+        assert (
+            client.post(
+                "/skills/api/update", json={"id": "pdf-filler", "skill_md": renamed}
+            ).status_code
+            == 400
+        )
+        added = client.post(
+            "/skills/api/resource",
+            data={"id": "pdf-filler", "path": "templates/a.docx"},
+            files={"file": ("a.docx", b"PK\x03\x04\x00", "application/octet-stream")},
+        )
+        assert added.status_code == 200, added.text
+        assert (skills_env.user_dir / "pdf-filler" / "templates" / "a.docx").is_file()
+        escape = client.post(
+            "/skills/api/resource",
+            data={"id": "pdf-filler", "path": "../escape.md"},
+            files={"file": ("e.md", b"x", "text/markdown")},
+        )
+        assert escape.status_code == 400
+        assert not (skills_env.user_dir / "escape.md").exists()
+        removed = client.post(
+            "/skills/api/resource/delete", json={"id": "pdf-filler", "path": "templates/a.docx"}
+        )
+        assert removed.status_code == 200
+        assert (
+            client.post(
+                "/skills/api/resource/delete", json={"id": "pdf-filler", "path": "SKILL.md"}
+            ).status_code
+            == 400
+        )
+
+    def test_a_built_in_skill_cannot_be_edited(self, client, tmp_path) -> None:
+        _auth(client)
+        assert (
+            client.post("/skills/api/update", json={"name": "ghost", "skill_md": "x"}).status_code
+            == 404
+        )
 
 
 class TestConversationToggles:

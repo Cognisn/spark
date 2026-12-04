@@ -108,11 +108,13 @@ async def debate_capabilities(request: Request) -> JSONResponse:
         # Only globally-enabled skills are offered; a skill disabled in the global
         # settings never reaches the wizard, matching how tools are gated by their
         # category config. Absent state defaults to enabled.
-        states = await skills_db.get_skill_states(database(request), current_user_guid(request))
+        visible = await skills_db.visible_skills(
+            database(request), manager, current_user_guid(request)
+        )
         skills_out = [
             {"name": s["name"], "description": s["description"][:80]}
-            for s in manager.list_skills()
-            if states.get(s["name"], True)
+            for s in visible
+            if s["enabled"]
         ]
     except Exception:  # noqa: BLE001
         logger.warning("Capabilities skills listing degraded", exc_info=True)

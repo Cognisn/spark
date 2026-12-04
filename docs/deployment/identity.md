@@ -125,9 +125,9 @@ somewhere safe.
 | `administrator` | Everything: instance settings and secrets, model connections with their metering and assignments (`spark.admin.connections`), users, roles, invitations and API keys, the audit trail, usage, bundle import, and every user capability |
 | `auditor` | The audit trail at `/admin/audit` and its CSV and NDJSON export, and nothing else |
 | `power_user` | A user's capabilities, plus scheduled actions, sub-agents and the instance-wide knowledge graph |
-| `user` | Chat, debates and panels, memories, skills, their own knowledge graphs and files, the built-in tools a server offers (other than skill authoring, which is for administrators), and their own API keys |
+| `user` | Chat, debates and panels, memories, their own skills (authoring, import and sharing), their own knowledge graphs and files, the built-in tools a server offers, and their own API keys |
 
-Skills are one folder every user shares, so on a server only an administrator may author them: the model's `create_skill` and `update_skill` are offered to, and run for, the administrator role alone (permission `spark.tools.skill_authoring`). Every role keeps `use_skill` and `read_skill_resource`, and each user turns skills on or off for themselves.
+Each user's skills are their own: the model's `create_skill` and `update_skill`, and importing a skill on the skills page, write to the acting user's My Skills (permission `spark.tools.skill_authoring`, held by every role but the auditor). A skill reaches other users only when its owner shares it, read-only or as a modifier; an administrator has no other user's skill unless it is shared. Every role keeps `use_skill` and `read_skill_resource`, and each user turns skills on or off for themselves. See [Tools: Skills](../tools.md#skills).
 
 A user may hold several roles; their permissions add up. warden never lets the last
 active administrator lose the role or be suspended.
