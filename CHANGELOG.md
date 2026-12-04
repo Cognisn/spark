@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc128] - 2026-12-04
+
 ### Added
 
 - Canned prompts: saved prompts (a title and the instructions dropped into the prompt box) on a new **Canned prompts** page in the navigation, in three sections: **System** (provided for everyone and managed by administrators, with three shipped examples), **My Canned Prompts** and, on a server, **Shared** (grouped by owner, with your role). Prompts are organised in folders that nest up to three levels; a folder that holds prompts asks whether to move them up a level or delete them. Limits: titles 200 characters, instructions 20,000 characters.
