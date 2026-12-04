@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Charts and diagrams in documents: `create_word` and `create_pdf` take `chart` and `diagram` blocks, and `create_powerpoint` takes `chart` and `diagram` slides. A block names a chart or diagram the sender may read by its file id or title (one of the conversation's, by any member, or one of the sender's own), or gives a chart definition or Mermaid source inline, checked as `create_chart` and `create_diagram` check them. Spark renders it on the server and places it with an optional caption, width and alignment; on a slide it is sized to fit under the title. A block that cannot be found, read or drawn refuses the whole document with the block and the reason, and no file is written.
+- Richer tables in Word, PowerPoint and PDF documents: a header row repeated on each page in Word, column widths, alignment per column, number formats for integers, decimals, percentages and currency, banded rows, borders, header colour, cell shading, bold and italic cells, merged cells (row and column spans) and a caption, with defaults that look finished when none are given. The existing table input works unchanged.
+- The `charts`, `mermaid-diagrams` and `tables-and-buttons` skills and the document tools' documentation teach the new blocks and table options.
+
+### Changed
+
+- The rendering settings (`rendering.browser`, `rendering.sandbox`, `rendering.time_limit`) are read from the start-up settings by `spark.rendering.configured_settings()`.
+- In personal mode the document tools' file scope carries the turn's database bridge, so a document can name the local user's charts and diagrams.
+
 ## [0.3.0rc126] - 2026-12-04
 
 ### Added

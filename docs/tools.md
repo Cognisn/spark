@@ -136,10 +136,14 @@ Create Word, Excel, PowerPoint, and PDF documents with advanced formatting. Requ
 
 | Tool | Description |
 |------|-------------|
-| `create_word` | Create .docx files with headings, paragraphs, tables, lists, images, and custom styles |
+| `create_word` | Create .docx files with headings, paragraphs, formatted tables, lists, images, charts, diagrams, and custom styles |
 | `create_excel` | Create .xlsx spreadsheets with multiple sheets, formulas, column widths, and cell formatting |
-| `create_powerpoint` | Create .pptx presentations with titled slides, bullet points, images, and speaker notes |
-| `create_pdf` | Create PDF documents with headings, paragraphs, tables, images, and page layout options |
+| `create_powerpoint` | Create .pptx presentations with titled slides, bullet points, formatted tables, images, charts, diagrams, and speaker notes |
+| `create_pdf` | Create PDF documents with headings, paragraphs, formatted tables, images, charts, diagrams, and page layout options |
+
+**Charts and diagrams in documents.** `create_word` and `create_pdf` take `chart` and `diagram` blocks, and `create_powerpoint` takes `chart` and `diagram` slides. A block names a chart or diagram the user may read by its file id or title (one of the conversation's, by any member, or one of the user's own files), or carries a chart definition or Mermaid source inline, checked as `create_chart` and `create_diagram` check them. Spark draws it on the server with the same scripts and theme as the conversation (see [Rendering Charts and Diagrams](deployment/rendering.md)) and places the picture with an optional caption, width and alignment; on a slide it is sized to fit under the title. Every chart and diagram is drawn before anything is written: one that cannot be found, read or drawn refuses the document, naming the block and the reason, and no file is made.
+
+**Tables in documents.** A table has a header row (shaded and bold, and repeated at the top of each page in Word and PDF), and optionally column widths, alignment per column, number formats (integer, decimal, percent and currency, with places), banded rows, borders (all, horizontal, outer or none), a header colour, cell shading, bold or italic cells, merged cells (`colspan` and `rowspan`, placed as in HTML) and a caption. Rows of plain strings work as before. `get_tool_documentation` gives the model each tool's full guide.
 
 **Configuration:**
 

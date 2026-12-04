@@ -60,10 +60,10 @@ When two types would do, take the plainer one. Each type has its own reference w
 
 ## Other artefacts
 
-Documents you create (Word, Excel, PowerPoint, PDF) need titles in the same way: see `references/documents.md`.
+Documents you create (Word, Excel, PowerPoint, PDF) need titles in the same way. A Word, PowerPoint or PDF document can also carry a chart, as a picture SPARK draws: name the chart by its file id or title, or give its definition inline, and add formatted tables. See `references/documents.md`.
 
 ## References
 
 - `references/definition.md`: every field of the definition, the data forms, the encodings by type and the limits.
 - `references/<type>.md`: one file for each of the twelve types.
-- `references/documents.md`: titles for documents and how a chart relates to them.
+- `references/documents.md`: titles for documents, charts and diagrams in Word, PowerPoint and PDF documents, and formatted tables in them.

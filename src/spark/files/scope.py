@@ -105,12 +105,20 @@ class ToolScope:
         self.keeper = keeper
 
     @classmethod
-    def personal(cls, roots: Sequence[Path], *, keeper: Keeper | None = None) -> ToolScope:
+    def personal(
+        cls,
+        roots: Sequence[Path],
+        *,
+        keeper: Keeper | None = None,
+        db: BridgeLike | None = None,
+    ) -> ToolScope:
+        """The allowed roots. ``db`` (the turn's bridge) lets a document tool find the
+        local user's charts and diagrams; paths are still never looked up by name."""
         if not roots:
             raise ToolScopeUnavailable(
                 "File tools need allowed_paths to be configured (Settings, Filesystem)."
             )
-        return cls(roots, keeper=keeper)
+        return cls(roots, keeper=keeper, db=db)
 
     @classmethod
     def server(
@@ -330,7 +338,8 @@ def tool_scope(config: dict[str, Any], *, server: bool) -> ToolScope:
     graph's ``_kg_user_guid``) and the bridge (``_files_db`` or ``_kg_db``).
     """
     if not server:
-        return ToolScope.personal(_allowed_roots(config), keeper=_keeper(config))
+        bridge = config.get("_files_db") or config.get("_kg_db")
+        return ToolScope.personal(_allowed_roots(config), keeper=_keeper(config), db=bridge)
     user = config.get("_user_guid") or config.get("_kg_user_guid")
     db = config.get("_files_db") or config.get("_kg_db")
     if not user or db is None:

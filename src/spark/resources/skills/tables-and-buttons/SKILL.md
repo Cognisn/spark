@@ -17,6 +17,7 @@ SPARK draws tables and buttons for you. You never write HTML, Markdown tables or
 | One of a few clear answers, or several to choose from | `add_buttons` with `reply` (reply buttons) |
 | One or two actions under your reply, such as Open as PDF | `add_buttons` with `buttons` |
 | A trend, comparison or share of a whole | a chart: see the `charts` skill |
+| A table inside a Word, PowerPoint or PDF document | a `table` block of the document tool: see `references/documents.md` in the `charts` skill |
 | Two or three facts | a sentence |
 
 - Prefer reply buttons rather than asking the user to type one of a few answers. When the next step is a choice between clear options ("summarise them", "list them in a table", "tag them"), offer them as `reply` options. See `references/buttons.md`.
