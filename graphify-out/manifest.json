@@ -1118,13 +1118,13 @@
     "semantic_hash": ""
   },
   "src/spark/web/static/js/budget.js": {
-    "mtime": 1796343507.0495358,
-    "ast_hash": "8b49b0b4cff3187470db26f09432204f",
+    "mtime": 1796352974.0886967,
+    "ast_hash": "c632cd5f7bb3f1c9d667f2b74a0e45ff",
     "semantic_hash": ""
   },
   "src/spark/web/static/js/chat.js": {
-    "mtime": 1796256985.315148,
-    "ast_hash": "d9391119ca80d8e62e38016ac0e6c546",
+    "mtime": 1796353213.67066,
+    "ast_hash": "22bff39eb1e164ca1772b013b60092e0",
     "semantic_hash": ""
   },
   "src/spark/web/static/js/copy.js": {
@@ -2300,8 +2300,8 @@
     "semantic_hash": "9aa6a9542ce5660a9ca4a236cc17a518"
   },
   ".github/workflows/ci.yml": {
-    "mtime": 1796191701.3216689,
-    "ast_hash": "7d7c2a60667853dd91b44269cdc1e4ed",
+    "mtime": 1796352202.6775758,
+    "ast_hash": "85f9878cc7b4a634c77f80922a737ae8",
     "semantic_hash": ""
   },
   ".github/workflows/container-publish.yml": {
@@ -2315,8 +2315,8 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796343513.9043415,
-    "ast_hash": "14206126ad6ceb94515145159308e285",
+    "mtime": 1796353230.6617184,
+    "ast_hash": "df77d4b9c3037666d477071f61115828",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": "4de009412d83575c16d793c2c8b20b19"
   },
   "src/spark/_version.txt": {
-    "mtime": 1796343513.9041886,
-    "ast_hash": "5a3b1115434a16dd5574774f859f7aa6",
+    "mtime": 1796353230.6615715,
+    "ast_hash": "9c32c1d811f1d7bcd7b0bf96f158e7ba",
     "semantic_hash": ""
   },
   "src/spark/resources/skills/skill-creator/SKILL.md": {
@@ -2790,8 +2790,8 @@
     "semantic_hash": ""
   },
   "src/spark/web/templates/chat.html": {
-    "mtime": 1796256985.3154817,
-    "ast_hash": "95842519f7a45b585a01d9b483ff584d",
+    "mtime": 1796353213.6708422,
+    "ast_hash": "e72df19c74f0e99fda2ab80b1a8c6dd4",
     "semantic_hash": ""
   },
   "src/spark/web/templates/conversations.html": {
@@ -3062,8 +3062,8 @@
     "semantic_hash": ""
   },
   "scripts/wave-gate.sh": {
-    "mtime": 1796277516.5985672,
-    "ast_hash": "d9528c82f0695803550dd663debf6902",
+    "mtime": 1796352202.68025,
+    "ast_hash": "0c71a9a035fa624aa6a0a8f4fe317ebb",
     "semantic_hash": ""
   },
   "tests/live/live_connection.py": {
@@ -4471,8 +4471,8 @@
     "semantic_hash": ""
   },
   "tests/live/coverage.py": {
-    "mtime": 1796337178.104918,
-    "ast_hash": "f204e4982430ffe2c9cfa0675e71886a",
+    "mtime": 1796352250.5599542,
+    "ast_hash": "aa9f5fd36914585bcd935417d61d6e36",
     "semantic_hash": ""
   },
   "tests/live/live_helpers.py": {
@@ -4501,8 +4501,8 @@
     "semantic_hash": ""
   },
   "tests/live/test_personal_live.py": {
-    "mtime": 1796191701.5604107,
-    "ast_hash": "0806f932a56e42d36e57c7775e1d956f",
+    "mtime": 1796352250.5600672,
+    "ast_hash": "4f92449fc6b104b9dd835b9d2f86cece",
     "semantic_hash": ""
   },
   "tests/live/test_projects_live.py": {
@@ -4526,8 +4526,8 @@
     "semantic_hash": ""
   },
   "docs/live-integration-coverage.md": {
-    "mtime": 1796337178.104572,
-    "ast_hash": "a3b84c5c4018d97e481984d828022c4a",
+    "mtime": 1796352271.4377606,
+    "ast_hash": "348b404b37ac4cd3422f05e5b4f72b27",
     "semantic_hash": ""
   },
   "tests/test_mcp_refresh_browser.py": {
@@ -5626,8 +5626,23 @@
     "semantic_hash": ""
   },
   "tests/test_budget_banner_browser.py": {
-    "mtime": 1796343507.0503175,
-    "ast_hash": "cee909d07adece72391f7d31051bf368",
+    "mtime": 1796352974.0897844,
+    "ast_hash": "010ddc862105533f8debdd13f082717f",
+    "semantic_hash": ""
+  },
+  "tests/test_chat_composer_browser.py": {
+    "mtime": 1796353213.6713727,
+    "ast_hash": "58fed0f7786c92d5bf3f024e346c02b1",
+    "semantic_hash": ""
+  },
+  "tests/test_mypy_strict_list.py": {
+    "mtime": 1796352202.6803098,
+    "ast_hash": "ddf0dddc3e517e67b617ad407810d1d5",
+    "semantic_hash": ""
+  },
+  "scripts/mypy_strict.txt": {
+    "mtime": 1796352202.679576,
+    "ast_hash": "bcac0b9dd55d904fdceeb09cd66bb991",
     "semantic_hash": ""
   }
 }
