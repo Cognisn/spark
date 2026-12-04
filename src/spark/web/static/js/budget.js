@@ -19,10 +19,17 @@
  * about one connection (a chat, on its conversation's model) asks about that connection
  * with SparkBudget.setConnection(id); other pages (debates, panels) show the user's most
  * used metered connection.
+ * An exhausted plan adds how to get going again: someone who may request a top-up
+ * (spark.admin.connections) gets a link to the managed connection's plan on the
+ * Connections page; anyone else is told to ask an administrator. The page is not told
+ * which, so it asks the plan's own endpoint, which answers only to those who hold the
+ * permission (200 or not), once per connection. Warnings and credits never carry it.
  * Text only: nothing from the server is ever inserted as HTML.
  */
 (function () {
     let preferred = null;
+    let shown = 0;
+    const mayTopUp = new Map();
 
     function amount(n) {
         const value = Number(n);
@@ -65,6 +72,18 @@
         return slash > 0 ? text.slice(0, slash) : null;
     }
 
+    // Whether the viewer may request a top-up on this connection: the plan endpoint answers
+    // 200 only to someone holding spark.admin.connections. A failed probe counts as no.
+    function canRequestTopUp(connectionId) {
+        if (!mayTopUp.has(connectionId)) {
+            mayTopUp.set(connectionId, fetch(
+                `/api/connections/${encodeURIComponent(connectionId)}/plan`,
+                { headers: { Accept: 'application/json' } },
+            ).then(r => r.ok).catch(() => false));
+        }
+        return mayTopUp.get(connectionId);
+    }
+
     function banner() {
         let el = document.getElementById('budget-banner');
         if (!el) {
@@ -78,12 +97,14 @@
     }
 
     function show(status, fromRefresh) {
-        if (!status || !status.state) return;
+        if (!status || !status.state) return undefined;
+        shown += 1;
+        const mine = shown;
         // A turn reports the user's most used connection; a page about another
         // connection asks about its own instead.
         if (!fromRefresh && preferred && status.connection_id && status.connection_id !== preferred) {
             refresh();
-            return;
+            return undefined;
         }
         const el = banner();
         const name = status.connection || status.connection_id || 'this connection';
@@ -93,14 +114,14 @@
         if (status.state !== 'warning' && status.state !== 'exceeded') {
             el.className = 'd-none';
             el.textContent = '';
-            return;
+            return undefined;
         }
         el.className = status.state === 'warning'
             ? 'alert alert-warning mb-2 py-2 small'
             : 'alert alert-danger mb-2 py-2 small';
         if (!canWord) {
             el.textContent = status.message || '';
-            return;
+            return undefined;
         }
         const when = resetWhen(status.resets_at);
         const sum = isPlan
@@ -114,7 +135,25 @@
         } else {
             el.textContent = `You have used your monthly ${noun} on ${name} (${sum}). `
                 + `New requests on ${name} are refused until ${it} on ${when}.`;
+            if (isPlan) return addTopUpHint(el, status, mine);
         }
+        return undefined;
+    }
+
+    // The top-up hint of an exhausted plan, worded as the server's refusal words it (an
+    // administrator arranges a top-up) without its time. It starts as the advice to ask an
+    // administrator, and becomes the link once the viewer is known to hold the permission.
+    function addTopUpHint(el, status, mine) {
+        el.textContent += ' Ask your administrator to arrange a top-up.';
+        if (!status.connection_id) return undefined;
+        return canRequestTopUp(status.connection_id).then(allowed => {
+            if (!allowed || mine !== shown) return;
+            const link = document.createElement('a');
+            link.href = `/admin/connections#plan=${encodeURIComponent(status.connection_id)}`;
+            link.textContent = 'Request a top-up';
+            el.textContent = el.textContent.replace(/ Ask your administrator to arrange a top-up\.$/, ' ');
+            el.appendChild(link);
+        });
     }
 
     function refresh() {
