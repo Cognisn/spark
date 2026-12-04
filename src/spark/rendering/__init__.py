@@ -29,8 +29,11 @@ from spark.rendering.render import (
     Rendered,
     RenderOptions,
     RenderSettings,
+    configure,
+    configured_settings,
     render_png,
     render_png_async,
+    reset,
     settings_from,
 )
 
@@ -43,8 +46,11 @@ __all__ = [
     "RenderTimeout",
     "RenderTooLarge",
     "Rendered",
+    "configure",
+    "configured_settings",
     "find_browser",
     "render_png",
     "render_png_async",
+    "reset",
     "settings_from",
 ]

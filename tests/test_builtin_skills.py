@@ -128,6 +128,26 @@ def document_entries() -> set[str]:
     return entries
 
 
+def document_block_entries() -> set[str]:
+    """The chart, diagram and table blocks of the document tools, and every option they
+    take, read from the tools' own schemas (SC10, SC12)."""
+    entries: set[str] = {"chart", "diagram", "table", "rows", "width_inches", "width"}
+    entries |= {"alignment", "layout", "header_row"}
+    entries |= set(document_creation.TABLE_OPTIONS) | set(document_creation.FIGURE_OPTIONS)
+    entries |= set(document_creation.BORDERS) | set(document_creation.FORMATS)
+    for tool in document_creation.get_tools():
+        props = tool["inputSchema"]["properties"]
+        blocks = props.get("content") or props.get("slides")
+        if blocks is None:
+            continue
+        item = blocks["items"]["properties"]
+        kinds = (item.get("type") or item.get("layout"))["enum"]
+        assert {"chart", "diagram"} <= set(kinds), tool["name"]
+        assert set(document_creation.TABLE_OPTIONS) <= set(item), tool["name"]
+        assert set(document_creation.FIGURE_OPTIONS) <= set(item), tool["name"]
+    return entries
+
+
 def diagram_entries() -> set[str]:
     tool = tool_by_name(diagrams_tool.get_tools(), "create_diagram")
     return {"create_diagram"} | properties(tool["inputSchema"])
@@ -272,6 +292,10 @@ class TestCoverage:
     def test_every_document_tool_and_parameter_is_named_where_titles_are_taught(self) -> None:
         assert missing(skill_text("charts")["references/documents.md"], document_entries()) == []
 
+    def test_every_document_block_and_table_option_is_named(self) -> None:
+        text = skill_text("charts")["references/documents.md"]
+        assert missing(text, document_block_entries()) == []
+
     def test_every_create_diagram_parameter_is_named(self) -> None:
         assert missing(corpus("mermaid-diagrams"), diagram_entries()) == []
 
@@ -384,6 +408,10 @@ class TestCoverage:
         text = skill_text("charts")["references/documents.md"].replace("`page_size`", "size")
         assert missing(text, document_entries()) == ["page_size"]
 
+    def test_mutation_the_check_reports_a_removed_document_block_option(self) -> None:
+        text = skill_text("charts")["references/documents.md"].replace("`banded`", "banded")
+        assert missing(text, document_block_entries()) == ["banded"]
+
     def test_mutation_the_check_reports_a_removed_table_field(self) -> None:
         text = table_corpus().replace("`tags_column`", "tags column")
         assert missing(text, table_entries() | create_table_entries()) == ["tags_column"]
@@ -450,6 +478,13 @@ class TestExamples:
                 if not isinstance(spec.data, FileData):
                     prepare(spec, spec.data)
                 require_title(block["title"])
+
+    def test_every_document_table_example_is_accepted(self) -> None:
+        text = skill_text("charts")["references/documents.md"]
+        tables = [b for b in json_blocks(text) if b.get("type") == "table"]
+        assert tables
+        for block in tables:
+            assert document_creation.table_spec(block) is not None
 
     def test_every_table_example_is_accepted_and_its_buttons_plan(self) -> None:
         checked = 0

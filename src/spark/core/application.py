@@ -89,13 +89,14 @@ def configure_runtime(settings: object, secrets: object | None = None) -> mode.R
         default_sqlite_path=Path(_get_default_db_path()),
     )
     mode.configure(runtime)
-    from spark import files
+    from spark import files, rendering
 
     files.configure(
         settings,  # type: ignore[arg-type]
         data_dir=_get_data_path(),
         runtime_mode=runtime.mode,
     )
+    rendering.configure(settings)  # type: ignore[arg-type]
     return runtime
 
 
@@ -117,13 +118,14 @@ def validate_startup(ctx: AppContext, config_path: Path) -> mode.RuntimeSettings
     for warning in config.warnings:
         logger.warning("%s", warning)
     mode.configure(config.runtime)
-    from spark import files
+    from spark import files, rendering
 
     files.configure(
         ctx.settings,  # type: ignore[arg-type]
         data_dir=_get_data_path(),
         runtime_mode=config.runtime.mode,
     )
+    rendering.configure(ctx.settings)  # type: ignore[arg-type]
     return config.runtime
 
 

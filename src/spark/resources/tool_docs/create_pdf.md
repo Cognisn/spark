@@ -40,12 +40,19 @@ Creates a PDF document with formatted content. Use for generating reports, invoi
 |----------|------|-------------|
 | type | "table" | Required |
 | rows | array | Array of row arrays. First row is styled as header (blue background, white text) |
+| header_row | boolean | The first row is the header: shaded, bold, and repeated at the top of each page (default: true) |
+| column_widths | array | Column widths in inches, from the first column; the rest share what is left |
+| column_alignment | array | Per column: "left", "center" or "right". Formatted number columns default to right |
+| column_formats | array | Per column: "text", "integer", "decimal", "percent" or "currency", with places as "decimal:1" or "currency:0" (defaults: integer 0, decimal 2, percent 1, currency 2). Give numbers: 1234.5 in a currency column shows $1,234.50. percent adds % to the number given (12.5 shows 12.5%) |
+| currency_symbol | string | For currency columns (default: "$") |
+| banded | boolean | Shade alternate body rows light grey (default: true) |
+| borders | string | "all" (default), "horizontal", "outer" or "none" |
+| header_colour | string | Header background hex colour (default: "#4472C4", with white text) |
+| caption | string | Caption text, placed above the table |
 
-Tables automatically have:
-- Blue header row with white bold text
-- Alternating row colours (white/light grey)
-- Grid lines
-- Automatic column sizing
+A cell is text, a number, or an object: `{"text": "Total", "bold": true, "italic": true, "shading": "#FFF2CC", "align": "right", "colspan": 2, "rowspan": 2}`. Spans work as in HTML: leave out the cells a span covers. Short rows are filled out with empty cells. A table that cannot be built (a span past the last row, an unknown format, a colour that is not hex) is refused with the reason, and no document is made.
+
+Without options, tables have a blue header row with white bold text, alternating row colours (white and light grey), grid lines and automatic column sizing.
 
 #### list
 | Property | Type | Description |
@@ -60,6 +67,19 @@ Tables automatically have:
 | type | "image" | Required |
 | image_path | string | Path to image file (must be within allowed paths) |
 | width | number | Image width in inches (default: 5) |
+
+#### chart and diagram
+| Property | Type | Description |
+|----------|------|-------------|
+| type | "chart" or "diagram" | Required |
+| artefact | string or integer | A chart or diagram you made with create_chart or create_diagram: its file id (such as 12) or its exact title. It must be in this conversation or your own files |
+| definition | object | chart only, instead of artefact: a whole create_chart definition, checked as create_chart checks it |
+| source | string | diagram only, instead of artefact: Mermaid text, checked as create_diagram checks it |
+| caption | string | Placed under the picture. Named by artefact, it defaults to the artefact's caption or else its title; "" for none |
+| width | number | Width in inches (default 6, at most 6.75). A small diagram is never enlarged past its natural size |
+| alignment | string | "left", "center" (default) or "right" |
+
+SPARK draws the chart or diagram on the server as the conversation draws it, without its title, and places the picture. If it cannot be found, is not one you may read, or cannot be drawn, no document is made and the answer names the block and the reason.
 
 #### page_break
 | Property | Type | Description |

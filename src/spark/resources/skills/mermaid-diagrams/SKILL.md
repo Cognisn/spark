@@ -15,6 +15,8 @@ SPARK draws Mermaid diagrams. You write the diagram as Mermaid text and call `cr
 - Use plain text for a short list of steps. Draw only when the shape matters.
 - A Mermaid block in an ordinary reply is also drawn, in the message. Only `create_diagram` keeps a diagram as a titled artefact the user can open and save, so use it whenever the diagram is the deliverable.
 
+A Word, PowerPoint or PDF document can carry a diagram as a picture: a `diagram` block (or slide) names one made with `create_diagram` by its file id or title, or gives the Mermaid `source` inline. See `references/documents.md` in the `charts` skill.
+
 ## Making the diagram
 
 1. Pick the diagram type (below) and start the source with its keyword, such as `flowchart TD`.

@@ -71,9 +71,12 @@ __all__ = [
     "RenderTooLarge",
     "Rendered",
     "Session",
+    "configure",
+    "configured_settings",
     "png_size",
     "render_png",
     "render_png_async",
+    "reset",
     "run_confined",
     "settings_from",
 ]
@@ -183,6 +186,32 @@ def settings_from(settings: SettingsLike | Mapping[str, Any]) -> RenderSettings:
         if not 0 < limit <= 600:
             raise ValueError("setting rendering.time_limit must be more than 0 and at most 600")
     return RenderSettings(browser=path or None, sandbox=sandbox, time_limit=limit)
+
+
+# The deployment's settings, recorded at start-up and read at each render (as the file
+# area reads its settings), so a document tool needs nothing passed to it.
+_source: SettingsLike | Mapping[str, Any] | None = None
+
+
+def configure(settings: SettingsLike | Mapping[str, Any]) -> None:
+    """Record the settings ``rendering.*`` is read from (called once at start-up)."""
+    global _source
+    _source = settings
+
+
+def reset() -> None:
+    """Forget the recorded settings (tests only)."""
+    global _source
+    _source = None
+
+
+def configured_settings() -> RenderSettings:
+    """The render settings from the recorded settings, or the defaults when none were.
+
+    Raises ValueError naming the key for a value that cannot be read (see
+    :func:`settings_from`).
+    """
+    return RenderSettings() if _source is None else settings_from(_source)
 
 
 def png_size(data: bytes) -> tuple[int, int]:
