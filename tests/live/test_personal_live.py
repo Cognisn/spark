@@ -190,8 +190,9 @@ def test_personal_charts_and_the_panel(stack: Stack, personal: Personal) -> None
 
 
 def test_personal_mode_offers_the_built_in_skills(stack: Stack, personal: Personal) -> None:
-    """PC21: the three built-in skills are listed read-only, offered to the model and load
-    with use_skill."""
+    """PC21: the built-in skills charts, mermaid-diagrams and projects are listed read-only
+    and offered to the model, and use_skill loads charts (tables-and-buttons, the fourth the
+    live suite names, is asserted in test_tables_buttons_personal_live.py)."""
     browser = personal.browser
     listed = {s["name"]: s for s in ok(browser.get("/skills/api/list"))["skills"]}
     for name in BUILT_IN:

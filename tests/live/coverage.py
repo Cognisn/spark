@@ -437,7 +437,7 @@ CASES: tuple[Case, ...] = (
         "scope 3",
         "PC21",
         PERSONAL + "test_personal_mode_offers_the_built_in_skills",
-        "Personal mode offers the three built-in skills and loads one.",
+        "Personal mode lists charts, mermaid-diagrams and projects read-only, offers each to the model and loads charts (tables-and-buttons is TBV-4.01).",
         "personal",
     ),
     Case(
@@ -446,7 +446,7 @@ CASES: tuple[Case, ...] = (
         "scope 4",
         "PC21",
         SKILLS + "test_the_built_in_skills_are_offered_and_load",
-        "The four built-in skills are offered to every user and load.",
+        "Charts, mermaid-diagrams, projects and tables-and-buttons are listed read-only, offered to every user and the charts skill loads.",
     ),
     Case(
         "PCV-4.02",
