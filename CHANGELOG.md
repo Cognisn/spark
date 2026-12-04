@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc135] - 2026-12-05
+
 ### Fixed
 
 - `create_powerpoint` table and image slides put their title in the layout's title placeholder, with and without a template, as chart and diagram slides do, instead of drawing it in a separate text box beside an empty "Click to add title" placeholder; the outline, slide sorter, accessibility checker and screen readers now see the title. The table or picture starts below the title, and a slide given no title drops the empty placeholder. A layout with no title placeholder keeps the text box (Q146).
