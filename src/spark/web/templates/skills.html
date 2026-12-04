@@ -8,10 +8,10 @@
     <div class="d-flex align-items-center justify-content-between mb-3">
         <h4 style="font-family: var(--app-font-heading); font-weight: 700; margin-bottom: 0;">Skills</h4>
         <div>
-            <button class="btn btn-app-ghost btn-sm" onclick="reloadSkills()" title="Rescan the skills folders">
+            <button class="btn btn-app-ghost btn-sm d-none" id="skills-reload" onclick="reloadSkills()" title="Rescan the skills folders">
                 <i class="bi bi-arrow-clockwise me-1"></i> Reload
             </button>
-            <label class="btn btn-app-primary btn-sm mb-0">
+            <label class="btn btn-app-primary btn-sm mb-0 d-none" id="skills-import">
                 <i class="bi bi-upload me-1"></i> Import
                 <input type="file" accept=".zip" hidden onchange="importSkill(this)">
             </label>
@@ -20,18 +20,28 @@
 
     <p style="color: var(--app-text-muted); font-size: 0.875rem;">
         Skills are reusable capabilities the assistant loads on demand. Build one by asking
-        the assistant to use the <code>skill-creator</code> skill, or import a skill folder as a zip.
-        Built-in skills (charts, Mermaid diagrams and projects) ship with Spark, cannot be edited
-        and are updated with each release; an administrator can switch one off for the whole instance.
+        the assistant to use the <code>skill-creator</code> skill, or import a skill folder as a zip:
+        either way it goes to My Skills. The four built-in skills (charts, Mermaid diagrams, projects,
+        and tables and buttons) ship with Spark, cannot be edited and are updated with each release;
+        an administrator can switch one off for the whole instance.
     </p>
 
     <div id="invalid-skills"></div>
-    <div id="skills-list">
-        <div class="text-center py-5" style="color: var(--app-text-muted);">
-            <div class="app-spinner mx-auto mb-3"></div>
-            Loading skills...
-        </div>
-    </div>
+
+    <section class="mb-4" aria-labelledby="system-heading">
+        <h5 id="system-heading">System Provided Skills</h5>
+        <div id="skills-system"><div class="text-center py-4" style="color: var(--app-text-muted);"><div class="app-spinner mx-auto mb-3"></div>Loading skills...</div></div>
+    </section>
+
+    <section class="mb-4" aria-labelledby="mine-heading">
+        <h5 id="mine-heading">My Skills</h5>
+        <div id="skills-mine"></div>
+    </section>
+
+    <section class="mb-4 d-none" id="skills-shared-section" aria-labelledby="shared-heading">
+        <h5 id="shared-heading">Shared Skills</h5>
+        <div id="skills-shared"></div>
+    </section>
 
     <!-- View modal -->
     <div class="modal fade" id="skillViewModal" tabindex="-1">
@@ -48,6 +58,87 @@
             </div>
         </div>
     </div>
+
+    <!-- Edit modal (owner or modifier) -->
+    <div class="modal fade" id="skillEditModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit <span id="skill-edit-name"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="skill-edit-md">SKILL.md</label>
+                    <textarea id="skill-edit-md" class="form-control font-monospace" rows="14" spellcheck="false"></textarea>
+                    <div class="d-flex justify-content-end mt-2">
+                        <button class="btn btn-app-primary btn-sm" id="skill-edit-save" onclick="saveSkillMd()">Save instructions</button>
+                    </div>
+                    <hr>
+                    <strong>Resources</strong>
+                    <ul id="skill-edit-resources" class="list-unstyled mt-2 mb-2"></ul>
+                    <div class="d-flex gap-2 align-items-center">
+                        <input id="skill-edit-path" class="form-control form-control-sm" placeholder="Path in the skill, for example templates/report.docx" aria-label="Resource path">
+                        <label class="btn btn-app-ghost btn-sm mb-0 text-nowrap">
+                            <i class="bi bi-upload me-1"></i> Add file
+                            <input type="file" id="skill-edit-file" hidden onchange="uploadResource(this)">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Share modal (owner, server) -->
+    <div class="modal fade" id="skillShareModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Share <span id="skill-share-name"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <label class="flex-grow-1 mb-0" for="skill-share-everyone">Everyone on this instance</label>
+                        <select id="skill-share-everyone" class="form-select form-select-sm" style="width: auto;" onchange="setEveryone(this.value)">
+                            <option value="">Not shared</option>
+                            <option value="reader">Read-only</option>
+                            <option value="modifier">Modifier</option>
+                        </select>
+                    </div>
+                    <ul id="skill-share-people" class="list-unstyled mb-3"></ul>
+                    <label class="form-label" for="skill-share-search">Add a person</label>
+                    <div class="d-flex gap-2">
+                        <input id="skill-share-search" class="form-control form-control-sm" placeholder="Name or email" autocomplete="off" oninput="searchPeople(this.value, 'share')">
+                        <select id="skill-share-role" class="form-select form-select-sm" style="width: auto;" aria-label="Role">
+                            <option value="reader">Read-only</option>
+                            <option value="modifier">Modifier</option>
+                        </select>
+                    </div>
+                    <ul id="skill-share-results" class="list-group mt-1"></ul>
+                    <p class="mt-3 mb-0" style="font-size: 0.8125rem; color: var(--app-text-muted);">
+                        Read-only people can see, use and download the skill. Modifiers can also change its instructions and files.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transfer modal (owner, server) -->
+    <div class="modal fade" id="skillTransferModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Transfer <span id="skill-transfer-name"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p style="font-size: 0.875rem;">The new owner takes over the skill. You keep access as a modifier until they remove it.</p>
+                    <input id="skill-transfer-search" class="form-control form-control-sm" placeholder="Name or email" autocomplete="off" oninput="searchPeople(this.value, 'transfer')" aria-label="New owner">
+                    <ul id="skill-transfer-results" class="list-group mt-1"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 
@@ -56,11 +147,22 @@
 document.addEventListener('DOMContentLoaded', loadSkills);
 
 // The administrator's switch for the built-in skills: the instance setting below, saved
-// through the settings API of the mode (audited on a server).
+// through the settings API of the mode (audited on a server). The list says who may
+// change it (can_switch_builtin) and each built-in skill's state (instance_enabled).
 const DISABLED_BUILTIN_SETTING = 'skills.disabled_builtin';
 let canSwitchBuiltin = false;
 let switchedOff = [];
 let saveUrl = '/settings/api/save';
+let sharing = false;
+let skillsById = {};
+let editing = null;
+let editResources = [];
+let sharingSkill = null;
+let sharePeople = [];
+let transferring = null;
+let found = [];
+
+const ROLE_WORDS = { reader: 'Read-only', modifier: 'Modifier', owner: 'Owner' };
 
 async function switchBuiltin(name, offered) {
     const next = offered ? switchedOff.filter(n => n !== name) : [...new Set([...switchedOff, name])];
@@ -76,6 +178,79 @@ async function switchBuiltin(name, offered) {
     loadSkills();
 }
 
+// A skill's key on this page: its id (a user skill) or its name (a built-in skill).
+// Ids are numbers on a server and skill names (kebab-case) in personal mode.
+function keyOf(s) { return s.id === null || s.id === undefined ? `name:${s.name}` : `id:${s.id}`; }
+
+function idQuery(s) {
+    return s.id === null || s.id === undefined
+        ? `name=${encodeURIComponent(s.name)}` : `id=${encodeURIComponent(s.id)}`;
+}
+
+function badge(text) {
+    return `<span class="badge ms-2" style="background: var(--app-bg-secondary); color: var(--app-text-muted); border: 1px solid var(--app-border);">${escapeHtml(text)}</span>`;
+}
+
+function sharedWords(summary) {
+    if (!summary) return '';
+    const parts = [];
+    if (summary.everyone) parts.push(`everyone (${ROLE_WORDS[summary.everyone].toLowerCase()})`);
+    if (summary.people) parts.push(summary.people === 1 ? '1 person' : `${summary.people} people`);
+    return parts.length ? `Shared with ${parts.join(' and ')}` : '';
+}
+
+function row(s) {
+    const key = keyOf(s);
+    const name = escapeHtml(s.name);
+    const switchable = s.offered && s.instance_enabled;
+    const actions = [];
+    actions.push(`<a class="btn btn-app-ghost btn-sm" href="/skills/api/download?${idQuery(s)}" title="Download as zip" aria-label="Download ${name}"><i class="bi bi-download" aria-hidden="true"></i></a>`);
+    if (s.can_edit) {
+        actions.push(`<button class="btn btn-app-ghost btn-sm ms-1" onclick="editSkill('${key}')" title="Edit" aria-label="Edit ${name}"><i class="bi bi-pencil" aria-hidden="true"></i></button>`);
+    }
+    if (s.section === 'mine' && sharing) {
+        actions.push(`<button class="btn btn-app-ghost btn-sm ms-1" onclick="shareSkill('${key}')" title="Share" aria-label="Share ${name}"><i class="bi bi-people" aria-hidden="true"></i></button>`);
+        actions.push(`<button class="btn btn-app-ghost btn-sm ms-1" onclick="transferSkill('${key}')" title="Transfer ownership" aria-label="Transfer ${name}"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>`);
+    }
+    if (s.section === 'mine') {
+        actions.push(`<button class="btn btn-app-ghost btn-sm ms-1" style="color: var(--app-danger);" onclick="deleteSkill('${key}')" title="Delete" aria-label="Delete ${name}"><i class="bi bi-trash" aria-hidden="true"></i></button>`);
+    }
+    let meta = '';
+    if (s.section === 'system') meta = badge('Built in');
+    if (s.section === 'shared') meta = badge(`${ROLE_WORDS[s.role] || 'Read-only'}, from ${s.owner || 'another user'}`);
+    if (s.section === 'mine' && s.shared) {
+        const words = sharedWords(s.shared);
+        if (words) meta = badge(words);
+    }
+    let state = '';
+    if (!s.instance_enabled) state = '<span class="badge ms-1 text-bg-warning">Switched off for everyone</span>';
+    else if (!s.offered) state = `<span class="badge ms-1 text-bg-secondary">${escapeHtml(s.note || 'Not offered')}</span>`;
+    return `
+        <div class="app-card d-flex align-items-center p-3 mb-2" data-skill="${escapeHtml(key)}" ${switchable ? '' : 'style="opacity: 0.6;"'}>
+            <div class="form-check form-switch me-3 mb-0">
+                <input class="form-check-input" type="checkbox" ${s.enabled && s.offered ? 'checked' : ''} ${s.offered ? '' : 'disabled'}
+                       aria-label="Use ${name}"
+                       onchange="toggleSkill('${name}', this.checked)">
+            </div>
+            <div class="flex-grow-1" style="cursor: pointer;" onclick="viewSkill('${key}')">
+                <div style="font-weight: 600; color: var(--app-text-primary);">${name} ${meta} ${state}</div>
+                <div style="font-size: 0.8125rem; color: var(--app-text-muted);">${escapeHtml(s.description)}</div>
+            </div>
+            ${s.section === 'system' && canSwitchBuiltin ? `
+            <div class="form-check form-switch me-3 mb-0" title="Offer this built-in skill on this instance">
+                <input class="form-check-input" type="checkbox" ${s.instance_enabled ? 'checked' : ''}
+                       aria-label="Offer ${name} on this instance"
+                       onchange="switchBuiltin('${name}', this.checked)">
+                <label class="form-check-label" style="font-size: 0.75rem; color: var(--app-text-muted);">Instance</label>
+            </div>` : ''}
+            ${actions.join('')}
+        </div>`;
+}
+
+function empty(text) {
+    return `<div class="app-card text-center py-4"><div class="card-body" style="color: var(--app-text-secondary);">${escapeHtml(text)}</div></div>`;
+}
+
 async function loadSkills() {
     try {
         const resp = await fetch('/skills/api/list');
@@ -84,9 +259,15 @@ async function loadSkills() {
         canSwitchBuiltin = data.can_switch_builtin === true;
         switchedOff = data.switched_off || [];
         saveUrl = data.server ? '/settings/api/instance' : '/settings/api/save';
+        sharing = data.sharing === true;
+        skillsById = {};
+        skills.forEach(s => { skillsById[keyOf(s)] = s; });
+        document.getElementById('skills-import').classList.toggle('d-none', !data.can_author);
+        document.getElementById('skills-reload').classList.toggle('d-none', !canSwitchBuiltin);
+        document.getElementById('skills-shared-section').classList.toggle('d-none', !sharing);
+
         const valid = skills.filter(s => s.valid);
         const invalid = skills.filter(s => !s.valid);
-
         document.getElementById('invalid-skills').innerHTML = invalid.length ? `
             <div class="alert-app alert-app-warning mb-3">
                 <strong>Invalid skills (excluded):</strong>
@@ -95,51 +276,18 @@ async function loadSkills() {
                 </ul>
             </div>` : '';
 
-        const container = document.getElementById('skills-list');
-        if (!valid.length) {
-            container.innerHTML = `
-                <div class="app-card text-center py-5">
-                    <div class="card-body">
-                        <i class="bi bi-stars" style="font-size: 3rem; color: var(--app-text-muted);"></i>
-                        <p class="mt-3" style="color: var(--app-text-secondary);">No skills installed yet.</p>
-                    </div>
-                </div>`;
-            return;
-        }
-        container.innerHTML = valid.map(s => `
-            <div class="app-card d-flex align-items-center p-3 mb-2" ${s.instance_enabled ? '' : 'style="opacity: 0.6;"'}>
-                <div class="form-check form-switch me-3 mb-0">
-                    <input class="form-check-input" type="checkbox" ${s.enabled ? 'checked' : ''}
-                           onchange="toggleSkill('${escapeHtml(s.name)}', this.checked)">
-                </div>
-                <div class="flex-grow-1" style="cursor: pointer;" onclick="viewSkill('${escapeHtml(s.name)}')">
-                    <div style="font-weight: 600; color: var(--app-text-primary);">
-                        ${escapeHtml(s.name)}
-                        <span class="badge ms-2" style="background: var(--app-bg-secondary); color: var(--app-text-muted); border: 1px solid var(--app-border);">
-                            ${s.source === 'bundled' ? 'Built in' : 'User'}
-                        </span>
-                        ${s.instance_enabled ? '' : '<span class="badge ms-1 text-bg-warning">Switched off for everyone</span>'}
-                    </div>
-                    <div style="font-size: 0.8125rem; color: var(--app-text-muted);">${escapeHtml(s.description)}</div>
-                </div>
-                ${s.source === 'bundled' && canSwitchBuiltin ? `
-                <div class="form-check form-switch me-3 mb-0" title="Offer this built-in skill on this instance">
-                    <input class="form-check-input" type="checkbox" ${s.instance_enabled ? 'checked' : ''}
-                           aria-label="Offer ${escapeHtml(s.name)} on this instance"
-                           onchange="switchBuiltin('${escapeHtml(s.name)}', this.checked)">
-                    <label class="form-check-label" style="font-size: 0.75rem; color: var(--app-text-muted);">Instance</label>
-                </div>` : ''}
-                <a class="btn btn-app-ghost btn-sm" href="/skills/api/download?name=${encodeURIComponent(s.name)}" title="Download as zip">
-                    <i class="bi bi-download"></i>
-                </a>
-                ${s.source === 'user' ? `
-                <button class="btn btn-app-ghost btn-sm ms-1" style="color: var(--app-danger);"
-                        onclick="deleteSkill('${escapeHtml(s.name)}')" title="Delete" aria-label="Delete">
-                    <i class="bi bi-trash" aria-hidden="true"></i>
-                </button>` : ''}
-            </div>`).join('');
+        const section = name => valid.filter(s => s.section === name);
+        const system = section('system');
+        const mine = section('mine');
+        const shared = section('shared');
+        document.getElementById('skills-system').innerHTML = system.length
+            ? system.map(row).join('') : empty('No built-in skills.');
+        document.getElementById('skills-mine').innerHTML = mine.length
+            ? mine.map(row).join('') : empty('You have no skills of your own yet. Import one, or ask the assistant to make one.');
+        document.getElementById('skills-shared').innerHTML = shared.length
+            ? shared.map(row).join('') : empty('No skills are shared with you.');
     } catch (err) {
-        document.getElementById('skills-list').innerHTML =
+        document.getElementById('skills-system').innerHTML =
             '<div class="alert-app alert-app-danger">Failed to load skills.</div>';
     }
 }
@@ -152,8 +300,10 @@ async function toggleSkill(name, enabled) {
     });
 }
 
-async function viewSkill(name) {
-    const resp = await fetch(`/skills/api/view?name=${encodeURIComponent(name)}`);
+async function viewSkill(key) {
+    const s = skillsById[key];
+    if (!s) return;
+    const resp = await fetch(`/skills/api/view?${idQuery(s)}`);
     if (!resp.ok) return;
     const data = await resp.json();
     document.getElementById('skill-view-title').textContent = data.name;
@@ -165,6 +315,17 @@ async function viewSkill(name) {
     new bootstrap.Modal(document.getElementById('skillViewModal')).show();
 }
 
+async function postJson(url, body) {
+    const resp = await fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) AppToast.danger('Not done', data.error || 'The change could not be made.');
+    return resp.ok ? data : null;
+}
+
 async function importSkill(input) {
     if (!input.files.length) return;
     const form = new FormData();
@@ -173,26 +334,178 @@ async function importSkill(input) {
     const resp = await fetch('/skills/api/import', { method: 'POST', body: form });
     const data = await resp.json();
     if (resp.ok) {
-        AppToast.success('Imported', `Skill "${data.name}" installed.`);
+        AppToast.success('Imported', `Skill "${data.name}" added to My Skills.`);
         loadSkills();
     } else {
         AppToast.danger('Import failed', data.error || 'Unknown error.');
     }
 }
 
-async function deleteSkill(name) {
-    if (!confirm(`Delete the skill "${name}"? This cannot be undone.`)) return;
-    const resp = await fetch('/skills/api/delete', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ name }),
-    });
-    if (resp.ok) { AppToast.success('Deleted', `"${name}" removed.`); loadSkills(); }
+async function deleteSkill(key) {
+    const s = skillsById[key];
+    if (!s || !confirm(`Delete the skill "${s.name}"? This cannot be undone.`)) return;
+    if (await postJson('/skills/api/delete', { id: s.id })) {
+        AppToast.success('Deleted', `"${s.name}" removed.`);
+        loadSkills();
+    }
 }
 
 async function reloadSkills() {
     await fetch('/skills/api/reload', { method: 'POST' });
     loadSkills();
+}
+
+// -- Editing (owner or modifier) ----------------------------------------------------------
+
+async function editSkill(key) {
+    editing = skillsById[key];
+    if (!editing) return;
+    const resp = await fetch(`/skills/api/view?${idQuery(editing)}`);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    document.getElementById('skill-edit-name').textContent = data.name;
+    document.getElementById('skill-edit-md').value = data.skill_md || '';
+    renderResources(data.resources);
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('skillEditModal')).show();
+}
+
+function renderResources(resources) {
+    editResources = resources;
+    document.getElementById('skill-edit-resources').innerHTML = resources.length
+        ? resources.map((r, i) => `<li class="d-flex align-items-center"><code class="flex-grow-1">${escapeHtml(r)}</code>
+            <button class="btn btn-app-ghost btn-sm" style="color: var(--app-danger);" aria-label="Remove ${escapeHtml(r)}"
+                    onclick="removeResource(${i})"><i class="bi bi-x-lg" aria-hidden="true"></i></button></li>`).join('')
+        : '<li style="color: var(--app-text-muted);">No resource files.</li>';
+}
+
+async function refreshEdit() {
+    const resp = await fetch(`/skills/api/view?${idQuery(editing)}`);
+    if (resp.ok) renderResources((await resp.json()).resources);
+}
+
+async function saveSkillMd() {
+    const skill_md = document.getElementById('skill-edit-md').value;
+    if (await postJson('/skills/api/update', { id: editing.id, skill_md })) {
+        AppToast.success('Saved', `"${editing.name}" updated.`);
+        loadSkills();
+    }
+}
+
+async function uploadResource(input) {
+    if (!input.files.length) return;
+    const pathBox = document.getElementById('skill-edit-path');
+    const form = new FormData();
+    form.append('id', editing.id);
+    form.append('path', pathBox.value.trim() || input.files[0].name);
+    form.append('file', input.files[0]);
+    input.value = '';
+    const resp = await fetch('/skills/api/resource', { method: 'POST', body: form });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) { AppToast.danger('Not added', data.error || 'The file could not be added.'); return; }
+    pathBox.value = '';
+    refreshEdit();
+}
+
+async function removeResource(index) {
+    const path = editResources[index];
+    if (path && await postJson('/skills/api/resource/delete', { id: editing.id, path })) refreshEdit();
+}
+
+// -- Sharing and transfer (server) ----------------------------------------------------------
+
+async function shareSkill(key) {
+    sharingSkill = skillsById[key];
+    if (!sharingSkill) return;
+    document.getElementById('skill-share-name').textContent = sharingSkill.name;
+    document.getElementById('skill-share-search').value = '';
+    document.getElementById('skill-share-results').innerHTML = '';
+    await loadShares();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('skillShareModal')).show();
+}
+
+async function loadShares() {
+    const resp = await fetch(`/skills/api/shares?id=${encodeURIComponent(sharingSkill.id)}`);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    sharePeople = data.people;
+    document.getElementById('skill-share-everyone').value = data.everyone || '';
+    document.getElementById('skill-share-people').innerHTML = data.people.map((p, i) => `
+        <li class="d-flex align-items-center gap-2 mb-1">
+            <span class="flex-grow-1">${escapeHtml(p.name)}</span>
+            <select class="form-select form-select-sm" style="width: auto;" aria-label="Role of ${escapeHtml(p.name)}"
+                    onchange="changeRole(${i}, this.value)">
+                <option value="reader" ${p.role === 'reader' ? 'selected' : ''}>Read-only</option>
+                <option value="modifier" ${p.role === 'modifier' ? 'selected' : ''}>Modifier</option>
+            </select>
+            <button class="btn btn-app-ghost btn-sm" style="color: var(--app-danger);" aria-label="Remove ${escapeHtml(p.name)}"
+                    onclick="removeShare(${i})"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </li>`).join('');
+}
+
+async function setEveryone(role) {
+    const ok = role
+        ? await postJson('/skills/api/share', { id: sharingSkill.id, everyone: true, role })
+        : await postJson('/skills/api/unshare', { id: sharingSkill.id, everyone: true });
+    if (ok) { loadShares(); loadSkills(); }
+}
+
+async function changeRole(index, role) {
+    const person = sharePeople[index];
+    if (person && await postJson('/skills/api/share', { id: sharingSkill.id, user_guid: person.user_guid, role })) loadShares();
+}
+
+async function removeShare(index) {
+    const person = sharePeople[index];
+    if (person && await postJson('/skills/api/unshare', { id: sharingSkill.id, user_guid: person.user_guid })) {
+        loadShares();
+        loadSkills();
+    }
+}
+
+// The people search of conversation sharing: active users by name or email.
+let searchTimer = null;
+function searchPeople(query, purpose) {
+    clearTimeout(searchTimer);
+    const list = document.getElementById(purpose === 'share' ? 'skill-share-results' : 'skill-transfer-results');
+    if (query.trim().length < 2) { list.innerHTML = ''; return; }
+    searchTimer = setTimeout(async () => {
+        const resp = await fetch(`/conversations/api/people?q=${encodeURIComponent(query.trim())}`, { headers: { Accept: 'application/json' } });
+        found = resp.ok ? await resp.json() : [];
+        list.innerHTML = found.map((p, i) => `
+            <li class="list-group-item list-group-item-action" role="button" tabindex="0" onclick="pickPerson(${i}, '${purpose}')">
+                ${escapeHtml(p.name)} <span style="color: var(--app-text-muted); font-size: 0.8125rem;">${escapeHtml(p.email)}</span>
+            </li>`).join('') || '<li class="list-group-item" style="color: var(--app-text-muted);">Nobody found.</li>';
+    }, 250);
+}
+
+async function pickPerson(index, purpose) {
+    const person = found[index];
+    if (!person) return;
+    if (purpose === 'share') {
+        const role = document.getElementById('skill-share-role').value;
+        if (await postJson('/skills/api/share', { id: sharingSkill.id, user_id: person.id, role })) {
+            document.getElementById('skill-share-search').value = '';
+            document.getElementById('skill-share-results').innerHTML = '';
+            loadShares();
+            loadSkills();
+        }
+        return;
+    }
+    if (!confirm(`Transfer "${transferring.name}" to ${person.name}? You will keep access as a modifier.`)) return;
+    if (await postJson('/skills/api/transfer', { id: transferring.id, user_id: person.id })) {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('skillTransferModal')).hide();
+        AppToast.success('Transferred', `"${transferring.name}" now belongs to ${person.name}.`);
+        loadSkills();
+    }
+}
+
+function transferSkill(key) {
+    transferring = skillsById[key];
+    if (!transferring) return;
+    document.getElementById('skill-transfer-name').textContent = transferring.name;
+    document.getElementById('skill-transfer-search').value = '';
+    document.getElementById('skill-transfer-results').innerHTML = '';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('skillTransferModal')).show();
 }
 
 function escapeHtml(text) {

@@ -8,9 +8,11 @@ its confined resource reads apply to every skill a model can load.
 
 Two rules from SPARK sit on top of conduit's:
 
-* **Uniqueness.** A skill name is unique across the two folders and a bundled skill
-  wins: a user skill of the same name is never listed or loaded (the skills page shows
-  it as invalid, "name collides with a bundled skill").
+* **Uniqueness.** A skill name is offered once and a bundled skill wins: a user skill of
+  the same name is never listed or loaded (the skills page shows it as invalid, "name
+  collides with a bundled skill"). On a server a user's view adds one folder per user
+  skill they can see (``extra``), in the order :mod:`spark.skills.library` decides, and
+  the first folder holding a name keeps it.
 * **Per-user scoping.** Each user turns skills on and off for themselves, and per
   conversation (:func:`spark.database.skills.resolve_enabled`). A source is built for
   one user's turn with the names that user has enabled, and lists and loads only those:
@@ -54,11 +56,12 @@ class SparkSkillSource:
         bundled_dir: Path | None = None,
         *,
         enabled: Iterable[str] | None = None,
+        extra: Sequence[Path] = (),
     ) -> None:
+        folders = [(BUNDLED, _folder(bundled_dir)), (USER, _folder(user_dir))]
+        folders += [(USER, _folder(path)) for path in extra]
         self._sources: tuple[tuple[str, FilesystemSkillSource], ...] = tuple(
-            (origin, source)
-            for origin, source in ((BUNDLED, _folder(bundled_dir)), (USER, _folder(user_dir)))
-            if source is not None
+            (origin, source) for origin, source in folders if source is not None
         )
         self._enabled = frozenset(enabled) if enabled is not None else None
 
@@ -66,10 +69,10 @@ class SparkSkillSource:
     def enabled(self) -> frozenset[str] | None:
         return self._enabled
 
-    async def _origins(self) -> dict[str, tuple[str, SkillSummary]]:
+    async def _origins(self) -> dict[str, tuple[str, SkillSummary, FilesystemSkillSource]]:
         """Every valid skill by name, with the folder it comes from: bundled first, so a
-        user skill of a bundled skill's name is left out."""
-        found: dict[str, tuple[str, SkillSummary]] = {}
+        user skill of a bundled skill's name is left out, then the folders in order."""
+        found: dict[str, tuple[str, SkillSummary, FilesystemSkillSource]] = {}
         for origin, source in self._sources:
             try:
                 summaries: Sequence[SkillSummary] = await source.list_skills()
@@ -78,9 +81,9 @@ class SparkSkillSource:
                 continue
             for summary in summaries:
                 if summary.name in found:
-                    logger.info("Skill %s left out: it collides with a bundled skill", summary.name)
+                    logger.info("Skill %s left out: another skill has its name", summary.name)
                     continue
-                found[summary.name] = (origin, summary)
+                found[summary.name] = (origin, summary, source)
         return found
 
     def _allowed(self, name: str) -> bool:
@@ -100,9 +103,7 @@ class SparkSkillSource:
         origins = await self._origins()
         if name not in origins:
             raise SkillNotFound(name)
-        origin = origins[name][0]
-        source = next(source for kind, source in self._sources if kind == origin)
-        return await source.load_skill(name)
+        return await origins[name][2].load_skill(name)
 
     async def origin(self, name: str) -> str | None:
         """The folder an enabled skill comes from (``bundled`` or ``user``), if listed."""

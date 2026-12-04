@@ -70,3 +70,5 @@ src/spark/web/endpoints/plans.py
 src/spark/tables
 src/spark/tools/tables.py
 src/spark/web/endpoints/tables.py
+src/spark/skills/library.py
+src/spark/web/endpoints/skills.py

@@ -197,6 +197,11 @@ starts, under `spark.`:
 | `spark.tool.refused` | notice | `tool`, the tool | a tool is refused at dispatch, by role or by mode (outcome failure) |
 | `spark.file.downloaded` | info | `file`, the file id | a user downloads a file from their file area |
 | `spark.export.downloaded` | info | `conversation`, `memories`, `skill` or `usage` | a conversation export, memories export, skill download or usage export |
+| `spark.skill.shared` | notice | `skill`, the skill id | the owner shares a skill with everyone or a user |
+| `spark.skill.share_changed` | notice | `skill`, the skill id | the owner changes the role of a share |
+| `spark.skill.unshared` | notice | `skill`, the skill id | the owner removes a share |
+| `spark.skill.transferred` | notice | `skill`, the skill id | the owner gives a skill to another user |
+| `spark.skill.deleted` | notice | `skill`, the skill id | the owner deletes a skill |
 | `spark.action.refused` | warning | `action`, the action id | a scheduled action is refused for its owner (outcome failure) |
 | `spark.usage.refused` | notice | `budget`, the month | a request is refused at 100% of the user's monthly credit allowance on a metered connection (outcome failure; the details name the connection, the credits used and the allowance) |
 | `spark.usage.viewed` | info | `usage`, the month | an administrator opens the usage view |
@@ -611,9 +616,10 @@ flowchart LR
 - Role gates (server mode; personal mode's local operator holds every permission):
   creating, editing, toggling, running now and AI-creating actions need
   `spark.actions` (`require_permission`), while listing, reading and deleting one's own
-  actions stay open; importing, deleting and reloading skills, which every user of
-  the instance shares, need `spark.settings.instance`, while turning a skill on or off
-  for oneself stays open. Spawning a sub-agent needs `spark.agents` at the one point
+  actions stay open; reloading the skills folder needs `spark.settings.instance`;
+  importing a skill needs `spark.tools.skill_authoring` and writes to the importer's
+  My Skills, deleting, sharing and transferring a skill are its owner's alone, and
+  turning a skill on or off for oneself stays open. Spawning a sub-agent needs `spark.agents` at the one point
   every sub-agent starts (`ConversationManager._execute_agent_spawn`, for chat turns,
   actions and agents alike); `spark.tools.agents` only offers the tool. Knowledge graph
   builds are per user (each user's own global and conversation graphs). On a server the

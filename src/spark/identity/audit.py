@@ -88,6 +88,11 @@ __all__ = [
     "PREFERENCE_CHANGED",
     "SECRET_CHANGED",
     "SETTING_CHANGED",
+    "SKILL_DELETED",
+    "SKILL_SHARED",
+    "SKILL_SHARE_CHANGED",
+    "SKILL_TRANSFERRED",
+    "SKILL_UNSHARED",
     "TOOL_REFUSED",
     "TOOL_RESULT_FLAGGED",
     "TOOL_RESULT_POLICY_CHANGED",
@@ -207,6 +212,14 @@ PLANS_REQUEST_CANCELLED: Final = "spark.plans.request_cancelled"
 PLANS_REQUEST_APPLIED: Final = "spark.plans.request_applied"
 # end feat/0.3.0-plan-alerts-requests
 # end feat/0.3.0-managed-plan-meter
+# begin feat/0.3.0-skill-sharing: a user's skill shared, unshared, a share's role
+# changed, the skill transferred to another owner, or deleted (SC9).
+SKILL_SHARED: Final = "spark.skill.shared"
+SKILL_SHARE_CHANGED: Final = "spark.skill.share_changed"
+SKILL_UNSHARED: Final = "spark.skill.unshared"
+SKILL_TRANSFERRED: Final = "spark.skill.transferred"
+SKILL_DELETED: Final = "spark.skill.deleted"
+# end feat/0.3.0-skill-sharing
 
 
 @dataclass(frozen=True, slots=True)
@@ -367,6 +380,15 @@ ACTIONS: Final[Mapping[str, ActionDef]] = {
         Severity.NOTICE, "plan request {resource_id} was applied by your provider"
     ),
     # end feat/0.3.0-plan-alerts-requests
+    # begin feat/0.3.0-skill-sharing
+    SKILL_SHARED: ActionDef(Severity.NOTICE, "{actor} shared skill {resource_id}"),
+    SKILL_SHARE_CHANGED: ActionDef(
+        Severity.NOTICE, "{actor} changed a share of skill {resource_id}"
+    ),
+    SKILL_UNSHARED: ActionDef(Severity.NOTICE, "{actor} removed a share of skill {resource_id}"),
+    SKILL_TRANSFERRED: ActionDef(Severity.NOTICE, "{actor} transferred skill {resource_id}"),
+    SKILL_DELETED: ActionDef(Severity.NOTICE, "{actor} deleted skill {resource_id}"),
+    # end feat/0.3.0-skill-sharing
 }
 
 

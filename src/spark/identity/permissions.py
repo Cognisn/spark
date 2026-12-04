@@ -90,10 +90,10 @@ AUDITOR = "auditor"
 POWER_USER = "power_user"
 USER = "user"
 
-# Categories no role below the administrator holds: agents is the power user's alone, and
-# skill authoring writes into the one skills folder every user shares, so only the
-# administrator (who holds every permission) may author a skill.
-_NOT_FOR_USERS: frozenset[str] = frozenset({"agents", "skill_authoring"})
+# Categories no role below the power user holds: agents is the power user's alone. Skill
+# authoring (and importing a skill) writes to the acting user's own My Skills, never to
+# another user's, so every user holds it (SC7).
+_NOT_FOR_USERS: frozenset[str] = frozenset({"agents"})
 
 _USER_PERMISSIONS: frozenset[str] = frozenset(
     {

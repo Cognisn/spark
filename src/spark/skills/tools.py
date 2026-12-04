@@ -7,6 +7,11 @@ loaded skill's instructions in the system prompt (the cached prefix) and answers
 tool call with a short note. Orchestrators that build their own prompts (debates,
 panels, sub-agents, scheduled actions) pass no session, and ``use_skill`` returns the
 skill's instructions as its result, as before.
+
+On a server each caller sees their own skills (:mod:`spark.skills.library`): the tools
+build the caller's view from ``config["_user_guid"]`` and the database bridge
+(``config["_kg_db"]``) when the turn passes both, else use the caller's latest view
+this process built, else only the built-in skills.
 """
 
 from __future__ import annotations
@@ -73,8 +78,23 @@ def _skill_name(tool_input: dict) -> str:
     return str(tool_input.get("skill_name", tool_input.get("name", "")) or "").strip()
 
 
-def _use_skill(tool_input: dict, config: dict) -> tuple[str, bool]:
+def skills_view(config: dict) -> Any:
+    """The skills the tool's caller can see (the manager in personal mode)."""
+    from spark.skills.library import system_view
+
     manager = get_skills_manager()
+    user_guid = config.get("_user_guid")
+    bridge = config.get("_kg_db")
+    if user_guid and bridge is not None:
+        from spark.database import skills as skills_db
+
+        return bridge.call(skills_db.user_view, manager, str(user_guid))
+    remembered = manager.view_for(str(user_guid)) if user_guid else None
+    return remembered if remembered is not None else system_view(manager)
+
+
+def _use_skill(tool_input: dict, config: dict) -> tuple[str, bool]:
+    manager = skills_view(config)
     name = _skill_name(tool_input)
     allow = _allowed_names(config)
     skill = manager.get_skill(name)
@@ -103,7 +123,7 @@ def _use_skill(tool_input: dict, config: dict) -> tuple[str, bool]:
 
 
 def _read_resource(tool_input: dict, config: dict) -> tuple[str, bool]:
-    manager = get_skills_manager()
+    manager = skills_view(config)
     name = _skill_name(tool_input)
     allow = _allowed_names(config)
     if allow is not None and name not in allow:
@@ -141,5 +161,5 @@ def execute(tool_name: str, tool_input: dict, config: dict) -> tuple[str, bool]:
     if tool_name in WRITE_TOOL_NAMES:
         from spark.skills.authoring import execute_write
 
-        return execute_write(tool_name, tool_input)
+        return execute_write(tool_name, tool_input, config)
     return f"Unknown skills tool: {tool_name}", True

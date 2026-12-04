@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
+from collections import OrderedDict
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
@@ -107,58 +109,12 @@ def _parse_skill_dir(path: Path, source: str) -> dict[str, Any]:
     return record
 
 
-class SkillsManager:
-    """Discovers skills from the bundled and user directories."""
+class SkillCatalogue:
+    """Reads over a set of valid skill records keyed by name (``self._skills``): the
+    manager's folders, or one user's view of them (:mod:`spark.skills.library`)."""
 
-    def __init__(self, user_dir: Path, bundled_dir: Path | None = None) -> None:
-        self._user_dir = Path(user_dir)
-        self._bundled_dir = Path(bundled_dir) if bundled_dir else None
-        try:
-            self._user_dir.mkdir(parents=True, exist_ok=True)
-        except Exception as e:  # noqa: BLE001 - never crash startup over the skills dir
-            logger.warning("Skills user directory unavailable: %s", e)
-        self._skills: dict[str, dict[str, Any]] = {}
-        self._invalid: list[dict[str, Any]] = []
-        self.reload()
-
-    @property
-    def user_dir(self) -> Path:
-        return self._user_dir
-
-    @property
-    def bundled_dir(self) -> Path | None:
-        return self._bundled_dir
-
-    def source(self, enabled: Iterable[str] | None = None) -> SparkSkillSource:
-        """These skills as a conduit skill source, limited to ``enabled`` names (a user's)."""
-        return SparkSkillSource(self._user_dir, self._bundled_dir, enabled=enabled)
-
-    def folders(self) -> dict[str, Path]:
-        """Each valid skill's folder, by name."""
-        return {name: Path(record["path"]) for name, record in self._skills.items()}
-
-    def reload(self) -> None:
-        """Rescan both sources. Bundled wins name collisions; user duplicate is invalid."""
-        self._skills, self._invalid = {}, []
-        for source, root in (("bundled", self._bundled_dir), ("user", self._user_dir)):
-            if not root:
-                continue
-            try:
-                entries = sorted(p for p in root.iterdir() if p.is_dir())
-            except OSError as e:
-                logger.warning("Cannot scan %s skills directory: %s", source, e)
-                continue
-            for entry in entries:
-                if entry.name.startswith("."):
-                    continue  # staging and backup folders of an import or an edit
-                record = _parse_skill_dir(entry, source)
-                if record["valid"] and record["name"] in self._skills:
-                    record["valid"] = False
-                    record["error"] = "name collides with a bundled skill"
-                if record["valid"]:
-                    self._skills[record["name"]] = record
-                else:
-                    self._invalid.append(record)
+    _skills: dict[str, dict[str, Any]]
+    _invalid: list[dict[str, Any]]
 
     def list_skills(self, include_invalid: bool = False) -> list[dict[str, Any]]:
         out = sorted(self._skills.values(), key=lambda s: s["name"])
@@ -172,6 +128,10 @@ class SkillsManager:
 
     def exists(self, name: str) -> bool:
         return name in self._skills or any(s["name"] == name for s in self._invalid)
+
+    def folders(self) -> dict[str, Path]:
+        """Each valid skill's folder, by name."""
+        return {name: Path(record["path"]) for name, record in self._skills.items()}
 
     def skill_path(self, name: str) -> Path:
         record = self._skills.get(name)
@@ -213,6 +173,101 @@ class SkillsManager:
             return data.decode("utf-8")
         except UnicodeDecodeError as e:
             raise SkillResourceError("Resource is not valid UTF-8 text") from e
+
+
+#: How many users' views a process keeps for tool calls made without a database.
+_VIEWS_KEPT = 256
+
+
+class SkillsManager(SkillCatalogue):
+    """Discovers skills from the bundled and user directories.
+
+    In personal mode the user directory holds the user's own skills (My Skills). On a
+    server it is the instance folder of earlier releases: its skills move to an
+    administrator's My Skills (:func:`spark.skills.library.adopt_instance_skills`), and
+    user skills live in the database, materialised under :attr:`cache_dir`.
+    """
+
+    def __init__(
+        self, user_dir: Path, bundled_dir: Path | None = None, cache_dir: Path | None = None
+    ) -> None:
+        self._user_dir = Path(user_dir)
+        self._bundled_dir = Path(bundled_dir) if bundled_dir else None
+        self._cache_dir = Path(cache_dir) if cache_dir else self._user_dir.parent / "skill-cache"
+        try:
+            self._user_dir.mkdir(parents=True, exist_ok=True)
+        except Exception as e:  # noqa: BLE001 - never crash startup over the skills dir
+            logger.warning("Skills user directory unavailable: %s", e)
+        self._skills: dict[str, dict[str, Any]] = {}
+        self._invalid: list[dict[str, Any]] = []
+        self._views: OrderedDict[str, Any] = OrderedDict()
+        self._views_lock = threading.Lock()
+        self.reload()
+
+    @property
+    def user_dir(self) -> Path:
+        return self._user_dir
+
+    @property
+    def bundled_dir(self) -> Path | None:
+        return self._bundled_dir
+
+    @property
+    def cache_dir(self) -> Path:
+        """Where user skills from the database are materialised (server mode)."""
+        return self._cache_dir
+
+    def source(self, enabled: Iterable[str] | None = None) -> SparkSkillSource:
+        """These skills as a conduit skill source, limited to ``enabled`` names (a user's)."""
+        return SparkSkillSource(self._user_dir, self._bundled_dir, enabled=enabled)
+
+    # One user's view, kept for tool calls that come without a database (server mode).
+
+    def remember_view(self, user_guid: str, view: Any) -> None:
+        """Keep ``view`` as ``user_guid``'s latest view of their skills."""
+        with self._views_lock:
+            self._views[user_guid] = view
+            self._views.move_to_end(user_guid)
+            while len(self._views) > _VIEWS_KEPT:
+                self._views.popitem(last=False)
+
+    def view_for(self, user_guid: str | None) -> Any | None:
+        """``user_guid``'s latest view, if this process built one."""
+        if not user_guid:
+            return None
+        with self._views_lock:
+            return self._views.get(user_guid)
+
+    def reload(self) -> None:
+        """Rescan both sources. Bundled wins name collisions; user duplicate is invalid."""
+        self._skills, self._invalid = {}, []
+        for source, root in (("bundled", self._bundled_dir), ("user", self._user_dir)):
+            if not root:
+                continue
+            try:
+                entries = sorted(p for p in root.iterdir() if p.is_dir())
+            except OSError as e:
+                logger.warning("Cannot scan %s skills directory: %s", source, e)
+                continue
+            for entry in entries:
+                if entry.name.startswith("."):
+                    continue  # staging and backup folders of an import or an edit
+                record = _parse_skill_dir(entry, source)
+                if record["valid"] and record["name"] in self._skills:
+                    record["valid"] = False
+                    record["error"] = "name collides with a bundled skill"
+                if record["valid"]:
+                    self._skills[record["name"]] = record
+                else:
+                    self._invalid.append(record)
+
+    def bundled_names(self) -> frozenset[str]:
+        """Every built-in skill folder's name, valid or not: names no user skill may take."""
+        if self._bundled_dir is None or not self._bundled_dir.is_dir():
+            return frozenset()
+        return frozenset(
+            p.name for p in self._bundled_dir.iterdir() if p.is_dir() and not p.name.startswith(".")
+        )
 
 
 _manager: SkillsManager | None = None

@@ -486,14 +486,18 @@ await finish('panel', [...document.getElementById('panel-thread').children].map(
     },
     "skills": {
         "body": (
-            '<div id="invalid-skills"></div><div id="skills-list"></div>'
+            '<div id="invalid-skills"></div><label id="skills-import"></label>'
+            '<button id="skills-reload"></button><div id="skills-system"></div>'
+            '<div id="skills-mine"></div><section id="skills-shared-section">'
+            '<div id="skills-shared"></div></section>'
             '<div id="skill-view-title"></div><div id="skill-view-body"></div>'
             '<div id="skill-view-resources"></div><div id="skillViewModal"></div>'
         ),
-        "before": "window.__routes = {'/skills/api/list': {skills: []}, '/skills/api/view': {name: 'report', body: REPLY, resources: []}};",
+        "before": "window.__routes = {'/skills/api/list': {skills: [{name: 'report', description: 'd', valid: true, section: 'mine', id: 7, role: 'owner', offered: true, enabled: true, instance_enabled: true}]}, '/skills/api/view': {name: 'report', body: REPLY, resources: []}};",
         "inline": "skills",
         "run": """
-await viewSkill('report');
+await loadSkills();
+await viewSkill('id:7');
 await finish('skills', [document.getElementById('skill-view-body')]);
 """,
     },

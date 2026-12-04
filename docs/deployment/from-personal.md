@@ -67,8 +67,8 @@ everything is written in one transaction with its audit record
 - **Files** land in their file area under `imports/<bundle id>/` and count against
   their quota; an import over the quota is refused.
 - **Skills** are kept in their file area under `imports/<bundle id>/.../skills/` and
-  listed, because a server's skills are shared by everyone. An administrator can
-  install one for all users.
+  listed. The person can import one into their My Skills on the skills page (as a ZIP
+  of the skill folder) and share it from there.
 - **Connections, their keys, and MCP servers** do not travel. The server's
   administrator decides which connections, models and MCP servers are offered, and
   assigns connections to users and roles.
