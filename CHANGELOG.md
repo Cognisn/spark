@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `opentelemetry-api` is constrained below 1.46 in the runtime dependencies: with fastapi 0.165.1, opentelemetry-api 1.46.0 (published 4 December 2026) rejects fastapi's native telemetry call, so every web request in a freshly installed environment or image answered HTTP 500. A regression test sends a plain request through the real app (`tests/test_otel_telemetry_request.py`). Lift the constraint once fastapi or opentelemetry fixes the call (Q148).
+
 ## [0.3.0rc132] - 2026-12-05
 
 ### Added

@@ -47,6 +47,9 @@ dependencies = [
     # second factor on password sign-in and guards single sign-on with a 409
     "cognisn-warden>=0.2.0,<0.3",
     "fastapi>=0.100.0",
+    # fastapi 0.165.1 calls opentelemetry._logs.get_logger in a way 1.46.0 rejects, so every
+    # request answers HTTP 500; lift this once fastapi or opentelemetry fixes it
+    "opentelemetry-api<1.46",
     "uvicorn>=0.22.0",
     "jinja2>=3.1.0",
     "python-multipart>=0.0.6",

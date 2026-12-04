@@ -228,6 +228,7 @@ twine check dist/*
 |---------|---------|
 | cognisn-konfig | Settings, secrets, logging |
 | fastapi, uvicorn | Web server |
+| opentelemetry-api | Pinned below 1.46: fastapi 0.165.1 calls it in a way 1.46.0 rejects, so every request fails; lift when fastapi or opentelemetry fixes it |
 | jinja2 | Template rendering |
 | sse-starlette | SSE streaming |
 | httpx, aiohttp | HTTP clients |
