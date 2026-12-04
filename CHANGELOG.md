@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc125] - 2026-12-04
+
 ### Added
 
 - Charts and Mermaid diagrams can be rendered to PNG on the server (`spark.rendering`), for the documents Spark writes: drawn as the chat page's Save as PNG draws them, with the bundled ECharts and Mermaid and Spark's theme, at a width and scale suited to documents. Each image has its own headless browser, confined: its own unprivileged user (never root), no network (every request answered only from the bundled assets or refused, no name resolution, an unreachable proxy behind it, a page policy that allows no connection), no extensions, a fresh profile, none of Spark's environment, a time limit and a size limit; failures come back as clear errors. Settings `rendering.browser`, `rendering.sandbox` and `rendering.time_limit`.
