@@ -142,8 +142,8 @@
     "semantic_hash": ""
   },
   "src/spark/connections/service.py": {
-    "mtime": 1796269840.8704607,
-    "ast_hash": "8e56fd9395f1d3b192a48f2fae48e296",
+    "mtime": 1796443395.9499402,
+    "ast_hash": "792f44fee7d246e8321e992945ad65a2",
     "semantic_hash": ""
   },
   "src/spark/connections/startup.py": {
@@ -192,8 +192,8 @@
     "semantic_hash": ""
   },
   "src/spark/core/conversation_manager.py": {
-    "mtime": 1796360038.5365803,
-    "ast_hash": "2ff679c861240578fb64ca210fbb6ca2",
+    "mtime": 1796443395.9512186,
+    "ast_hash": "dfc4ebc05dd3ebbb42779be34fab70e6",
     "semantic_hash": ""
   },
   "src/spark/core/debate/__init__.py": {
@@ -2315,8 +2315,8 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796434081.7507417,
-    "ast_hash": "3d9e3339b4e01ab765991f1f1db1dd01",
+    "mtime": 1796443457.470437,
+    "ast_hash": "6e59f842179ba73a6c84b952e4742b77",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": "4de009412d83575c16d793c2c8b20b19"
   },
   "src/spark/_version.txt": {
-    "mtime": 1796434081.750578,
-    "ast_hash": "e517c544f92b2c0413cacec232855076",
+    "mtime": 1796443457.4702733,
+    "ast_hash": "c5b68627834f3ec3a57d438279634462",
     "semantic_hash": ""
   },
   "src/spark/resources/skills/skill-creator/SKILL.md": {
@@ -3352,8 +3352,8 @@
     "semantic_hash": ""
   },
   "tests/test_navigation.py": {
-    "mtime": 1796191701.5683143,
-    "ast_hash": "315c5b56aa71fd78e9713abb1bc867bd",
+    "mtime": 1796443428.7555633,
+    "ast_hash": "8c8312fd4f05cd94e759f04eca045994",
     "semantic_hash": ""
   },
   "tests/test_scheduler_mcp_oauth.py": {
@@ -3372,8 +3372,8 @@
     "semantic_hash": ""
   },
   "src/spark/web/templates/_brand.html": {
-    "mtime": 1796191701.555314,
-    "ast_hash": "6786a15c79d411250f5f3f1e68141a9f",
+    "mtime": 1796443428.7555633,
+    "ast_hash": "90a8e93b2e6ffb9e8c15fa54ff5fc985",
     "semantic_hash": ""
   },
   "src/spark/web/templates/_page.html": {
@@ -3389,11 +3389,6 @@
   "src/spark/web/templates/admin_layout.html": {
     "mtime": 1796191701.556314,
     "ast_hash": "2823d85fbec40ddf6567fd1bf09ee75d",
-    "semantic_hash": ""
-  },
-  "src/spark/web/static/img/cognisn-appicon-180.png": {
-    "mtime": 1796191701.5346167,
-    "ast_hash": "34cb9836931459fa69ed88e74b06109c",
     "semantic_hash": ""
   },
   "src/spark/web/static/img/cognisn-logo-dark-text-192.png": {
@@ -3414,11 +3409,6 @@
   "src/spark/web/static/img/cognisn-logo-light-text-96.png": {
     "mtime": 1796191701.534915,
     "ast_hash": "9459e1f1bd35f98b6f436361004ebc22",
-    "semantic_hash": ""
-  },
-  "src/spark/web/static/img/cognisn-mark-64.png": {
-    "mtime": 1796191701.534915,
-    "ast_hash": "80daaa003a94e360d9b1932df10e5041",
     "semantic_hash": ""
   },
   "src/spark/web/static/img/cognisn-mark.svg": {
@@ -3627,8 +3617,8 @@
     "semantic_hash": ""
   },
   "tests/test_sign_in_standard.py": {
-    "mtime": 1796191701.5703144,
-    "ast_hash": "ba34f94dcec82dfead1404c48c27daae",
+    "mtime": 1796443428.7555633,
+    "ast_hash": "4cf21c981548378a591cd04e8a1abd69",
     "semantic_hash": ""
   },
   "tests/webauthn_helpers.py": {
@@ -4971,13 +4961,13 @@
     "semantic_hash": ""
   },
   "tests/test_prompt_caching.py": {
-    "mtime": 1796191701.5693142,
-    "ast_hash": "37c4e44a6c02567e6fb51aca2d5c00f7",
+    "mtime": 1796443395.9512186,
+    "ast_hash": "b99bc9b8c34ff9aee4228bb9ab2a8721",
     "semantic_hash": ""
   },
   "tests/test_prompt_caching_turns.py": {
-    "mtime": 1796191701.5693142,
-    "ast_hash": "08f963ebd99ab0301810c607289172a8",
+    "mtime": 1796443395.9521713,
+    "ast_hash": "78535ebae4fe29bc634399dc530c3665",
     "semantic_hash": ""
   },
   "tests/test_table_buttons_turn.py": {
@@ -5983,6 +5973,26 @@
   "tests/test_chart_layouts_web.py": {
     "mtime": 1796434074.5279496,
     "ast_hash": "d2c0cc8d520236b41c86b96728b7196b",
+    "semantic_hash": ""
+  },
+  "tests/test_turn_context_placement.py": {
+    "mtime": 1796443395.9523036,
+    "ast_hash": "3085733bc4ee2f0da913ba2000f22e38",
+    "semantic_hash": ""
+  },
+  "src/spark/web/static/img/spark-appicon-180.png": {
+    "mtime": 1796443428.7555633,
+    "ast_hash": "3e1a37f11b027281ddf0370c5ff35cc9",
+    "semantic_hash": ""
+  },
+  "src/spark/web/static/img/spark-favicon-64.png": {
+    "mtime": 1796443428.7555633,
+    "ast_hash": "0f1d004245f655ab63580a0eaeda7a60",
+    "semantic_hash": ""
+  },
+  "src/spark/web/static/img/spark-favicon.svg": {
+    "mtime": 1796443428.7555633,
+    "ast_hash": "072fd094b9e3201a688149eb07604083",
     "semantic_hash": ""
   }
 }
