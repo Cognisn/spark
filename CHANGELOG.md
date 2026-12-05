@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0rc136] - 2026-12-05
+
 ### Added
 
 - **Network chart layouts are kept per user (CL1 to CL3).** A new `chart_layouts` table (revision `chart_layouts`, after `canned_prompts`) keeps each user's lock and node positions for a network chart (a `create_chart` graph, drawn with the force layout), normalised so the card and the preview pane draw the same arrangement. `GET`, `PUT` and `DELETE /charts/api/<file id>/layout` read, save and reset the caller's own layout; a chart's view carries it. Every member of a shared conversation keeps their own; a chart the caller may not read answers 404. Saves are checked (at most one position per node of the chart, coordinates from 0 to 1, a 64 KB body) and not audited.
