@@ -105,23 +105,51 @@ def _system(request: ModelRequest) -> tuple[Any, ...]:
     return request.system
 
 
+def _is_context(block: Any) -> bool:
+    return str(getattr(block, "text", "")).startswith(f"<{TURN_CONTEXT_TAG}")
+
+
+def _where(request: ModelRequest) -> tuple[int, int] | None:
+    """(message, block) of the request's turn context, None when it has none."""
+    found = [
+        (i, j)
+        for i, m in enumerate(request.messages)
+        for j, b in enumerate(m.content)
+        if _is_context(b)
+    ]
+    assert len(found) <= 1
+    return found[0] if found else None
+
+
 def _context(request: ModelRequest) -> str:
-    """The turn context the request ends with ("" when none)."""
-    last = request.messages[-1].content[-1]
-    text = getattr(last, "text", "")
-    return text if text.startswith(f"<{TURN_CONTEXT_TAG}") else ""
+    """The request's turn context ("" when none)."""
+    where = _where(request)
+    if where is None:
+        return ""
+    return str(getattr(request.messages[where[0]].content[where[1]], "text"))
 
 
 def _history(request: ModelRequest) -> list[tuple[str, tuple[Any, ...]]]:
     """The request's history without cache breakpoints or the turn context."""
     out = []
-    for i, message in enumerate(request.messages):
-        content = tuple(b for b in message.content if not isinstance(b, CacheBreakpoint))
-        if i == len(request.messages) - 1 and _context(request):
-            content = content[:-1]
+    for message in request.messages:
+        content = tuple(
+            b for b in message.content if not isinstance(b, CacheBreakpoint) and not _is_context(b)
+        )
         if content:
             out.append((message.role, content))
     return out
+
+
+def _opening(request: ModelRequest) -> int:
+    """The index of the message that carries the turn context: the turn's opening."""
+    where = _where(request)
+    assert where is not None
+    return where[0]
+
+
+def _marked(message: Any) -> list[int]:
+    return [j for j, b in enumerate(message.content) if isinstance(b, CacheBreakpoint)]
 
 
 @pytest.fixture()
@@ -156,23 +184,66 @@ class TestStablePrefix:
             sent = _history(before)
             assert _history(after)[: len(sent)] == sent
 
-    def test_history_point_precedes_the_turn_context(self, investigation: Recorder) -> None:
-        for request in investigation.requests:
-            last = request.messages[-1].content
-            assert isinstance(last[-2], CacheBreakpoint)
-            assert _context(request)
-            points = sum(
-                isinstance(b, CacheBreakpoint) for m in request.messages for b in m.content
-            )
-            assert points == (1 if len(request.messages) == 1 else 2)
+    def test_the_context_is_on_the_opening_message(self, investigation: Recorder) -> None:
+        """Every call of a turn carries the context on the person's question, after it,
+        and never on a tool-results message."""
+        questions = ("Who registered example.org?", "And example.net?")
+        for n, request in enumerate(investigation.requests):
+            opening = request.messages[_opening(request)]
+            assert opening.role == "user"
+            assert getattr(opening.content[0], "text", None) == questions[n // (CALLS_PER_TURN + 1)]
+            assert _is_context(opening.content[-1])
+            for message in request.messages:
+                if message is not opening:
+                    assert not any(
+                        TURN_CONTEXT_TAG in str(getattr(b, "text", "")) for b in message.content
+                    )
 
-    def test_each_call_marks_where_the_one_before_ended(self, investigation: Recorder) -> None:
-        """The second point sits exactly where the previous call's history point was, so
-        the previous call's cache entry is read without relying on provider lookback."""
-        requests = investigation.requests
-        for before, after in zip(requests, requests[1:]):
-            ended = len(_history(before))
-            assert isinstance(after.messages[ended - 1].content[-1], CacheBreakpoint)
+    def test_points_per_call(self, investigation: Recorder) -> None:
+        """Two history points on every call but the conversation's first, placed by the
+        call's position in its turn."""
+        for n, request in enumerate(investigation.requests):
+            step = n % (CALLS_PER_TURN + 1)
+            opening = _opening(request)
+            marked = {i: _marked(m) for i, m in enumerate(request.messages) if _marked(m)}
+            question = request.messages[opening]
+            last = len(request.messages) - 1
+            if step == 0:
+                # Before the context on the question; at the end of the previous question.
+                assert opening == last
+                assert marked[opening] == [len(question.content) - 2]
+                if n:
+                    previous = _opening(investigation.requests[n - 1])
+                    assert marked == {
+                        previous: [len(request.messages[previous].content) - 1],
+                        opening: [len(question.content) - 2],
+                    }
+                else:
+                    assert list(marked) == [opening]
+            elif step == 1:
+                # Before the context, the first call's entry; and the end of the history.
+                assert marked == {
+                    opening: [len(question.content) - 2],
+                    last: [len(request.messages[last].content) - 1],
+                }
+            else:
+                # Where the call before ended, and the end of the history.
+                assert marked == {
+                    last - 2: [len(request.messages[last - 2].content) - 1],
+                    last: [len(request.messages[last].content) - 1],
+                }
+
+    def test_each_call_marks_a_prefix_an_earlier_call_wrote(self, investigation: Recorder) -> None:
+        """Every call but the first reads an entry without relying on provider lookback:
+        within a turn the one before's, and a turn's first call the previous turn's
+        entry ending at that turn's question."""
+        costs = simulate(investigation.requests, lookback=0)
+        assert all(c.read > 0 for c in costs[1:])
+        first_of_second = costs[CALLS_PER_TURN + 1]
+        # It reads exactly the entry the first turn's first call wrote, which ends at the
+        # first turn's question (tools, system and history before it).
+        assert first_of_second.read == costs[0].written
+        assert costs[0].written > costs[0].uncached
 
 
 class TestTurnContextContent:
