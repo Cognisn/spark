@@ -28,7 +28,11 @@ from tests.test_preview_frontend import CDN_HOSTS
 WEB = Path(__file__).resolve().parents[1] / "src" / "spark" / "web"
 JS = WEB / "static" / "js"
 TEMPLATES = WEB / "templates"
-CHART_FILES = [JS / "charts.js", JS / "diagrams.js", WEB / "static" / "css" / "charts.css"]
+CHART_FILES = [
+    JS / "charts.js",
+    JS / "diagrams.js",
+    WEB / "static" / "css" / "charts.css",
+]
 
 NODE = shutil.which("node")
 needs_node = pytest.mark.skipif(NODE is None, reason="Node is not installed")
@@ -89,7 +93,10 @@ def test_file_names_come_from_the_title(node: dict[str, Any]) -> None:
 
 @needs_node
 def test_the_chart_api_urls(node: dict[str, Any]) -> None:
-    assert node["view"] == ["/charts/api/7?theme=dark", "/charts/api/7?theme=light&export=1"]
+    assert node["view"] == [
+        "/charts/api/7?theme=dark",
+        "/charts/api/7?theme=light&export=1",
+    ]
     assert node["data"] == "/charts/api/7/data.csv"
 
 
@@ -104,7 +111,9 @@ def test_the_toolbar_actions(node: dict[str, Any]) -> None:
 
 
 @needs_node
-def test_saved_images_are_on_white_unless_matching_the_dark_theme(node: dict[str, Any]) -> None:
+def test_saved_images_are_on_white_unless_matching_the_dark_theme(
+    node: dict[str, Any],
+) -> None:
     assert node["exportTheme"] == ["light", "dark", "light", "light"]
     assert node["sizes"][0] == 320 and node["sizes"][1] >= 2
 
@@ -165,9 +174,31 @@ class TestNoCdn:
 class TestDrawnFromTheApi:
     def test_charts_js_draws_only_the_apis_payload(self) -> None:
         text = (JS / "charts.js").read_text(encoding="utf-8")
-        assert re.findall(r"setOption\(([^,)]+)", text) == ["payload.option", "payload.option"]
-        # It reads only the chart API; the one other request is the draw report it posts.
-        assert re.findall(r"fetch\((\w+)", text) == ["viewUrl", "report"]
+        drawn = [" ".join(found.split()) for found in re.findall(r"setOption\(([^,)]+)", text)]
+        # The API's option, or (a network chart's layout) a copy of it with node positions,
+        # or the view's zoom and centre that hold the nodes still.
+        assert drawn == [
+            "payload.option",
+            "payload.option",
+            "{ series: baseOption.series.map((s",
+            "state.locked ? lockedOption(baseOption",
+            "lockedOption(baseOption",
+            "forceOption(baseOption",
+        ]
+        # ... and the base option a network chart is arranged from is always the API's.
+        arranged = [
+            " ".join(a.split()).split(",")[1] for a in re.findall(r"arrange\(([^)]*)", text)
+        ]
+        assert arranged == [" payload.option", " baseOption", " payload.option"]
+        # It reads only the chart API; the other requests are the draw report it posts and
+        # the user's network chart layout (saved and reset).
+        assert re.findall(r"fetch\((\w+)", text) == [
+            "viewUrl",
+            "report",
+            "layoutUrl",
+            "layoutUrl",
+        ]
+        assert "return `/charts/api/${encodeURIComponent(fileId)}/layout`;" in text
         assert (
             "report.url" in text
             and "source" not in text.split("function reportDrawn")[1].split("}")[0]
@@ -177,6 +208,7 @@ class TestDrawnFromTheApi:
     def test_the_frame_draws_only_the_payload(self) -> None:
         text = (JS / "preview_frame.js").read_text(encoding="utf-8")
         assert "chart.setOption(payload.option)" in text
+        assert "window.SparkCharts.attachFrame(chart, payload, post)" in text
         assert "SparkDiagrams.render(holder, payload.source, doc.theme)" in text
         assert "fetch(" not in text
 

@@ -12,7 +12,8 @@
  *   image     an <img> from a blob: URL (SVG too: an image never runs its scripts)
  *   markdown  marked, then DOMPurify
  *   text      text and code with line numbers
- *   chart     ECharts, from the option SPARK built (the pane sends the chart API's JSON)
+ *   chart     ECharts, from the option SPARK built (the pane sends the chart API's JSON);
+ *             a network chart follows the pane's Lock nodes and Reset layout (charts.js)
  *   diagram   Mermaid at the strict level with HTML labels off (diagrams.js)
  *   other     name, type and size: the pane offers Download
  *
@@ -282,10 +283,19 @@
         holder.setAttribute('aria-label', 'Chart: ' + (payload.title || doc.name || ''));
         root.appendChild(holder);
         const chart = window.echarts.init(holder, null, { renderer: 'canvas' });
-        chart.setOption(payload.option);
+        // A network chart is drawn from the user's saved layout, and follows the pane's
+        // Lock nodes and Reset layout (charts.js; the page saves, the frame never fetches).
+        const arrangeable = !!(window.SparkCharts && window.SparkCharts.isArrangeable(payload));
+        if (arrangeable) window.SparkCharts.attachFrame(chart, payload, post);
+        else chart.setOption(payload.option);
         window.addEventListener('resize', () => chart.resize());
         if (payload.caption) root.appendChild(element('p', 'preview-chart-caption', payload.caption));
-        return { type: payload.type, series: (payload.option.series || []).length };
+        return {
+            type: payload.type,
+            series: (payload.option.series || []).length,
+            arrangeable,
+            locked: arrangeable && !!(payload.layout && payload.layout.locked),
+        };
     }
 
     // A diagram: Mermaid at the strict level, HTML labels off (diagrams.js has the settings).

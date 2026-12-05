@@ -14,6 +14,8 @@ No options, and no axis titles.
 
 Use at most 200 nodes and 1,000 links. Labels show on hover above 40 nodes.
 
+The user can lock a network's nodes so they stop moving, drag nodes into place and reset the arrangement; SPARK keeps each user's arrangement of the chart. Never try to set node positions in the definition, and do not draw the chart again just to tidy it: point the user to Lock nodes instead.
+
 ## Examples
 
 ### A network with groups
