@@ -1,6 +1,7 @@
 {#- Cognisn brand assets (supplied artwork in /static/img, never redrawn).
 
-    favicon_links(): the favicon and app icon links for a page's <head>.
+    favicon_links(): the favicon and app icon links for a page's <head>: SPARK's bolt,
+    not the Cognisn logo (the Cognisn mark stays the still spinner under reduced motion).
     mark(size, extra_class): SPARK's bolt alone (spark-bolt.svg), decorative.
     endorsement(): "A product of" with the Cognisn logo and the copyright line,
     shown under the card on every page before sign-in (CS1, CS7).
@@ -9,9 +10,9 @@
     so a screen reader announces "Cognisn" once.
 -#}
 {% macro favicon_links() -%}
-    <link rel="icon" href="/static/img/cognisn-mark.svg" type="image/svg+xml">
-    <link rel="icon" href="/static/img/cognisn-mark-64.png" type="image/png" sizes="64x64">
-    <link rel="apple-touch-icon" href="/static/img/cognisn-appicon-180.png">
+    <link rel="icon" href="/static/img/spark-favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/static/img/spark-favicon-64.png" type="image/png" sizes="64x64">
+    <link rel="apple-touch-icon" href="/static/img/spark-appicon-180.png">
 {%- endmacro %}
 
 {% macro logo(height=28, extra_class="") -%}
