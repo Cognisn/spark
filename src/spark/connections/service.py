@@ -323,54 +323,104 @@ def _blocks(content: Any, role: str, names: _Names) -> list[Any]:
 
 def to_messages(messages: Sequence[Mapping[str, Any]], names: _Names) -> tuple[Message, ...]:
     """SPARK's messages as conduit's. Empty messages are left out."""
+    return _converted(messages, names)[0]
+
+
+def _converted(
+    messages: Sequence[Mapping[str, Any]], names: _Names, keep: int | None = None
+) -> tuple[tuple[Message, ...], dict[int, int]]:
+    """SPARK's messages as conduit's, and where each one sent went (SPARK's index to
+    conduit's). Empty messages are left out, except ``keep``, a user message that is
+    sent even when empty (the turn's opening message, which the turn context joins)."""
     converted: list[Message] = []
-    for message in messages:
+    where: dict[int, int] = {}
+    for index, message in enumerate(messages):
         role = message.get("role")
         if role not in ("user", "assistant"):
             continue
         blocks = _blocks(message.get("content"), str(role), names)
-        if blocks:
+        if blocks or (index == keep and role == "user"):
+            where[index] = len(converted)
             converted.append(Message(role=role, content=tuple(blocks)))
-    return tuple(converted)
+    return tuple(converted), where
 
 
 def _with_history_point(
-    messages: tuple[Message, ...], *, cache: bool, turn_context: str | None
+    messages: tuple[Message, ...],
+    *,
+    cache: bool,
+    turn_context: str | None,
+    opening: int | None = None,
+    previous: int | None = None,
 ) -> tuple[Message, ...]:
     """``messages`` with cache breakpoints in the history (when ``cache``) and the turn's
-    own context after them, as the last text of the last user message.
+    own context on the message that opened the turn.
 
-    One breakpoint ends the history: the next call of the tool loop, and the next turn,
-    send it again unchanged and read it from the cache. When the history ends with an
-    assistant message and the user's reply to it (a tool call and its results, or an
-    answer and the next question), a second breakpoint ends the history as the call
-    before this one sent it, so this call reads that call's entry even where the
-    provider does not look back from the last breakpoint. With the tools and system
-    breakpoints that makes four at most, the limit of Bedrock and Anthropic.
+    ``opening`` is the position of the user message that opened this turn (the person's
+    own words) and ``previous`` that of the one that opened the turn before, when the
+    caller knows them. Every call of a turn's tool loop sends the same context, as the
+    last text of the opening message after its own content: never on a tool-results
+    message (also a user message), which a model then reads as an empty message from
+    the user. It is added only to the request, never to the caller's messages.
 
-    The turn context (date and time, retrieved context) changes from turn to turn and so
-    stays after the breakpoints, outside the cached prefix. It is added only to the
-    request, never to the caller's messages. Without ``cache`` no breakpoint is placed;
-    the context still comes last.
+    With the tools and system breakpoints, at most two in the history make four, the
+    limit of Bedrock and Anthropic. Each marks a prefix an earlier call wrote, or one a
+    later call sends again unchanged, so no call relies on the provider looking back
+    from a breakpoint:
+
+    * the turn's first call (the opening message is the last): one point on the opening
+      message before its context, the history as the next turn sends it again; and one
+      at the end of the previous turn's opening message, which that turn's first call
+      wrote in the same way, so the history before it is read. The context follows,
+      outside any cached prefix.
+    * the second call: one point on the opening message before its context, reading the
+      first call's entry; and one at the end of the history, which takes in the context.
+    * every later call: one at the end of the history as the call before sent it (the
+      context in it, unchanged), and one at the end of the history.
+
+    The price: the previous turn's opening message no longer carries its context, so a
+    turn's first call reads the history only up to that message and writes the rest
+    (the previous turn's tool calls and answer) again; and the context is written, not
+    read, on the second call.
+
+    Without ``opening`` (callers with no turn context: sub-agents, compaction, actions)
+    one point ends the history and, when the history ends with an assistant message and
+    the user's reply to it, a second ends it as the call before sent it. Without
+    ``cache`` no breakpoint is placed.
     """
-    if not messages:
-        return messages
-    if cache and len(messages) >= 3 and [m.role for m in messages[-2:]] == ["assistant", "user"]:
-        before = messages[-3]
-        messages = (
-            *messages[:-3],
-            Message(role=before.role, content=(*before.content, CacheBreakpoint())),
-            *messages[-2:],
+    if opening is None:
+        if turn_context:
+            raise ValueError("a turn context needs the position of the turn's opening message")
+        if not messages or not cache:
+            return messages
+        points = {len(messages) - 1}
+        if len(messages) >= 3 and [m.role for m in messages[-2:]] == ["assistant", "user"]:
+            points.add(len(messages) - 3)
+        return tuple(
+            Message(role=m.role, content=(*m.content, CacheBreakpoint())) if i in points else m
+            for i, m in enumerate(messages)
         )
-    tail: tuple[Any, ...] = (CacheBreakpoint(),) if cache else ()
-    context: tuple[Any, ...] = (TextBlock(text=turn_context),) if turn_context else ()
-    last = messages[-1]
-    if last.role == "user":
-        return (*messages[:-1], Message(role="user", content=(*last.content, *tail, *context)))
-    ended = (*messages[:-1], Message(role=last.role, content=(*last.content, *tail)))
-    if context:
-        return (*ended, Message(role="user", content=context))
-    return ended
+    if not 0 <= opening < len(messages) or messages[opening].role != "user":
+        raise ValueError("the turn's opening message must be a user message in the history")
+    last = len(messages) - 1
+    content = [list(m.content) for m in messages]
+    context: list[Any] = [TextBlock(text=turn_context)] if turn_context else []
+    before_context = False
+    if cache:
+        if opening == last:
+            before_context = True
+            if previous is not None and 0 <= previous < opening:
+                content[previous].append(CacheBreakpoint())
+        else:
+            if last - opening >= 2:
+                # Where the call before ended: on the second call the opening message,
+                # before its context (added below), as the first call marked it.
+                content[last - 2].append(CacheBreakpoint())
+            content[last].append(CacheBreakpoint())
+    if before_context and content[opening]:
+        content[opening].append(CacheBreakpoint())
+    content[opening] += context
+    return tuple(Message(role=m.role, content=tuple(c)) for m, c in zip(messages, content))
 
 
 def to_tools(tools: Sequence[Mapping[str, Any]] | None, names: _Names) -> tuple[ToolSpec, ...]:
@@ -511,6 +561,8 @@ class ConnectionService:
         correlation: str | None,
         entry: ModelEntry,
         turn_context: str | None = None,
+        turn_opening: int | None = None,
+        previous_opening: int | None = None,
     ) -> ModelRequest:
         limit = entry.output_limit or max_tokens
         system_blocks: tuple[TextBlock | CacheBreakpoint, ...] = ()
@@ -519,11 +571,16 @@ class ConnectionService:
             if prompt_caching:
                 system_blocks += (CacheBreakpoint(),)
         specs = to_tools(tools, names)
+        converted, where = _converted(messages, names, keep=turn_opening)
         return ModelRequest(
             model=self._ref.model_id,
             system=system_blocks,
             messages=_with_history_point(
-                to_messages(messages, names), cache=prompt_caching, turn_context=turn_context
+                converted,
+                cache=prompt_caching,
+                turn_context=turn_context,
+                opening=where.get(turn_opening) if turn_opening is not None else None,
+                previous=where.get(previous_opening) if previous_opening is not None else None,
             ),
             tools=specs,
             cache_tools=bool(prompt_caching and specs),
@@ -553,10 +610,13 @@ class ConnectionService:
         reasoning passed to ``reasoning_callback`` counts as output.
 
         With ``prompt_caching`` the request caches the tools, the system prompt and the
-        history (breakpoints as :func:`_with_history_point` places them). ``turn_context``, when given, is this turn's
-        own context (date and time, retrieved context): it follows the history's
-        breakpoint as the last text of the last user message, so it is never part of the
-        cached prefix, and it is never added to ``messages``.
+        history (breakpoints as :func:`_with_history_point` places them).
+        ``turn_context``, when given, is this turn's own context (date and time, retrieved
+        context), and ``turn_opening`` the index in ``messages`` of the user message that
+        opened the turn: the context is the last text of that message on every call of
+        the turn, never of a tool-results message, and it is never added to
+        ``messages``. ``previous_opening``, when known, is the index of the message that
+        opened the turn before, where the first call of a turn reads the cache.
 
         ``reasoning_callback(text)``, when given, is called with each reasoning block's
         readable text as conduit reports it, before the answer that follows it streams.
@@ -592,6 +652,8 @@ class ConnectionService:
                 correlation=correlation,
                 entry=entry,
                 turn_context=kwargs.get("turn_context"),
+                turn_opening=kwargs.get("turn_opening"),
+                previous_opening=kwargs.get("previous_opening"),
             )
             attempt = 0
             while True:

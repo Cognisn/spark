@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The turn context stays on the message that opened the turn (TC1).** During a tool loop the `<spark-turn-context>` block was added to the last user message of each call, which after the first call is the stored tool results; the model read a message holding only tool results and a block that is "not the user's message" as an empty message and asked again, sometimes calling a tool on every attempt. The block is now the last text of the user message that opened the turn (the person's words, or a button reply) on every call of the turn, never of a tool-results message, and is still never stored. The prompt's turn-context instructions say where it appears. Prompt caching keeps four cache points at most: a turn's first call marks its question before the context and the previous turn's question, its second call that question again and the end of the history, and later calls where the call before ended and the end, so every call reads an entry without provider lookback; the next turn writes the previous turn's tool calls and answer again. A conversation's history limit no longer cuts into the current turn.
+
 ## [0.3.0rc136] - 2026-12-05
 
 ### Added

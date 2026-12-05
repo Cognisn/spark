@@ -172,49 +172,172 @@ class TestProviderMappings:
 
 
 class TestTurnContext:
-    """The turn's own context (date and time, retrieved context) follows the history point."""
+    """The turn's own context joins the user message that opened the turn, on every call
+    of its tool loop, never a tool-results message; the history's points are placed
+    around it (``_with_history_point``)."""
 
     CONTEXT = "<turn context for this call>"
+    QUESTION = HISTORY[0]["content"]
+    LATER = [
+        {
+            "role": "assistant",
+            "content": [{"type": "tool_use", "id": "t2", "name": "search_corpus", "input": {}}],
+        },
+        {
+            "role": "user",
+            "content": [{"type": "tool_result", "tool_use_id": "t2", "content": "Another."}],
+        },
+    ]
 
-    def test_follows_the_history_point(self, sent: Any) -> None:
-        request = sent(system="Be brief.", prompt_caching=True, turn_context=self.CONTEXT)
-        last = request.messages[-1]
-        assert last.role == "user"
-        assert isinstance(last.content[-2], CacheBreakpoint)
-        assert last.content[-1] == TextBlock(text=self.CONTEXT)
-        assert len(request.messages) == len(HISTORY)
+    def _first(self, sent: Any, **kwargs: Any) -> ModelRequest:
+        request: ModelRequest = sent(
+            HISTORY[:1], turn_context=self.CONTEXT, turn_opening=0, **kwargs
+        )
+        return request
 
-    def test_without_caching_it_still_comes_last(self, sent: Any) -> None:
-        request = sent(system="Be brief.", prompt_caching=False, turn_context=self.CONTEXT)
-        assert request.messages[-1].content[-1] == TextBlock(text=self.CONTEXT)
+    def test_first_call_point_precedes_the_context(self, sent: Any) -> None:
+        request = self._first(sent, system="Be brief.", prompt_caching=True)
+        assert request.messages[0].content == (
+            TextBlock(text=self.QUESTION),
+            CacheBreakpoint(),
+            TextBlock(text=self.CONTEXT),
+        )
+        assert _breaks(request) == [0]
+
+    def test_first_call_reads_from_the_previous_opening(self, sent: Any) -> None:
+        history = [
+            {"role": "user", "content": "An earlier question."},
+            {"role": "assistant", "content": "An earlier answer."},
+            {"role": "user", "content": self.QUESTION},
+        ]
+        request = sent(
+            history,
+            prompt_caching=True,
+            turn_context=self.CONTEXT,
+            turn_opening=2,
+            previous_opening=0,
+        )
+        assert request.messages[0].content == (
+            TextBlock(text="An earlier question."),
+            CacheBreakpoint(),
+        )
+        assert request.messages[1].content == (TextBlock(text="An earlier answer."),)
+        assert request.messages[2].content == (
+            TextBlock(text=self.QUESTION),
+            CacheBreakpoint(),
+            TextBlock(text=self.CONTEXT),
+        )
+
+    def test_second_call_keeps_it_on_the_opening_message(self, sent: Any) -> None:
+        request = sent(
+            prompt_caching=True, turn_context=self.CONTEXT, turn_opening=0, previous_opening=None
+        )
+        assert request.messages[0].content == (
+            TextBlock(text=self.QUESTION),
+            CacheBreakpoint(),
+            TextBlock(text=self.CONTEXT),
+        )
+        results = request.messages[-1]
+        assert results.role == "user"
+        assert isinstance(results.content[-1], CacheBreakpoint)
+        assert not any(isinstance(b, TextBlock) for b in results.content)
+        assert _breaks(request) == [0, 2]
+
+    def test_later_calls_mark_where_the_call_before_ended(self, sent: Any) -> None:
+        request = sent(
+            [*HISTORY, *self.LATER],
+            prompt_caching=True,
+            turn_context=self.CONTEXT,
+            turn_opening=0,
+            previous_opening=None,
+        )
+        assert request.messages[0].content == (
+            TextBlock(text=self.QUESTION),
+            TextBlock(text=self.CONTEXT),
+        )
+        assert _breaks(request) == [2, 4]
+        for i in (2, 4):
+            assert isinstance(request.messages[i].content[-1], CacheBreakpoint)
+
+    def test_a_previous_opening_is_marked_only_on_the_first_call(self, sent: Any) -> None:
+        history = [
+            {"role": "user", "content": "An earlier question."},
+            {"role": "assistant", "content": "An earlier answer."},
+            *HISTORY,
+        ]
+        request = sent(
+            history,
+            prompt_caching=True,
+            turn_context=self.CONTEXT,
+            turn_opening=2,
+            previous_opening=0,
+        )
+        assert _breaks(request) == [2, 4]
+
+    def test_without_caching_it_is_on_the_opening_message(self, sent: Any) -> None:
+        request = sent(prompt_caching=False, turn_context=self.CONTEXT, turn_opening=0)
+        assert request.messages[0].content == (
+            TextBlock(text=self.QUESTION),
+            TextBlock(text=self.CONTEXT),
+        )
         assert _breaks(request) == []
+        assert request.messages[-1].content[-1] != TextBlock(text=self.CONTEXT)
 
-    def test_the_cached_prefix_leaves_it_out(self, sent: Any) -> None:
-        params = bedrock_params(
-            sent(system="Be brief.", tools=TOOLS, prompt_caching=True, turn_context=self.CONTEXT)
-        )
-        content = params["messages"][-1]["content"]
-        assert content[-2:] == [{"cachePoint": {"type": "default"}}, {"text": self.CONTEXT}]
-        anthropic = build_params(
-            sent(system="Be brief.", tools=TOOLS, prompt_caching=True, turn_context=self.CONTEXT),
-            structured_output=False,
-        )
-        last = anthropic["messages"][-1]["content"]
-        assert "cache_control" in last[-2] and "cache_control" not in last[-1]
+    def test_bedrock_and_anthropic_cache_the_question_not_the_context(self, sent: Any) -> None:
+        request = self._first(sent, system="Be brief.", tools=TOOLS, prompt_caching=True)
+        params = bedrock_params(request)
+        assert params["messages"][0]["content"] == [
+            {"text": self.QUESTION},
+            {"cachePoint": {"type": "default"}},
+            {"text": self.CONTEXT},
+        ]
+        anthropic = build_params(request, structured_output=False)
+        first = anthropic["messages"][0]["content"]
+        assert "cache_control" in first[0] and "cache_control" not in first[1]
 
-    def test_after_an_assistant_message_it_is_a_user_message(self, sent: Any) -> None:
-        history = [*HISTORY, {"role": "assistant", "content": "Partial answer."}]
-        request = sent(history, prompt_caching=True, turn_context=self.CONTEXT)
-        assert request.messages[-1].role == "user"
-        assert request.messages[-1].content == (TextBlock(text=self.CONTEXT),)
-        assert isinstance(request.messages[-2].content[-1], CacheBreakpoint)
-        assert _breaks(request) == [len(HISTORY)]
+    @pytest.mark.parametrize("model", ["anthropic.claude-sonnet-4-6", "amazon.nova-pro-v1:0"])
+    @pytest.mark.parametrize("calls", [0, 1, 2])
+    def test_never_more_than_four(self, sent: Any, model: str, calls: int) -> None:
+        history = [
+            {"role": "user", "content": "An earlier question."},
+            {"role": "assistant", "content": "An earlier answer."},
+            *HISTORY[:1],
+            *[*HISTORY[1:], *self.LATER][: 2 * calls],
+        ]
+        request = sent(
+            history,
+            system="Be brief.",
+            tools=TOOLS,
+            prompt_caching=True,
+            turn_context=self.CONTEXT,
+            turn_opening=2,
+            previous_opening=0,
+        )
+        assert len(_breaks(request)) == 2
+        assert cache_points(bedrock_params(request, model)) <= 4
+
+    def test_an_empty_opening_message_still_carries_it(self, sent: Any) -> None:
+        request = sent(
+            [{"role": "user", "content": ""}],
+            prompt_caching=True,
+            turn_context=self.CONTEXT,
+            turn_opening=0,
+        )
+        assert len(request.messages) == 1
+        assert request.messages[0].role == "user"
+        assert request.messages[0].content == (TextBlock(text=self.CONTEXT),)
+
+    def test_a_context_needs_its_opening_message(self, sent: Any) -> None:
+        with pytest.raises(ValueError):
+            sent(prompt_caching=True, turn_context=self.CONTEXT)
+        with pytest.raises(ValueError):
+            sent(prompt_caching=True, turn_context=self.CONTEXT, turn_opening=1)
 
     def test_empty_context_adds_nothing(self, sent: Any) -> None:
-        request = sent(system="Be brief.", prompt_caching=True, turn_context="")
-        assert isinstance(request.messages[-1].content[-1], CacheBreakpoint)
+        request = sent(HISTORY[:1], prompt_caching=True, turn_context="", turn_opening=0)
+        assert request.messages[0].content == (TextBlock(text=self.QUESTION), CacheBreakpoint())
 
     def test_the_history_dicts_are_not_changed(self, sent: Any) -> None:
         history = [dict(m) for m in HISTORY]
-        sent(history, prompt_caching=True, turn_context=self.CONTEXT)
+        sent(history, prompt_caching=True, turn_context=self.CONTEXT, turn_opening=0)
         assert history == HISTORY
