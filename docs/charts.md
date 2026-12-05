@@ -66,6 +66,17 @@ A chart or diagram appears in the message at a fixed height, with its title and 
 
 Saved images carry the title (and the caption) above the chart, and files are named from the title. Every toolbar button can be reached with the keyboard; the arrow keys move along the toolbar.
 
+## Arranging a network chart
+
+A network chart arranges itself: its nodes push apart and settle, and they move again when you drag one. Its toolbar, in the message and in the preview pane, has two more buttons:
+
+- **Lock nodes**: the nodes stop moving and stay exactly where they are. Drag a node to put it where you want it; it stays where you drop it. The button then reads **Unlock nodes**, which lets the nodes move again from where they are.
+- **Reset layout**: forgets your arrangement and draws the chart as it was made.
+
+SPARK keeps your arrangement of each network chart (whether it is locked, and where each node is) with your account, so it is there when you come back to the conversation, reload the page or open SPARK in another browser. The message and the preview pane show the same arrangement, scaled to fit. In a shared conversation each member keeps their own arrangement: moving the nodes never changes what anyone else sees. If a chart gains nodes it did not have when you arranged it, each new node is placed beside the nodes it links to (or around the edge when it links to none) and your other nodes stay where you put them. Saved images show the chart as you see it.
+
+The other chart types and diagrams arrange themselves and have no Lock nodes button.
+
 ## Names
 
 Every artefact SPARK makes has a title: charts, diagrams and the documents `create_word`, `create_excel`, `create_powerpoint` and `create_pdf` create. A document shown in the preview keeps the title it was shown with, and a file you attach keeps its file name. The title is plain text on one line.

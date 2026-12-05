@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Network chart layouts are kept per user (CL1 to CL3).** A new `chart_layouts` table (revision `chart_layouts`, after `canned_prompts`) keeps each user's lock and node positions for a network chart (a `create_chart` graph, drawn with the force layout), normalised so the card and the preview pane draw the same arrangement. `GET`, `PUT` and `DELETE /charts/api/<file id>/layout` read, save and reset the caller's own layout; a chart's view carries it. Every member of a shared conversation keeps their own; a chart the caller may not read answers 404. Saves are checked (at most one position per node of the chart, coordinates from 0 to 1, a 64 KB body) and not audited.
+- **Lock nodes and Reset layout on network charts (CL1 to CL3).** A network chart's toolbar, in the message and in the preview pane, has **Lock nodes** (then **Unlock nodes**) and **Reset layout**. Locked, the force simulation stops and every node stays at the pixel it was at; a dragged node stays where it is dropped. Unlocked, the force layout resumes from where the nodes are. The arrangement is saved a moment after a drop or a toggle, drawn again whenever the chart is drawn (after a reload, back in the conversation, in the pane), followed between the card and the pane, and used for saved images. A node the saved arrangement does not know is placed beside its known neighbours, or on a ring around the arrangement when it has none. Other chart types and diagrams have no toggle. The preview frame loads `charts.js` for this; it still makes no request. Documented in the charts guide and the charts skill's `graph` reference.
+
+### Fixed
+
+- A chart card taken off the page is no longer resized to nothing by its resize observer.
+
 ## [0.3.0rc135] - 2026-12-05
 
 ### Fixed

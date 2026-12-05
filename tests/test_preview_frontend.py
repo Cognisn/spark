@@ -138,6 +138,7 @@ class TestSandbox:
             '<script src="/static/vendor/dompurify/purify.min.js">',
             '<script src="/static/vendor/marked/marked.umd.js">',
             '<script src="/static/js/diagrams.js">',  # the one Mermaid configuration (PC20)
+            '<script src="/static/js/charts.js">',  # a network chart's layout (CL1 to CL3)
             '<script src="/static/js/preview_frame.js">',
         ]
         assert "style=" not in frame
