@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The favicon and app icon are SPARK's bolt, not the Cognisn mark (FV1).** The tab icon (`spark-favicon.svg`, the bolt's own geometry, and `spark-favicon-64.png`) and the apple-touch icon (`spark-appicon-180.png`, the bolt centred on SPARK's dark chrome colour, opaque) replace the Cognisn tile on every page. The Cognisn logo stays in the header, the sign-in pages and the loading page, and the Cognisn spinner is unchanged. The unused `cognisn-mark-64.png` and `cognisn-appicon-180.png` are removed.
+
 ## [0.3.0rc136] - 2026-12-05
 
 ### Added

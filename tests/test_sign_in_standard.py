@@ -369,10 +369,29 @@ class TestBolt:
         assert width == height  # a square slot, with the bolt centred in it
         assert y == min(py for _, py in points)
 
-    def test_the_tile_stays_the_favicon_and_app_icon(self) -> None:
+    def test_the_bolt_is_the_favicon_and_app_icon_on_every_page(self) -> None:
         brand = (TEMPLATES / "_brand.html").read_text(encoding="utf-8")
-        assert "/static/img/cognisn-mark.svg" in brand
-        assert "cognisn-appicon-180.png" in brand
+        macro = brand[brand.index("macro favicon_links") : brand.index("endmacro")]
+        assert "/static/img/spark-favicon.svg" in macro
+        assert "/static/img/spark-favicon-64.png" in macro
+        assert 'rel="apple-touch-icon" href="/static/img/spark-appicon-180.png"' in macro
+        assert "cognisn" not in macro
+        for name in ("base.html", "auth_layout.html", "loading.html"):
+            page = (TEMPLATES / name).read_text(encoding="utf-8")
+            assert "brand.favicon_links()" in page, name
+
+    def test_the_icons_are_the_bolt_at_the_sizes_named(self) -> None:
+        import struct
+
+        img = STATIC / "img"
+        favicon = (img / "spark-favicon.svg").read_text(encoding="utf-8")
+        assert "282,61 143,241 241,241 200,451 369,225 271,225" in favicon
+        for name, size in (("spark-favicon-64.png", 64), ("spark-appicon-180.png", 180)):
+            data = (img / name).read_bytes()
+            assert data[:8] == b"\x89PNG\r\n\x1a\n", name
+            assert struct.unpack(">II", data[16:24]) == (size, size), name
+        # The app icon is opaque RGB (colour type 2): iOS fills transparency with black.
+        assert (img / "spark-appicon-180.png").read_bytes()[25] == 2
 
 
 class TestLoadingPage:

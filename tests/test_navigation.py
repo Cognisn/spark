@@ -8,7 +8,7 @@ Guards under test:
 * every page the old Account menu and instance settings page offered is
   reachable from the new navigation, and no setting is lost in the split;
 * every old URL redirects to its new one, keeping the query string;
-* the Cognisn logo, favicon and spinner are served.
+* the Cognisn logo and spinner, and SPARK's favicon and app icons, are served.
 """
 
 from __future__ import annotations
@@ -59,9 +59,10 @@ OLD_ACCOUNT_MENU = {
 SETTINGS_PAGES = ["/admin/settings", "/admin/tools", "/admin/mail", "/admin/security"]
 
 STATIC_ASSETS = [
+    "/static/img/spark-favicon.svg",
+    "/static/img/spark-favicon-64.png",
+    "/static/img/spark-appicon-180.png",
     "/static/img/cognisn-mark.svg",
-    "/static/img/cognisn-mark-64.png",
-    "/static/img/cognisn-appicon-180.png",
     "/static/img/cognisn-logo-dark-text-96.png",
     "/static/img/cognisn-logo-light-text-96.png",
     "/static/img/cognisn-logo-dark-text-192.png",
@@ -233,7 +234,11 @@ class TestPersonal:
         for path in ("/", "/login"):
             text = personal.get(path).text
             assert 'alt="Cognisn"' in text, path
-            assert 'rel="icon" href="/static/img/cognisn-mark.svg"' in text, path
+            assert 'rel="icon" href="/static/img/spark-favicon.svg"' in text, path
+            assert 'rel="icon" href="/static/img/spark-favicon-64.png"' in text, path
+            assert 'rel="apple-touch-icon" href="/static/img/spark-appicon-180.png"' in text, path
+            icons = re.findall(r'<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"', text)
+            assert icons and all("cognisn" not in href for href in icons), path
             assert ">SPARK<" in text, path
         for asset in STATIC_ASSETS:
             resp = personal.get(asset)
